@@ -1,9 +1,22 @@
 
 import React from 'react';
-import { Order, OrderState, SectorState } from '../types';
+import { Order, SectorState } from '../types';
 import { SECTORS, STATUS_COLORS } from '../constants';
-import { getSectorState, getOrderState } from '../services/dataService';
+import { getSectorState, getISOWeek, getWeekRange } from '../services/dataService';
 import { formatDate } from '../utils/formatters';
+import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
+import {
+  UniversalListingFilters,
+  DEFAULT_UNIVERSAL_FILTERS,
+  UNIVERSAL_STATUS_OPTIONS,
+  UNIVERSAL_PRIORITY_OPTIONS,
+  getOrderSeriesValue,
+  matchesUniversalStatus,
+  matchesPriorityAndManual,
+  hasOrderAnyObservation,
+  hasActiveUniversalFilters,
+  countActiveUniversalFilters,
+} from '../utils/listingFilterUtils';
 import { 
   Search, 
   ListFilter, 
@@ -14,94 +27,176 @@ import {
   ChevronLeft,
   ChevronRight,
   Flag,
-  Filter
+  Filter,
+  Calendar,
+  Eye,
+  Archive,
+  X
 } from 'lucide-react';
 
 interface OrderTimelineProps {
   orders: Order[];
+  allOrders?: Order[];
   onViewDetails: (order: Order) => void;
   globalSearchTerm?: string;
+  universalFilters?: UniversalListingFilters;
+  onUpdateUniversalFilters?: (patch: Partial<UniversalListingFilters>) => void;
+  onResetUniversalFilters?: () => void;
 }
 
 const ITEMS_PER_PAGE = 50;
 
-const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, globalSearchTerm }) => {
-  // Estados dos Filtros
-  const [searchTerm, setSearchTerm] = React.useState('');
+const OrderTimeline: React.FC<OrderTimelineProps> = ({
+  orders,
+  allOrders,
+  onViewDetails,
+  globalSearchTerm,
+  universalFilters,
+  onUpdateUniversalFilters,
+  onResetUniversalFilters,
+}) => {
+  const [localFilters, setLocalFilters] = React.useState<UniversalListingFilters>(DEFAULT_UNIVERSAL_FILTERS);
+  const filters = universalFilters || localFilters;
+  const updateFilters = React.useCallback((patch: Partial<UniversalListingFilters>) => {
+    if (onUpdateUniversalFilters) {
+      onUpdateUniversalFilters(patch);
+    } else {
+      setLocalFilters(prev => ({ ...prev, ...patch }));
+    }
+  }, [onUpdateUniversalFilters]);
+
+  // Estados dos Filtros Universais
+  const searchTerm = filters.searchTerm;
+  const setSearchTerm = (val: string) => updateFilters({ searchTerm: val });
   const deferredSearch = React.useDeferredValue(searchTerm);
 
-  const [filterDocSeries, setFilterDocSeries] = React.useState('All');
+  const filterDocSeries = filters.filterDocSeries;
+  const filterComercial = filters.filterComercial;
+  const filterReference = filters.filterReference;
+  const filterStatus = filters.filterStatus;
+  const filterPriority = filters.filterPriority;
+  const filterManual = filters.filterManual;
+  const filterHasObservations = filters.filterHasObservations;
+  const filterDate = filters.filterDate;
+  const filterWeekMode = filters.filterWeekMode;
+  const filterArchived = filters.filterArchived;
+
+  // Filtro opcional adicional por cliente nesta vista
   const [filterClient, setFilterClient] = React.useState('All');
-  const [filterReference, setFilterReference] = React.useState('All');
-  const [filterStatus, setFilterStatus] = React.useState('All');
+
+  const setFilterDocSeries = (val: string) => {
+    updateFilters({ filterDocSeries: val, filterComercial: 'All', filterReference: 'All' });
+    setFilterClient('All');
+  };
+  const setFilterComercial = (val: string) => updateFilters({ filterComercial: val, filterReference: 'All' });
+  const setFilterReference = (val: string) => updateFilters({ filterReference: val });
+  const setFilterStatus = (val: string) => updateFilters({ filterStatus: val });
+  const setFilterPriority = (val: string) => updateFilters({ filterPriority: val });
+  const setFilterManual = (val: boolean) => updateFilters({ filterManual: val });
+  const setFilterHasObservations = (val: boolean) => updateFilters({ filterHasObservations: val });
+  const setFilterDate = (val: Date | null) => updateFilters({ filterDate: val });
+  const setFilterWeekMode = (val: 'exact' | 'cumulative') => updateFilters({ filterWeekMode: val });
+  const setFilterArchived = (val: 'all' | 'active' | 'archived') => updateFilters({ filterArchived: val });
+
   // Filtros fechados por predefinição em smartphone
   const [showMobileFilters, setShowMobileFilters] = React.useState(false);
 
   // Paginação
   const [currentPage, setCurrentPage] = React.useState(1);
 
-  const statusOptions = [
-    { id: 'All', label: 'Todos os Estados' },
-    { id: 'Atrasadas', label: 'Atrasadas' },
-    { id: 'Em produção', label: 'Em produção' },
-    { id: 'Concluídas', label: 'Concluídas' },
-    { id: 'Em Aberto', label: 'Em Aberto' },
-  ];
+  const statusOptions = UNIVERSAL_STATUS_OPTIONS;
+  const priorityOptions = UNIVERSAL_PRIORITY_OPTIONS;
 
-  // Helpers de Filtros
-  const getDocSeries = (docNr: string) => {
-    if (!docNr) return null;
-    const parts = docNr.split('-');
-    if (parts.length > 1) {
-        return parts.slice(0, -1).join('-');
+  const archivedDocNrs = React.useMemo(() => getArchivedDocNrSet(allOrders || orders), [allOrders, orders]);
+
+  const scopedOrders = React.useMemo(() => {
+    if (filterArchived === 'active') {
+      return orders.filter(o => !isOrderDocumentArchived(o, archivedDocNrs));
     }
-    return null;
-  };
+    if (filterArchived === 'archived') {
+      return orders.filter(o => isOrderDocumentArchived(o, archivedDocNrs));
+    }
+    return orders;
+  }, [orders, filterArchived, archivedDocNrs]);
+
+  const docNrsWithObservations = React.useMemo(() => {
+    const set = new Set<string>();
+    scopedOrders.forEach(o => {
+      if (hasOrderAnyObservation(o) && o.docNr) {
+        set.add(o.docNr.trim());
+      }
+    });
+    return set;
+  }, [scopedOrders]);
 
   const seriesOptions = React.useMemo(() => {
-    const set = new Set(orders.map(o => getDocSeries(o.docNr)).filter((v): v is string => v !== null));
+    const set = new Set(scopedOrders.map(getOrderSeriesValue).filter((v): v is string => v !== null));
     return Array.from(set).sort();
-  }, [orders]);
+  }, [scopedOrders]);
+
+  const comercialOptions = React.useMemo(() => {
+    let filtered = scopedOrders;
+    if (filterDocSeries !== 'All') {
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    }
+    const set = new Set(filtered.map(o => o.comercial).filter(Boolean));
+    return Array.from(set).sort();
+  }, [scopedOrders, filterDocSeries]);
 
   const clientOptions = React.useMemo(() => {
-    let filtered = orders;
+    let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
-        filtered = filtered.filter(o => getDocSeries(o.docNr) === filterDocSeries);
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    }
+    if (filterComercial !== 'All') {
+        filtered = filtered.filter(o => o.comercial === filterComercial);
     }
     const set = new Set(filtered.map(o => o.clientName).filter(Boolean));
     return Array.from(set).sort();
-  }, [orders, filterDocSeries]);
+  }, [scopedOrders, filterDocSeries, filterComercial]);
 
   const referenceOptions = React.useMemo(() => {
-    let filtered = orders;
+    let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
-        filtered = filtered.filter(o => getDocSeries(o.docNr) === filterDocSeries);
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    }
+    if (filterComercial !== 'All') {
+        filtered = filtered.filter(o => o.comercial === filterComercial);
     }
     if (filterClient !== 'All') {
         filtered = filtered.filter(o => o.clientName === filterClient);
     }
     const set = new Set(filtered.map(o => o.reference).filter(Boolean));
     return Array.from(set).sort();
-  }, [orders, filterDocSeries, filterClient]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient]);
+
+  const handlePrevWeek = () => {
+    if (filterDate) {
+      const newDate = new Date(filterDate);
+      newDate.setDate(newDate.getDate() - 7);
+      setFilterDate(newDate);
+    }
+  };
+
+  const handleNextWeek = () => {
+    if (filterDate) {
+      const newDate = new Date(filterDate);
+      newDate.setDate(newDate.getDate() + 7);
+      setFilterDate(newDate);
+    }
+  };
 
   // Lógica de Filtragem Principal
   const filteredOrders = React.useMemo(() => {
-    return orders.filter(o => {
-      const matchesDocSeries = filterDocSeries === 'All' || getDocSeries(o.docNr) === filterDocSeries;
-      const matchesClient = filterClient === 'All' || o.clientName === filterClient;
-      const matchesReference = filterReference === 'All' || o.reference === filterReference;
+    let weekStart: Date | null = null;
+    let weekEnd: Date | null = null;
+    if (filterDate) {
+      const range = getWeekRange(filterDate);
+      weekStart = range.start;
+      weekEnd = range.end;
+    }
 
-      let matchesStatus = true;
-      if (filterStatus !== 'All') {
-        const state = getOrderState(o);
-        switch (filterStatus) {
-          case 'Atrasadas': matchesStatus = state === OrderState.LATE; break;
-          case 'Em produção': matchesStatus = state === OrderState.IN_PRODUCTION; break;
-          case 'Concluídas': matchesStatus = state === OrderState.COMPLETED; break;
-          case 'Em Aberto': matchesStatus = state === OrderState.OPEN; break;
-        }
-      }
-
+    return scopedOrders.filter(o => {
       const globalSearch = (globalSearchTerm || '').toLowerCase().trim();
       if (globalSearch) {
           const requestedDateStr = formatDate(o.requestedDate);
@@ -112,8 +207,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
           return (o.docNr || '').toLowerCase().includes(globalSearch) ||
                  (o.itemNr !== undefined && o.itemNr.toString().includes(globalSearch)) ||
                  (o.po || '').toLowerCase().includes(globalSearch) ||
+                 (o.comercial || '').toLowerCase().includes(globalSearch) ||
                  (o.reference || '').toLowerCase().includes(globalSearch) ||
                  (o.clientName || '').toLowerCase().includes(globalSearch) ||
+                 (o.colorDesc || '').toLowerCase().includes(globalSearch) ||
                  (o.family || '').toLowerCase().includes(globalSearch) ||
                  (o.sizeDesc || '').toLowerCase().includes(globalSearch) ||
                  requestedDateStr.includes(globalSearch) ||
@@ -122,23 +219,47 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
                  obsStr.toLowerCase().includes(globalSearch);
       }
 
+      const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
+      const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
+      const matchesClient = filterClient === 'All' || o.clientName === filterClient;
+      const matchesReference = filterReference === 'All' || o.reference === filterReference;
+      const matchesStatus = matchesUniversalStatus(o, filterStatus);
+      const matchesFlags = matchesPriorityAndManual(o, filterPriority, filterManual);
+
+      let matchesDate = true;
+      if (filterDate && weekStart && weekEnd) {
+        const targetDate = o.requestedDate || o.armExpDate;
+        if (filterWeekMode === 'cumulative') {
+          matchesDate = !!(targetDate && targetDate <= weekEnd);
+        } else {
+          matchesDate = !!(targetDate && targetDate >= weekStart && targetDate <= weekEnd);
+        }
+      }
+
+      let matchesObservations = true;
+      if (filterHasObservations) {
+        matchesObservations = hasOrderAnyObservation(o) || (!!o.docNr && docNrsWithObservations.has(o.docNr.trim()));
+      }
+
       const search = deferredSearch.toLowerCase().trim();
       const matchesSearch = !search || 
                             (o.docNr || '').toLowerCase().includes(search) || 
                             (o.po || '').toLowerCase().includes(search) ||
+                            (o.comercial || '').toLowerCase().includes(search) ||
                             (o.reference || '').toLowerCase().includes(search) ||
                             (o.clientName || '').toLowerCase().includes(search) ||
+                            (o.colorDesc || '').toLowerCase().includes(search) ||
                             (o.family || '').toLowerCase().includes(search) ||
                             (o.sizeDesc || '').toLowerCase().includes(search);
       
-      return matchesDocSeries && matchesClient && matchesReference && matchesStatus && matchesSearch;
+      return matchesDocSeries && matchesComercial && matchesClient && matchesReference && matchesStatus && matchesFlags && matchesDate && matchesObservations && matchesSearch;
     });
-  }, [orders, deferredSearch, filterStatus, filterDocSeries, filterClient, filterReference, globalSearchTerm]);
+  }, [scopedOrders, deferredSearch, filterStatus, filterDocSeries, filterComercial, filterClient, filterReference, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, docNrsWithObservations, globalSearchTerm]);
 
   // Reset pagination on filter change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterClient, filterReference, filterStatus]);
+  }, [deferredSearch, filterDocSeries, filterComercial, filterClient, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
 
   // Helper para obter a data específica do setor
   const getSectorDate = (order: Order, sectorId: string): Date | null => {
@@ -177,23 +298,16 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
 
   // Reset de Filtros
   const handleResetFilters = () => {
-    setSearchTerm('');
-    setFilterDocSeries('All');
+    if (onResetUniversalFilters) {
+      onResetUniversalFilters();
+    } else {
+      setLocalFilters(DEFAULT_UNIVERSAL_FILTERS);
+    }
     setFilterClient('All');
-    setFilterReference('All');
-    setFilterStatus('All');
   };
 
-  React.useEffect(() => {
-    setFilterClient('All');
-    setFilterReference('All');
-  }, [filterDocSeries]);
-
-  React.useEffect(() => {
-    setFilterReference('All');
-  }, [filterClient]);
-
-  const hasActiveFilters = searchTerm !== '' || filterDocSeries !== 'All' || filterClient !== 'All' || filterReference !== 'All' || filterStatus !== 'All';
+  const hasActiveFilters = hasActiveUniversalFilters(filters) || filterClient !== 'All';
+  const activeFiltersCount = countActiveUniversalFilters(filters) + (filterClient !== 'All' ? 1 : 0);
 
   // Pagination Logic
   const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE);
@@ -230,40 +344,145 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
             >
               <Filter size={12} className={showMobileFilters ? "fill-white/20" : "text-slate-400"} />
               <span>{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
-              {hasActiveFilters && (
-                <span className="w-2 h-2 rounded-full bg-amber-400"></span>
+              {activeFiltersCount > 0 && (
+                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'}`}>
+                  {activeFiltersCount}
+                </span>
               )}
             </button>
           </div>
 
-          <div className={`${showMobileFilters ? 'flex' : 'hidden'} xl:flex flex-col xl:flex-row gap-3 transition-all`}>
+          <div className={`${showMobileFilters ? 'flex' : 'hidden'} xl:flex flex-col xl:flex-row gap-2.5 transition-all`}>
             {/* Search Bar */}
-            <div className="relative flex-1 min-w-[200px]">
+            <div className="relative flex-1 min-w-[180px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
               <input 
                 type="text" 
-                placeholder="Pesquisar (PO, Ref, Doc...)" 
+                placeholder="Pesquisar texto..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-xs md:text-sm shadow-sm transition-all h-full dark:text-white"
+                className="w-full pl-9 pr-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-xs shadow-sm transition-all h-full dark:text-white"
               />
             </div>
 
             {/* Filters Row */}
-            <div className="flex flex-wrap gap-2 items-center">
+            <div className="flex flex-wrap gap-1.5 items-center">
               {hasActiveFilters && (
                 <button
                   onClick={handleResetFilters}
-                  className="bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-xl p-2 shadow-sm transition-colors active:scale-95 flex items-center justify-center"
+                  className="bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-xl p-1.5 shadow-sm transition-colors active:scale-95 flex items-center justify-center"
                   title="Limpar todos os filtros"
                 >
-                  <RotateCcw size={16} />
+                  <RotateCcw size={14} />
                 </button>
               )}
 
+              {/* Seletor de Semana */}
+              {!filterDate ? (
+                <button 
+                  type="button"
+                  onClick={() => setFilterDate(new Date())}
+                  className="flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-colors bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold"
+                  title="Filtrar por Semana"
+                >
+                   <Calendar size={13} className="text-slate-400" />
+                   <span>Filtrar Semana</span>
+                </button>
+              ) : (
+                <div className="flex flex-wrap sm:flex-nowrap items-center bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-800 rounded-xl shadow-sm overflow-hidden grow md:grow-0">
+                  <button type="button" onClick={handlePrevWeek} className="px-1.5 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-800/50 text-blue-600 dark:text-blue-300 transition-colors" title="Semana anterior">
+                    <ChevronLeft size={14} />
+                  </button>
+                  <div className="px-1.5 flex flex-col items-center justify-center min-w-[85px]">
+                    <span className="text-[9px] font-black uppercase text-blue-500 dark:text-blue-400 leading-none">
+                      Semana {getISOWeek(filterDate)}
+                    </span>
+                    <span className="text-[9px] font-medium text-blue-700 dark:text-blue-200 leading-none mt-0.5">
+                       {(() => {
+                         const {start, end} = getWeekRange(filterDate);
+                         return `${start.getDate()} ${start.toLocaleString('pt-PT', {month: 'short'})} - ${end.getDate()} ${end.toLocaleString('pt-PT', {month: 'short'})}`;
+                       })()}
+                    </span>
+                  </div>
+                  <button type="button" onClick={handleNextWeek} className="px-1.5 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-800/50 text-blue-600 dark:text-blue-300 transition-colors" title="Semana seguinte">
+                    <ChevronRight size={14} />
+                  </button>
+                  <div className="flex items-center border-l border-blue-200 dark:border-blue-800 px-1 py-0.5 gap-0.5 bg-white/60 dark:bg-slate-900/60">
+                    <button
+                      type="button"
+                      onClick={() => setFilterWeekMode('exact')}
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all ${
+                        filterWeekMode === 'exact'
+                          ? 'bg-blue-600 text-white shadow-2xs'
+                          : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40'
+                      }`}
+                    >
+                      Só Semana
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFilterWeekMode('cumulative')}
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all ${
+                        filterWeekMode === 'cumulative'
+                          ? 'bg-blue-600 text-white shadow-2xs'
+                          : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40'
+                      }`}
+                    >
+                      ≤ Até à Semana
+                    </button>
+                  </div>
+                  <div className="w-px h-5 bg-blue-200 dark:border-blue-800 mx-0.5"></div>
+                  <button type="button" onClick={() => setFilterDate(null)} className="px-1.5 py-1.5 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-blue-400 dark:text-blue-300 hover:text-rose-500 transition-colors" title="Remover filtro de semana">
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              {/* Botão Com Observações */}
+              <button
+                type="button"
+                onClick={() => setFilterHasObservations(!filterHasObservations)}
+                className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-all text-xs font-bold active:scale-95 cursor-pointer select-none ${
+                  filterHasObservations
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+                title="Filtrar encomendas com observações"
+              >
+                <Eye size={13} className={filterHasObservations ? "text-white" : "text-blue-500"} />
+                <span>Com Observações</span>
+              </button>
+
+              {/* Botão Conf. Manual (M) */}
+              <button
+                type="button"
+                onClick={() => setFilterManual(!filterManual)}
+                className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-all text-xs font-bold active:scale-95 cursor-pointer select-none ${
+                  filterManual
+                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+                title="Filtrar por Confeção Manual (M)"
+              >
+                <span className={`w-3.5 h-3.5 rounded text-[8px] font-black flex items-center justify-center ${filterManual ? 'bg-white text-indigo-600' : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'}`}>M</span>
+                <span>Conf. Manual</span>
+              </button>
+
+              {/* Filtro Prioridade */}
+              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
+                <Flag size={13} className="text-slate-400 shrink-0" />
+                <select 
+                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[100px] w-full md:w-auto"
+                  value={filterPriority}
+                  onChange={(e) => setFilterPriority(e.target.value)}
+                >
+                  {priorityOptions.map(opt => <option key={opt.id} value={opt.id} className="dark:bg-slate-900">{opt.label}</option>)}
+                </select>
+              </div>
+
               {/* Filtro Série */}
-              <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 shadow-sm grow md:grow-0">
-                <FileText size={14} className="text-slate-400" />
+              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
+                <FileText size={13} className="text-slate-400 shrink-0" />
                 <select 
                   className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[80px] w-full md:w-auto"
                   value={filterDocSeries}
@@ -274,11 +493,25 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
                 </select>
               </div>
 
-              {/* Filtro Cliente */}
-              <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 shadow-sm grow md:grow-0">
-                <Users size={14} className="text-slate-400" />
+              {/* Filtro Comercial */}
+              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
+                <Users size={13} className="text-slate-400 shrink-0" />
                 <select 
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[120px] max-w-[200px] w-full md:w-auto truncate"
+                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
+                  value={filterComercial}
+                  onChange={(e) => setFilterComercial(e.target.value)}
+                  disabled={comercialOptions.length === 0 && filterDocSeries === 'All'}
+                >
+                  <option value="All" className="dark:bg-slate-900">Todos os Comerciais</option>
+                  {comercialOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
+                </select>
+              </div>
+
+              {/* Filtro Cliente */}
+              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
+                <Users size={13} className="text-slate-400 shrink-0" />
+                <select 
+                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
                   value={filterClient}
                   onChange={(e) => setFilterClient(e.target.value)}
                   disabled={clientOptions.length === 0 && filterDocSeries === 'All'}
@@ -289,10 +522,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
               </div>
 
               {/* Filtro Referência */}
-              <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 shadow-sm grow md:grow-0">
-                <Tag size={14} className="text-slate-400" />
+              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
+                <Tag size={13} className="text-slate-400 shrink-0" />
                 <select 
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[120px] max-w-[200px] w-full md:w-auto truncate"
+                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
                   value={filterReference}
                   onChange={(e) => setFilterReference(e.target.value)}
                   disabled={referenceOptions.length === 0}
@@ -303,14 +536,28 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
               </div>
 
               {/* Filtro Estado */}
-              <div className="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 shadow-sm grow md:grow-0">
-                <ListFilter size={14} className="text-slate-400" />
+              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
+                <ListFilter size={13} className="text-slate-400 shrink-0" />
                 <select 
                   className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] w-full md:w-auto"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                 >
                   {statusOptions.map(opt => <option key={opt.id} value={opt.id} className="dark:bg-slate-900">{opt.label}</option>)}
+                </select>
+              </div>
+
+              {/* Filtro Arquivo (Ativas / Arquivadas / Todas) */}
+              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
+                <Archive size={13} className="text-slate-400 shrink-0" />
+                <select
+                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[75px] w-full md:w-auto"
+                  value={filterArchived}
+                  onChange={(e) => setFilterArchived(e.target.value as 'all' | 'active' | 'archived')}
+                >
+                  <option value="active" className="dark:bg-slate-900">Ativas</option>
+                  <option value="archived" className="dark:bg-slate-900">Arquivadas</option>
+                  <option value="all" className="dark:bg-slate-900">Todas</option>
                 </select>
               </div>
             </div>
@@ -345,17 +592,24 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
                     <p className="text-sm font-medium">Nenhuma encomenda corresponde aos filtros selecionados.</p>
                   </div>
                 ) : (
-                  paginatedOrders.map(order => (
-                    <div key={order.id} className="flex hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
+                  paginatedOrders.map(order => {
+                    const isArchived = isOrderDocumentArchived(order, archivedDocNrs);
+                    return (
+                    <div key={order.id} className={`flex hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group ${isArchived ? 'opacity-60 bg-slate-50/80 dark:bg-slate-900/50' : ''}`}>
                       <div 
                         onClick={() => onViewDetails(order)}
                         className="w-60 p-1 border-r border-slate-200 dark:border-slate-800 shrink-0 bg-white dark:bg-slate-900 group-hover:bg-blue-50/50 dark:group-hover:bg-slate-800/50 flex flex-col justify-center cursor-pointer transition-colors"
                         title="Clique para ver detalhes do fluxo de produção"
                       >
-                        <div className="mb-0.5">
-                           <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate block leading-tight group-hover:text-blue-600 dark:group-hover:text-blue-400" title={order.reference}>
+                        <div className="mb-0.5 flex items-center gap-1 min-w-0">
+                           <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate leading-tight group-hover:text-blue-600 dark:group-hover:text-blue-400" title={order.reference}>
                               {order.reference}
                            </span>
+                           {isArchived && (
+                             <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                               Arquivada
+                             </span>
+                           )}
                         </div>
                         <div className="flex items-center gap-1 text-[9px] text-slate-500 dark:text-slate-400 mb-1 leading-none">
                            <span className="truncate font-medium max-w-[120px]" title={order.colorDesc}>
@@ -418,7 +672,8 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
                         })}
                       </div>
                     </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -431,15 +686,22 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
                 Nenhuma encomenda corresponde aos filtros selecionados.
               </div>
             ) : (
-              paginatedOrders.map(order => (
+              paginatedOrders.map(order => {
+                const isArchived = isOrderDocumentArchived(order, archivedDocNrs);
+                return (
                 <div 
                   key={order.id}
                   onClick={() => onViewDetails(order)}
-                  className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:border-blue-400 transition-all cursor-pointer flex flex-col gap-1.5"
+                  className={`p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:border-blue-400 transition-all cursor-pointer flex flex-col gap-1.5 ${isArchived ? 'opacity-65 bg-slate-50/90 dark:bg-slate-900/60' : ''}`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="font-black text-[11px] text-slate-800 dark:text-white truncate">{order.docNr}</span>
+                      {isArchived && (
+                        <span className="px-1 py-0.2 rounded text-[7.5px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                          Arquivada
+                        </span>
+                      )}
                       <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">• {order.clientName}</span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -484,7 +746,8 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({ orders, onViewDetails, gl
                     })}
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
           

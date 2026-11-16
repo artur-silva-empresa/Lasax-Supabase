@@ -1,9 +1,10 @@
 
 import React from 'react';
-import { X, User, ShoppingBag, Palette, Ruler, CheckCircle, Package, MessageSquare, Save, FileText as FileIcon, Trash2, Lock, Flag, Hand, AlertCircle, Calendar } from 'lucide-react';
+import { X, User, ShoppingBag, Palette, Ruler, CheckCircle, Package, MessageSquare, Save, FileText as FileIcon, Trash2, Lock, Flag, Hand, AlertCircle, Calendar, Archive } from 'lucide-react';
 import { Order, Sector, SectorState, User as UserType } from '../types';
 import { getSectorState } from '../services/dataService';
 import { formatDate, formatDateTime } from '../utils/formatters';
+import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
 import { SECTORS, STATUS_COLORS } from '../constants';
 import StopReasonSelector from './StopReasonSelector';
 import OrderChangeModal from './OrderChangeModal';
@@ -231,6 +232,9 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
     }
   };
 
+  const archivedDocNrs = React.useMemo(() => getArchivedDocNrSet(allOrders || [order]), [allOrders, order]);
+  const isArchived = isOrderDocumentArchived(order, archivedDocNrs);
+
   const missingQty = Math.max(0, order.qtyRequested - order.stockCxQty);
 
   return (
@@ -246,6 +250,11 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                     <span className="truncate">{order.clientName}</span>
                     <span className="text-[#94a3b8] font-bold text-sm md:text-xl shrink-0">{order.docNr}</span>
                 </h1>
+                {isArchived && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                    <Archive size={11} /> Arquivada
+                  </span>
+                )}
             </div>
             <div className="text-[#64748b] dark:text-slate-400 font-bold text-xs md:text-base flex items-center gap-1.5 pl-5 md:pl-7 truncate">
                 <span className="truncate">{order.reference} - {order.colorDesc}</span>
@@ -481,6 +490,12 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                         <div className="px-3 py-1.5 rounded-xl border bg-indigo-50 border-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800 flex items-center gap-2">
                             <Hand size={12} strokeWidth={3} />
                             <span className="text-[10px] font-black uppercase tracking-wide">Conf. Manual</span>
+                        </div>
+                    ) : null}
+                    {isArchived ? (
+                        <div className="px-3 py-1.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 flex items-center gap-2">
+                            <Archive size={12} strokeWidth={2.5} />
+                            <span className="text-[10px] font-black uppercase tracking-wide">Arquivada</span>
                         </div>
                     ) : null}
                 </div>

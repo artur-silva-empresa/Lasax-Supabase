@@ -6,6 +6,13 @@ import { Order, OrderState, SectorState, DashboardKPIs, User, UserRole, Permissi
 import { parseExcelDate, formatDate } from '../utils/formatters';
 export { formatDate };
 import { SECTORS } from '../constants';
+import {
+  parseArchiveBool,
+  filterOutArchivedOrders,
+  normalizeDocumentArchiveConsistency,
+  setLocalArchiveOverride,
+  clearLocalArchiveOverrides
+} from '../utils/orderArchiveUtils';
 
 // --- PERSISTÊNCIA (IndexedDB) ---
 const DB_NAME = 'ProdLasaData';
@@ -316,7 +323,7 @@ export const saveOrdersToDB = async (orders: Order[], headers: Record<string, st
         is_manual: o.isManual || false,
         is_archived: o.isArchived || false,
         archived_at: o.archivedAt instanceof Date ? o.archivedAt.toISOString() : (o.archivedAt || null),
-        archived_by: o.archivedBy,
+        archived_by: o.archivedBy || null,
         sector_stop_reasons: o.sectorStopReasons || {},
         sector_observations: o.sectorObservations || {},
         sector_predicted_dates: o.sectorPredictedDates || {},
@@ -399,7 +406,7 @@ export const saveOrderToDB = async (order: Order) => {
         is_manual: o.isManual || false,
         is_archived: o.isArchived || false,
         archived_at: o.archivedAt instanceof Date ? o.archivedAt.toISOString() : (o.archivedAt || null),
-        archived_by: o.archivedBy,
+        archived_by: o.archivedBy || null,
         sector_stop_reasons: o.sectorStopReasons || {},
         sector_observations: o.sectorObservations || {},
         sector_predicted_dates: o.sectorPredictedDates || {},
@@ -419,10 +426,169 @@ export const saveOrderToDB = async (order: Order) => {
         error = fallbackRes.error;
     }
 
+    if (error && (error.code === '42501' || error.message?.toLowerCase().includes('row-level security'))) {
+        const { id, ...updateFields } = toInsert;
+        const updRes = await supabase.from('orders').update(updateFields).eq('id', id);
+        error = updRes.error;
+    }
+
     if (error) {
         console.error("Error saving single order", error);
         if (!navigator.onLine || error.message?.includes('fetch') || error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
             await enqueueSyncOperation('order', toInsert);
+        }
+    }
+};
+
+export const updateOrderArchiveStatusInDB = async (
+    orderIds: string[],
+    docNr: string,
+    archive: boolean,
+    archivedAt: Date | null,
+    archivedBy?: string,
+    extraDocKeys?: string[]
+) => {
+    const cleanDocNr = String(docNr || '').trim();
+    const docKeysToPersist = Array.from(
+        new Set(
+            [cleanDocNr, ...(extraDocKeys || [])]
+                .map(k => String(k || '').trim())
+                .filter(k => k !== '' && k !== '-')
+        )
+    );
+
+    if (docKeysToPersist.length > 0) {
+        docKeysToPersist.forEach(key => {
+            setLocalArchiveOverride(key, archive, archivedAt, archivedBy);
+        });
+    } else if (docNr) {
+        setLocalArchiveOverride(docNr, archive, archivedAt, archivedBy);
+    }
+
+    const payload = {
+        is_archived: archive,
+        archived_at: archive ? (archivedAt ? archivedAt.toISOString() : new Date().toISOString()) : null,
+        archived_by: archive ? (archivedBy || 'Admin') : null
+    };
+
+    try {
+        if (orderIds && orderIds.length > 0) {
+            for (let i = 0; i < orderIds.length; i += 200) {
+                const chunk = orderIds.slice(i, i + 200);
+                const { error } = await supabase.from('orders').update(payload).in('id', chunk);
+                if (error) {
+                    console.error('Error updating archive status by ids:', error);
+                }
+            }
+        }
+        const rawDocNrs = Array.from(
+            new Set(
+                [cleanDocNr, ...(extraDocKeys || [])]
+                    .map(k => String(k || '').trim())
+                    .filter(k => k !== '' && k !== '-' && !k.startsWith('item-'))
+            )
+        );
+        if (rawDocNrs.length > 0) {
+            const { error: docErr } = await supabase
+                .from('orders')
+                .update(payload)
+                .in('doc_nr', rawDocNrs);
+            if (docErr) {
+                console.error('Error updating archive status by doc_nr:', docErr);
+            }
+        }
+    } catch (err) {
+        console.error('Network/DB error updating archive status:', err);
+    }
+};
+
+export const saveOrdersBatchToDB = async (orders: Order[]) => {
+    if (!orders || orders.length === 0) return;
+
+    const toInsert = orders.map(o => ({
+        id: o.id,
+        doc_series: o.docSeries || '',
+        doc_nr: o.docNr,
+        client_code: o.clientCode || '',
+        client_name: o.clientName || '',
+        comercial: o.comercial || '',
+        issue_date: o.issueDate,
+        requested_date: o.requestedDate,
+        item_nr: o.itemNr,
+        po: o.po || '',
+        article_code: o.articleCode || '',
+        reference: o.reference || '',
+        color_code: o.colorCode || '',
+        color_desc: o.colorDesc || '',
+        size: o.size || '',
+        family: o.family || '',
+        size_desc: o.sizeDesc || '',
+        ean: o.ean || '',
+        qty_requested: o.qtyRequested || 0,
+        data_tec: o.dataTec,
+        felpo_cru_qty: o.felpoCruQty || 0,
+        felpo_cru_date: o.felpoCruDate,
+        tinturaria_qty: o.tinturariaQty || 0,
+        tinturaria_date: o.tinturariaDate,
+        conf_roupoes_qty: o.confRoupoesQty || 0,
+        conf_felpos_qty: o.confFelposQty || 0,
+        conf_date: o.confDate,
+        emb_acab_qty: o.embAcabQty || 0,
+        arm_exp_date: o.armExpDate,
+        stock_cx_qty: o.stockCxQty || 0,
+        data_ent: o.dataEnt,
+        data_especial: o.dataEspecial,
+        data_printer: o.dataPrinter,
+        data_debuxo: o.dataDebuxo,
+        data_amostras: o.dataAmostras,
+        data_bordados: o.dataBordados,
+        qty_billed: o.qtyBilled || 0,
+        qty_open: o.qtyOpen || 0,
+        priority: o.priority || 0,
+        is_manual: o.isManual || false,
+        is_archived: o.isArchived || false,
+        archived_at: o.archivedAt instanceof Date ? o.archivedAt.toISOString() : (o.archivedAt || null),
+        archived_by: o.archivedBy || null,
+        sector_stop_reasons: o.sectorStopReasons || {},
+        sector_observations: o.sectorObservations || {},
+        sector_predicted_dates: o.sectorPredictedDates || {},
+        sector_predicted_dates_pending: o.sectorPredictedDatesPending || {},
+        general_classification: o.generalClassification || o.sectorStopReasons?.['planeamento'] || null,
+        general_predicted_date: o.generalPredictedDate ? (o.generalPredictedDate instanceof Date ? o.generalPredictedDate.toISOString() : o.generalPredictedDate) : (o.sectorPredictedDates?.['planeamento'] ? (o.sectorPredictedDates['planeamento'] instanceof Date ? o.sectorPredictedDates['planeamento'].toISOString() : o.sectorPredictedDates['planeamento']) : null),
+        general_observation: o.generalObservation || o.sectorObservations?.['planeamento'] || null,
+        original_requested_date: o.originalRequestedDate ? (o.originalRequestedDate instanceof Date ? o.originalRequestedDate.toISOString() : o.originalRequestedDate) : null
+    }));
+
+    let failedBatch = false;
+    for (let i = 0; i < toInsert.length; i += 250) {
+        if (failedBatch) break;
+        const batch = toInsert.slice(i, i + 250);
+        let { error } = await supabase.from('orders').upsert(batch);
+
+        if (error && error.message?.includes('column')) {
+            const strippedBatch = batch.map(b => {
+                const { general_classification, general_predicted_date, general_observation, original_requested_date, ...rest } = b;
+                return rest;
+            });
+            const fallbackRes = await supabase.from('orders').upsert(strippedBatch);
+            error = fallbackRes.error;
+        }
+
+        if (error && (error.code === '42501' || error.message?.toLowerCase().includes('row-level security'))) {
+            // Fallback via .update() quando a política RLS de INSERT bloqueia .upsert() em sessão anon
+            for (const item of batch) {
+                const { id, ...updateFields } = item;
+                await supabase.from('orders').update(updateFields).eq('id', id);
+            }
+            error = null;
+        }
+
+        if (error) {
+            console.error("Error saving orders batch", error);
+            if (!navigator.onLine || error.message?.includes('fetch') || error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
+                await enqueueSyncOperation('orders_bulk', toInsert);
+                failedBatch = true;
+            }
         }
     }
 };
@@ -458,7 +624,7 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
     // Return null completely if there is really no data and it's initialized clean, though empty array is better
     if (allOrdersData.length === 0) return { orders: [], headers };
 
-    const hydratedOrders = allOrdersData.map(hydrateOrder);
+    const hydratedOrders = normalizeDocumentArchiveConsistency(allOrdersData.map(hydrateOrder));
 
     return { orders: hydratedOrders, headers };
 };
@@ -503,9 +669,9 @@ export const hydrateOrder = (o: any): Order => ({
     qtyOpen: parseFloat(o.qty_open) || 0,
     priority: o.priority,
     isManual: o.is_manual,
-    isArchived: o.is_archived,
+    isArchived: parseArchiveBool(o.is_archived) || (Boolean(o.archived_at) && o.is_archived !== false && o.is_archived !== 'false' && o.is_archived !== 0),
     archivedAt: o.archived_at ? new Date(o.archived_at) : null,
-    archivedBy: o.archived_by,
+    archivedBy: o.archived_by || undefined,
     sectorStopReasons: o.sector_stop_reasons || {},
     sectorObservations: o.sector_observations || {},
     sectorPredictedDates: (() => {
@@ -529,6 +695,7 @@ export const clearOrdersFromDB = async () => {
     await supabase.from('orders').delete().not('id', 'is', null);
     await supabase.from('app_state').delete().eq('key', 'main_headers');
     await supabase.from('app_state').delete().eq('key', 'last_erp_upload');
+    clearLocalArchiveOverrides();
     try {
       localStorage.removeItem(LAST_ERP_UPLOAD_STORAGE_KEY);
     } catch {}
@@ -700,8 +867,8 @@ export const getWeekRange = (date: Date) => {
 };
 
 export const calculateKPIs = (orders: Order[]): DashboardKPIs => {
-  // Ignorar encomendas arquivadas para que não sejam contabilizadas no Dashboard
-  const nonArchivedOrders = orders.filter(o => !o.isArchived);
+  // Ignorar encomendas arquivadas (inclusive todas as linhas do mesmo documento)
+  const nonArchivedOrders = filterOutArchivedOrders(orders);
   const now = new Date();
   const { start: weekStart, end: weekEnd } = getWeekRange(now);
 

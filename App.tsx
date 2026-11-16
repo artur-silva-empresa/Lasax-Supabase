@@ -11,7 +11,9 @@ import Settings from './components/Settings';
 import StopReasons from './components/StopReasons';
 import Login from './components/Login';
 import { Order, User, LastErpUploadInfo } from './types';
-import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek } from './services/dataService';
+import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek } from './services/dataService';
+import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOrderItemArchived, normalizeDocumentArchiveConsistency, setLocalArchiveOverride } from './utils/orderArchiveUtils';
+import { UniversalListingFilters, DEFAULT_UNIVERSAL_FILTERS } from './utils/listingFilterUtils';
 import { notificationService } from './services/notificationService';
 import { supabase } from './src/services/supabase';
 import { WifiOff, CheckCircle2, X, Download, Loader2, Bell } from 'lucide-react';
@@ -50,6 +52,14 @@ const App: React.FC = () => {
   const [globalSearchTerm, setGlobalSearchTerm] = React.useState('');
   // Global filter date range for all views
   const [globalDateRange, setGlobalDateRange] = React.useState<{ start: string; end: string } | null>(null);
+  // Universal listing filters shared across Listagem de Encomendas, Sectores, Posição de Encomendas e Timeline
+  const [universalFilters, setUniversalFilters] = React.useState<UniversalListingFilters>(DEFAULT_UNIVERSAL_FILTERS);
+  const updateUniversalFilters = React.useCallback((patch: Partial<UniversalListingFilters>) => {
+    setUniversalFilters(prev => ({ ...prev, ...patch }));
+  }, []);
+  const resetUniversalFilters = React.useCallback(() => {
+    setUniversalFilters(DEFAULT_UNIVERSAL_FILTERS);
+  }, []);
   
   // PWA Installation support
   const [deferredPrompt, setDeferredPrompt] = React.useState<any>(null);
@@ -350,11 +360,31 @@ const App: React.FC = () => {
                   // Disparar Notificação Push em tempo real
                   notificationService.handleRealtimeOrderChange(existing, newOrder);
 
-                  if (existing) {
-                      return prev.map(o => o.id === newOrder.id ? newOrder : o);
-                  } else {
-                      return [...prev, newOrder];
+                  const newKey = getNormalizedDocKey(newOrder);
+                  const wasArchived = Boolean(existing && isOrderItemArchived(existing));
+                  const nowUnarchived = wasArchived && !isOrderItemArchived(newOrder);
+
+                  if (nowUnarchived && newKey) {
+                      setLocalArchiveOverride(newKey, false, null);
+                  } else if (isOrderItemArchived(newOrder) && newKey) {
+                      setLocalArchiveOverride(
+                          newKey,
+                          true,
+                          newOrder.archivedAt ? new Date(newOrder.archivedAt) : new Date(),
+                          newOrder.archivedBy
+                      );
                   }
+
+                  const nextList = existing
+                      ? prev.map(o => {
+                          if (o.id === newOrder.id) return newOrder;
+                          if (nowUnarchived && newKey && getNormalizedDocKey(o) === newKey) {
+                              return { ...o, isArchived: false, archivedAt: null, archivedBy: undefined };
+                          }
+                          return o;
+                      })
+                      : [...prev, newOrder];
+                  return normalizeDocumentArchiveConsistency(nextList);
               });
           } else if (payload.eventType === 'DELETE') {
               const deletedId = payload.old.id;
@@ -491,7 +521,7 @@ const App: React.FC = () => {
         }
     }
 
-    setOrders(prev => prev.map(o => o.id === finalOrder.id ? finalOrder : o));
+    setOrders(prev => normalizeDocumentArchiveConsistency(prev.map(o => o.id === finalOrder.id ? finalOrder : o)));
     saveOrderToDB(finalOrder);
 
     // Se for encomenda urgente e houve alteração relevante, despacha push alert para os gestores
@@ -514,7 +544,7 @@ const App: React.FC = () => {
   // Função para atualizar prioridade em lote (por Nr Doc)
   const handleUpdatePriority = (docNr: string, priority: number) => {
     const updated = orders.filter(o => o.docNr === docNr).map(o => ({ ...o, priority }));
-    setOrders(prev => prev.map(o => o.docNr === docNr ? { ...o, priority } : o));
+    setOrders(prev => normalizeDocumentArchiveConsistency(prev.map(o => o.docNr === docNr ? { ...o, priority } : o)));
     updated.forEach(saveOrderToDB);
 
     // Se passou a ser urgente ou mudou prioridade de urgente, envia push notification aos gestores
@@ -535,41 +565,90 @@ const App: React.FC = () => {
   // Função para atualizar flag manual em lote (por Nr Doc)
   const handleUpdateManual = (docNr: string, isManual: boolean) => {
     const updated = orders.filter(o => o.docNr === docNr).map(o => ({ ...o, isManual }));
-    setOrders(prev => prev.map(o => o.docNr === docNr ? { ...o, isManual } : o));
+    setOrders(prev => normalizeDocumentArchiveConsistency(prev.map(o => o.docNr === docNr ? { ...o, isManual } : o)));
     updated.forEach(saveOrderToDB);
   };
 
-  // Função para arquivar/desarquivar encomenda (por Nr Doc, apenas admin)
-  const handleArchiveOrder = (docNr: string, archive: boolean) => {
+  // Função para arquivar/desarquivar documento e todos os seus itens (apenas admin)
+  const handleArchiveOrder = (docNr: string, archive: boolean, targetOrderIds?: string[]) => {
     const now = new Date();
-    const updated = orders.filter(o => o.docNr === docNr).map(o => ({
-        ...o,
-        isArchived: archive,
-        archivedAt: archive ? now : null,
-        archivedBy: archive ? (currentUser?.name || 'Admin') : undefined
-    }));
-    
-    setOrders(prev => prev.map(o => {
-      if (o.docNr === docNr) {
-        return {
-          ...o,
-          isArchived: archive,
-          archivedAt: archive ? now : null,
-          archivedBy: archive ? (currentUser?.name || 'Admin') : undefined
-        };
-      }
-      return o;
-    }));
+    const targetKey = String(docNr || '').trim();
+    const archivedByVal = archive ? (currentUser?.name || 'Admin') : undefined;
+    const explicitIdSet = new Set(targetOrderIds || []);
 
-    updated.forEach(saveOrderToDB);
+    const isDirectMatch = (o: Order) => {
+      if (explicitIdSet.has(o.id)) return true;
+      const oDocKey = getNormalizedDocKey(o);
+      if (targetKey && targetKey !== '-' && (oDocKey === targetKey || String(o.docNr || '').trim() === targetKey)) {
+        return true;
+      }
+      return false;
+    };
+
+    const matchedDocKeys = new Set<string>();
+    const rawDocKeys = new Set<string>();
+    if (targetKey && targetKey !== '-') {
+      matchedDocKeys.add(targetKey);
+      rawDocKeys.add(targetKey);
+    }
+
+    orders.forEach(o => {
+      if (isDirectMatch(o)) {
+        const key = getNormalizedDocKey(o);
+        if (key) matchedDocKeys.add(key);
+        if (o.docNr && String(o.docNr).trim()) rawDocKeys.add(String(o.docNr).trim());
+      }
+    });
+
+    const isTargetOrder = (o: Order) => {
+      if (explicitIdSet.has(o.id)) return true;
+      const key = getNormalizedDocKey(o);
+      return Boolean(key && matchedDocKeys.has(key));
+    };
+
+    matchedDocKeys.forEach(key => {
+      setLocalArchiveOverride(key, archive, archive ? now : null, archivedByVal);
+    });
+
+    const targetIds = orders.filter(isTargetOrder).map(o => o.id);
+
+    setOrders(prev =>
+      normalizeDocumentArchiveConsistency(
+        prev.map(o => {
+          if (isTargetOrder(o)) {
+            return {
+              ...o,
+              isArchived: archive,
+              archivedAt: archive ? now : null,
+              archivedBy: archivedByVal
+            };
+          }
+          return o;
+        })
+      )
+    );
+
+    const primaryDocKey = (targetKey && targetKey !== '-') ? targetKey : (Array.from(matchedDocKeys)[0] || docNr);
+    updateOrderArchiveStatusInDB(
+      targetIds,
+      primaryDocKey,
+      archive,
+      archive ? now : null,
+      archivedByVal,
+      Array.from(new Set([...matchedDocKeys, ...rawDocKeys]))
+    );
   };
 
   // Função para atualizar várias encomendas em lote
   const handleUpdateMultipleOrders = (updatedOrders: Order[]) => {
     if (!updatedOrders || updatedOrders.length === 0) return;
     const idMap = new Map(updatedOrders.map(u => [u.id, u]));
-    setOrders(prev => prev.map(o => idMap.get(o.id) || o));
-    updatedOrders.forEach(saveOrderToDB);
+    setOrders(prev => normalizeDocumentArchiveConsistency(prev.map(o => idMap.get(o.id) || o)));
+    if (updatedOrders.length > 1) {
+      saveOrdersBatchToDB(updatedOrders);
+    } else {
+      saveOrderToDB(updatedOrders[0]);
+    }
   };
 
   // Função para atualizar motivo de paragem, data prevista e observações (com suporte a escopo/itens específicos)
@@ -663,7 +742,7 @@ const App: React.FC = () => {
       });
 
     const updatedIdMap = new Map(updated.map(u => [u.id, u]));
-    setOrders(prev => prev.map(o => updatedIdMap.get(o.id) || o));
+    setOrders(prev => normalizeDocumentArchiveConsistency(prev.map(o => updatedIdMap.get(o.id) || o)));
     updated.forEach(saveOrderToDB);
 
     // Se a encomenda for urgente e foi adicionado um motivo de paragem, alerta os gestores
@@ -729,7 +808,7 @@ const App: React.FC = () => {
 
     const recordArchived = (orderList: Order[]) => {
       orderList.forEach(o => {
-        if (o.isArchived) {
+        if (isOrderItemArchived(o)) {
           const info = {
             isArchived: true,
             archivedAt: o.archivedAt ? new Date(o.archivedAt) : new Date(),
@@ -958,6 +1037,7 @@ const App: React.FC = () => {
       return order;
     });
 
+    finalOrders = normalizeDocumentArchiveConsistency(finalOrders);
     setOrders(finalOrders);
     setExcelHeaders(finalHeaders);
     setIsImportModalOpen(false);
@@ -1054,6 +1134,13 @@ const App: React.FC = () => {
   // Função chamada pelo Dashboard ao clicar num cartão
   const handleNavigateToOrders = (filter: ActiveFilterType) => {
       setActiveDashboardFilter(filter);
+      if (filter === 'LATE') {
+        updateUniversalFilters({ filterStatus: 'Atrasadas', filterDate: null });
+      } else if (filter === 'WEEK_DELIVERIES') {
+        updateUniversalFilters({ filterStatus: 'All', filterDate: new Date(), filterWeekMode: 'exact' });
+      } else if (filter === 'WEEK_COMPLETED') {
+        updateUniversalFilters({ filterStatus: 'Concluídas', filterDate: new Date(), filterWeekMode: 'exact' });
+      }
       setActiveView('orders');
   };
   
@@ -1098,6 +1185,16 @@ const App: React.FC = () => {
      });
   }, [orders, globalDateRange, globalSearchTerm]);
 
+  const archivedDocNrs = React.useMemo(() => getArchivedDocNrSet(orders), [orders]);
+  const nonArchivedOrders = React.useMemo(
+    () => orders.filter(o => !isOrderDocumentArchived(o, archivedDocNrs)),
+    [orders, archivedDocNrs]
+  );
+  const nonArchivedGlobalFilteredOrders = React.useMemo(
+    () => globalFilteredOrders.filter(o => !isOrderDocumentArchived(o, archivedDocNrs)),
+    [globalFilteredOrders, archivedDocNrs]
+  );
+
   const renderContent = () => {
     if (isLoading) {
       return (
@@ -1138,6 +1235,9 @@ const App: React.FC = () => {
                         user={currentUser}
                         capacities={capacities}
                         globalSearchTerm={globalSearchTerm}
+                        universalFilters={universalFilters}
+                        onUpdateUniversalFilters={updateUniversalFilters}
+                        onResetUniversalFilters={resetUniversalFilters}
                     />
                 </div>
             </div>
@@ -1152,7 +1252,7 @@ const App: React.FC = () => {
         }
         return (
           <Dashboard
-            orders={globalFilteredOrders}
+            orders={nonArchivedGlobalFilteredOrders}
             users={users}
             onNavigateToOrders={handleNavigateToOrders}
             onViewDetails={handleViewDetails}
@@ -1167,6 +1267,7 @@ const App: React.FC = () => {
         }
         return <OrderTable 
           orders={globalFilteredOrders} 
+          allOrders={orders}
           onViewDetails={handleViewDetails} 
           excelHeaders={excelHeaders} 
           activeFilter={activeDashboardFilter}
@@ -1177,6 +1278,9 @@ const App: React.FC = () => {
           stopReasonsHierarchy={stopReasons}
           onArchiveOrder={handleArchiveOrder}
           globalSearchTerm={globalSearchTerm}
+          universalFilters={universalFilters}
+          onUpdateUniversalFilters={updateUniversalFilters}
+          onResetUniversalFilters={resetUniversalFilters}
         />;
       case 'order-position':
         if (!currentUser?.permissions?.orders || currentUser?.permissions?.orders === 'none') {
@@ -1186,9 +1290,13 @@ const App: React.FC = () => {
         return (
           <OrderPosition 
             orders={globalFilteredOrders} 
+            allOrders={orders}
             onViewDetails={handleViewDetails} 
             globalSearchTerm={globalSearchTerm}
             user={currentUser}
+            universalFilters={universalFilters}
+            onUpdateUniversalFilters={updateUniversalFilters}
+            onResetUniversalFilters={resetUniversalFilters}
           />
         );
       case 'timeline':
@@ -1196,7 +1304,17 @@ const App: React.FC = () => {
             const fallback = getFirstAvailableView(currentUser);
             if (fallback !== 'timeline') { setActiveView(fallback); return null; }
         }
-        return <OrderTimeline orders={globalFilteredOrders} onViewDetails={handleViewDetails} globalSearchTerm={globalSearchTerm} />;
+        return (
+          <OrderTimeline
+            orders={globalFilteredOrders}
+            allOrders={orders}
+            onViewDetails={handleViewDetails}
+            globalSearchTerm={globalSearchTerm}
+            universalFilters={universalFilters}
+            onUpdateUniversalFilters={updateUniversalFilters}
+            onResetUniversalFilters={resetUniversalFilters}
+          />
+        );
       case 'config':
       case 'config-general':
       case 'config-notifications':
@@ -1232,7 +1350,7 @@ const App: React.FC = () => {
         if (currentUser?.role !== 'admin') return null;
         return (
           <BottleneckAnalysis
-            orders={globalFilteredOrders}
+            orders={nonArchivedGlobalFilteredOrders}
             capacities={capacities}
             onNavigateToCapacities={() => setActiveView('production-capacity')}
           />
@@ -1242,7 +1360,7 @@ const App: React.FC = () => {
         return (
           <ProductionCapacityPage
             capacities={capacities}
-            orders={orders}
+            orders={nonArchivedOrders}
             onSave={handleSaveCapacities}
             onNavigateToBottleneck={() => setActiveView('bottleneck')}
           />
@@ -1285,7 +1403,7 @@ const App: React.FC = () => {
       default:
         return (
           <Dashboard
-            orders={globalFilteredOrders}
+            orders={nonArchivedGlobalFilteredOrders}
             users={users}
             onNavigateToOrders={handleNavigateToOrders}
             onViewDetails={handleViewDetails}
@@ -1302,7 +1420,7 @@ const App: React.FC = () => {
         currentSectorId = activeView.replace('sector-', '');
     }
 
-    const alertOrders = orders.filter(o => {
+    const alertOrders = nonArchivedOrders.filter(o => {
         const hasObs = o.sectorObservations && Object.values(o.sectorObservations).some(v => typeof v === 'string' && v.trim() !== '');
         
         const today = new Date();
@@ -1327,7 +1445,7 @@ const App: React.FC = () => {
     
     const uniqueDocs = new Set(alertOrders.map(o => o.docNr));
     return uniqueDocs.size;
-  }, [orders, activeView]);
+  }, [nonArchivedOrders, activeView]);
 
   // Se não estiver logado, mostra apenas o Login
   const handleGlobalSearch = (term: string) => {
@@ -1416,7 +1534,7 @@ const App: React.FC = () => {
         alertCount={alertCount}
         user={currentUser}
         onLogout={handleLogout}
-        orders={globalFilteredOrders}
+        orders={nonArchivedGlobalFilteredOrders}
         onViewDetails={handleViewDetails}
         globalSearchTerm={globalSearchTerm}
         onGlobalSearch={handleGlobalSearch}

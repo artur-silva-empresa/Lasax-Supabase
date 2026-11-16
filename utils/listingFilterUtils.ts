@@ -1,0 +1,181 @@
+import { Order, OrderState } from '../types';
+import { getOrderState } from '../services/dataService';
+
+export type ArchiveFilterMode = 'active' | 'archived' | 'all';
+export type WeekFilterMode = 'exact' | 'cumulative';
+
+export interface UniversalListingFilters {
+  searchTerm: string;
+  filterDocSeries: string;
+  filterComercial: string;
+  filterReference: string;
+  filterStatus: string;
+  filterPriority: string;
+  filterManual: boolean;
+  filterHasObservations: boolean;
+  filterDate: Date | null;
+  filterWeekMode: WeekFilterMode;
+  filterArchived: ArchiveFilterMode;
+}
+
+export const DEFAULT_UNIVERSAL_FILTERS: UniversalListingFilters = {
+  searchTerm: '',
+  filterDocSeries: 'All',
+  filterComercial: 'All',
+  filterReference: 'All',
+  filterStatus: 'All',
+  filterPriority: 'All',
+  filterManual: false,
+  filterHasObservations: false,
+  filterDate: null,
+  filterWeekMode: 'exact',
+  filterArchived: 'active',
+};
+
+export const UNIVERSAL_STATUS_OPTIONS = [
+  { id: 'All', label: 'Todos os Estados' },
+  { id: 'Atrasadas', label: 'Atrasadas' },
+  { id: 'Em produção', label: 'Em produção' },
+  { id: 'Concluídas', label: 'Concluídas' },
+  { id: 'Em Aberto', label: 'Em Aberto' },
+  { id: 'Facturada', label: 'Facturada' },
+];
+
+export const UNIVERSAL_PRIORITY_OPTIONS = [
+  { id: 'All', label: 'Todas Prioridades' },
+  { id: 'Any', label: 'Com Prioridade (Qualquer)' },
+  { id: '1', label: 'Prioridade 1 (Alta)' },
+  { id: '2', label: 'Prioridade 2 (Média)' },
+  { id: '3', label: 'Prioridade 3 (Baixa)' },
+  { id: '0', label: 'Sem Prioridade' },
+];
+
+export const getDocSeriesFromNr = (docNr?: string | null): string | null => {
+  if (!docNr) return null;
+  const parts = String(docNr).trim().split('-');
+  if (parts.length > 1) {
+    return parts.slice(0, -1).join('-');
+  }
+  return null;
+};
+
+export const getOrderSeriesValue = (order: Order): string | null => {
+  const fromDocNr = getDocSeriesFromNr(order.docNr);
+  if (fromDocNr) return fromDocNr;
+  const explicit = order.docSeries ? String(order.docSeries).trim() : '';
+  return explicit || null;
+};
+
+export const matchesUniversalStatus = (order: Order, filterStatus: string): boolean => {
+  if (!filterStatus || filterStatus === 'All') return true;
+  const state = getOrderState(order);
+  switch (filterStatus) {
+    case 'Atrasadas':
+    case OrderState.LATE:
+      return state === OrderState.LATE;
+    case 'Em produção':
+    case OrderState.IN_PRODUCTION:
+      return state === OrderState.IN_PRODUCTION;
+    case 'Concluídas':
+    case OrderState.COMPLETED:
+      return state === OrderState.COMPLETED;
+    case 'Em Aberto':
+    case OrderState.OPEN:
+      return state === OrderState.OPEN;
+    case 'Facturada':
+    case OrderState.BILLED:
+      return state === OrderState.BILLED || ((order.qtyBilled || 0) >= (order.qtyRequested || 0) && (order.qtyRequested || 0) > 0);
+    default:
+      return state === filterStatus;
+  }
+};
+
+export const matchesPriorityAndManual = (
+  order: Order,
+  filterPriority: string,
+  filterManual: boolean
+): boolean => {
+  const hasPriorityFilter = filterPriority !== 'All';
+  const hasManualFilter = filterManual;
+
+  let matchesPriority = true;
+  if (hasPriorityFilter) {
+    const p = order.priority || 0;
+    if (filterPriority === 'Any') {
+      matchesPriority = p > 0;
+    } else {
+      matchesPriority = p.toString() === filterPriority;
+    }
+  }
+
+  let matchesManual = true;
+  if (hasManualFilter) {
+    matchesManual = !!order.isManual;
+  }
+
+  if (hasPriorityFilter && hasManualFilter) {
+    return matchesPriority || matchesManual;
+  }
+  return matchesPriority && matchesManual;
+};
+
+export const hasOrderAnyObservation = (order: Order): boolean => {
+  if (order.generalObservation && order.generalObservation.trim() !== '') return true;
+  if (order.generalClassification && order.generalClassification.trim() !== '') return true;
+  if (order.generalPredictedDate) return true;
+
+  if (order.sectorObservations && Object.values(order.sectorObservations).some(v => typeof v === 'string' && v.trim() !== '')) {
+    return true;
+  }
+  if (order.sectorStopReasons && Object.values(order.sectorStopReasons).some(v => typeof v === 'string' && v.trim() !== '')) {
+    return true;
+  }
+  if (order.sectorPredictedDates && Object.values(order.sectorPredictedDates).some(v => v !== null && v !== undefined)) {
+    return true;
+  }
+  if (order.sectorPredictedDatesPending && Object.values(order.sectorPredictedDatesPending).some(Boolean)) {
+    return true;
+  }
+  if (order.predictedDatesHistory && order.predictedDatesHistory.length > 0) {
+    return true;
+  }
+  if (order._raw) {
+    for (const [key, val] of Object.entries(order._raw)) {
+      if (/obs|nota|coment/i.test(key) && val && typeof val === 'string' && val.trim() !== '') {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
+export const hasActiveUniversalFilters = (f: UniversalListingFilters): boolean => {
+  return (
+    f.searchTerm !== '' ||
+    f.filterDocSeries !== 'All' ||
+    f.filterComercial !== 'All' ||
+    f.filterReference !== 'All' ||
+    f.filterStatus !== 'All' ||
+    f.filterPriority !== 'All' ||
+    f.filterManual ||
+    f.filterHasObservations ||
+    f.filterDate !== null ||
+    f.filterWeekMode !== 'exact' ||
+    f.filterArchived !== 'active'
+  );
+};
+
+export const countActiveUniversalFilters = (f: UniversalListingFilters): number => {
+  let count = 0;
+  if (f.searchTerm) count++;
+  if (f.filterDate) count++;
+  if (f.filterPriority !== 'All') count++;
+  if (f.filterDocSeries !== 'All') count++;
+  if (f.filterComercial !== 'All') count++;
+  if (f.filterReference !== 'All') count++;
+  if (f.filterStatus !== 'All') count++;
+  if (f.filterArchived !== 'active') count++;
+  if (f.filterManual) count++;
+  if (f.filterHasObservations) count++;
+  return count;
+};

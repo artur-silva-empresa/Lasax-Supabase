@@ -9,6 +9,7 @@ import { Order, ProductionCapacity } from '../types';
 import { SECTORS } from '../constants';
 import { calculateSectorOccupancy, OrderCapacityInfo } from '../utils/capacityUtils';
 import { formatDate } from '../utils/formatters';
+import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 
 interface BottleneckAnalysisProps {
   orders: Order[];
@@ -41,7 +42,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
 
   // Apenas encomendas ativas (não arquivadas e com quantidade em aberto)
   const activeOrders = React.useMemo(() =>
-    orders.filter(o => !o.isArchived && o.qtyOpen > 0),
+    filterOutArchivedOrders(orders).filter(o => o.qtyOpen > 0),
   [orders]);
 
   // Análise completa de ocupação e gargalos por sector

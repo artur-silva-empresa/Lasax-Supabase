@@ -1,5 +1,6 @@
 import { Order, SectorAlertTolerances, User } from '../types';
 import { SECTORS } from '../constants';
+import { filterOutArchivedOrders } from './orderArchiveUtils';
 
 export const HOURS_48_MS = 48 * 60 * 60 * 1000;
 
@@ -101,6 +102,7 @@ export const calculateSectorDelays = (
   now: Date = new Date()
 ): SectorDelaySummary[] => {
   const nowMs = now.getTime();
+  const activeOrders = filterOutArchivedOrders(orders);
 
   return SECTORS.map(sec => {
     const sectorId = sec.id;
@@ -115,8 +117,7 @@ export const calculateSectorDelays = (
       refs: Set<string>;
     }>();
 
-    orders.forEach(order => {
-      if (order.isArchived) return;
+    activeOrders.forEach(order => {
       if (!isOrderIncompleteInSector(order, sectorId)) return;
 
       const targetDate = getSectorTargetDate(order, sectorId);

@@ -17,6 +17,7 @@ import { Order, SectorAlertTolerances } from '../types';
 import { SECTORS } from '../constants';
 import { getSectorAlertTolerances } from '../services/dataService';
 import { ActiveFilterType } from './OrderTable';
+import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 
 interface SectorKPIsProps {
   orders: Order[];
@@ -80,6 +81,8 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
       expedicao: 'teal',
     };
 
+    const nonArchivedOrders = filterOutArchivedOrders(orders);
+
     return SECTORS.map(sec => {
       const secId = sec.id;
       const tolDays = (tolerances as any)?.[secId] ?? 0;
@@ -92,8 +95,7 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
         qtyRequested: number;
       }>();
 
-      orders.forEach(order => {
-        if (order.isArchived) return;
+      nonArchivedOrders.forEach(order => {
         const qReq = order.qtyRequested || 0;
         if (qReq <= 0) return;
 

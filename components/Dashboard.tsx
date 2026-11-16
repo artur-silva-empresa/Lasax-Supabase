@@ -13,6 +13,7 @@ import { ActiveFilterType } from './OrderTable';
 import { AlertCenter } from './AlertCenter';
 import { SectorKPIs } from './SectorKPIs';
 import { SectorDelaysHighlight } from './SectorDelaysHighlight';
+import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 
 interface DashboardProps {
   orders: Order[];
@@ -26,9 +27,9 @@ interface DashboardProps {
 const COLORS = ['#10b981', '#f59e0b', '#ef4444', '#64748b'];
 
 const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToOrders, onViewDetails, lastErpUpload, onNotify }) => {
-  // Ignorar explicitamente encomendas arquivadas para que não sejam contabilizadas no Dashboard
+  // Ignorar explicitamente encomendas arquivadas (inclusive qualquer linha associada ao mesmo documento)
   const activeOrders = React.useMemo(() => {
-    return orders.filter(o => !o.isArchived);
+    return filterOutArchivedOrders(orders);
   }, [orders]);
 
   const kpis = calculateKPIs(activeOrders);

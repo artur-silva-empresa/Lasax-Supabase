@@ -20,6 +20,7 @@ import { getISOWeek, getSectorAlertTolerances } from '../services/dataService';
 import { formatDate } from '../utils/formatters';
 import { SECTORS } from '../constants';
 import { ActiveFilterType } from './OrderTable';
+import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 
 export type AlertType = 'all' | 'late' | 'prediction_change' | 'priority_stop';
 
@@ -101,8 +102,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
       latestChangeDate?: Date | null;
     }>();
 
-    orders.forEach(order => {
-      if (order.isArchived) return;
+    filterOutArchivedOrders(orders).forEach(order => {
 
       const isOpen = order.qtyOpen > 0;
       const typesForOrder: ('late' | 'prediction_change' | 'priority_stop')[] = [];

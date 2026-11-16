@@ -29,6 +29,7 @@ import { User, Order } from '../types';
 import { SECTORS } from '../constants';
 import { formatDate } from '../utils/formatters';
 import { PWAInstallButton } from './PWAInstallButton';
+import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -866,7 +867,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                   </div>
 
                   <div className="max-h-[400px] overflow-y-auto overflow-x-hidden py-2">
-                    {Object.values(orders.filter(o => {
+                    {Object.values(filterOutArchivedOrders(orders).filter(o => {
                       let currentSectorId: string | null = null;
                       if (activeView && activeView.startsWith('sector-')) {
                           currentSectorId = activeView.replace('sector-', '');

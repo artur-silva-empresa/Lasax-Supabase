@@ -20,12 +20,12 @@ import {
   FileText,
   Users,
   Tag,
-  Archive,
   Trash2,
   Download,
   Loader2,
   Eye,
-  Pencil
+  Pencil,
+  Archive
 } from 'lucide-react';
 import { Order, Sector, User, ProductionCapacity, OrderState } from '../types';
 import { getOrderState, getWeekRange, exportCustomColumns, loadExportColumnsConfig, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
@@ -35,6 +35,18 @@ import { calcOrderCapacityInfo } from '../utils/capacityUtils';
 import { SECTORS } from '../constants';
 import HighlightText from './HighlightText';
 import OrderChangeModal from './OrderChangeModal';
+import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
+import {
+  UniversalListingFilters,
+  DEFAULT_UNIVERSAL_FILTERS,
+  UNIVERSAL_STATUS_OPTIONS,
+  UNIVERSAL_PRIORITY_OPTIONS,
+  getOrderSeriesValue,
+  matchesUniversalStatus,
+  matchesPriorityAndManual,
+  hasActiveUniversalFilters,
+  countActiveUniversalFilters,
+} from '../utils/listingFilterUtils';
 
 interface SectorOrderTableProps {
   orders: Order[];
@@ -49,6 +61,9 @@ interface SectorOrderTableProps {
   globalSearchTerm?: string;
   globalFilterDate?: Date | null;
   onGlobalFilterDateChange?: (date: Date | null) => void;
+  universalFilters?: UniversalListingFilters;
+  onUpdateUniversalFilters?: (patch: Partial<UniversalListingFilters>) => void;
+  onResetUniversalFilters?: () => void;
 }
 
 const ITEMS_PER_PAGE = 50;
@@ -103,10 +118,47 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   capacities = [], 
   globalSearchTerm, 
   globalFilterDate, 
-  onGlobalFilterDateChange 
+  onGlobalFilterDateChange,
+  universalFilters,
+  onUpdateUniversalFilters,
+  onResetUniversalFilters
 }) => {
-  const [searchTerm, setSearchTerm] = React.useState('');
+  const [localFilters, setLocalFilters] = React.useState<UniversalListingFilters>(DEFAULT_UNIVERSAL_FILTERS);
+  const filters = universalFilters || localFilters;
+  const updateFilters = React.useCallback((patch: Partial<UniversalListingFilters>) => {
+    if (onUpdateUniversalFilters) {
+      onUpdateUniversalFilters(patch);
+    } else {
+      setLocalFilters(prev => ({ ...prev, ...patch }));
+    }
+  }, [onUpdateUniversalFilters]);
+
+  const searchTerm = filters.searchTerm;
+  const setSearchTerm = (val: string) => updateFilters({ searchTerm: val });
   const deferredSearch = React.useDeferredValue(searchTerm);
+
+  const archivedDocNrs = React.useMemo(() => getArchivedDocNrSet(allOrders || orders), [allOrders, orders]);
+  const nonArchivedPool = React.useMemo(() => {
+    const basePool = allOrders || orders;
+    if (filters.filterArchived === 'active') {
+      return basePool.filter(o => !isOrderDocumentArchived(o, archivedDocNrs));
+    }
+    if (filters.filterArchived === 'archived') {
+      return basePool.filter(o => isOrderDocumentArchived(o, archivedDocNrs));
+    }
+    return basePool;
+  }, [allOrders, orders, filters.filterArchived, archivedDocNrs]);
+
+  const scopedOrders = React.useMemo(() => {
+    if (filters.filterArchived === 'active') {
+      return orders.filter(o => !isOrderDocumentArchived(o, archivedDocNrs));
+    }
+    if (filters.filterArchived === 'archived') {
+      return orders.filter(o => isOrderDocumentArchived(o, archivedDocNrs));
+    }
+    return orders;
+  }, [orders, filters.filterArchived, archivedDocNrs]);
+
   const [currentPage, setCurrentPage] = React.useState(1);
   // Filtros fechados por predefinição em smartphone
   const [showMobileFilters, setShowMobileFilters] = React.useState(false);
@@ -220,71 +272,58 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     }
   };
 
-  // Filtros
-  const [filterDocSeries, setFilterDocSeries] = React.useState('All');
-  const [filterComercial, setFilterComercial] = React.useState('All');
-  const [filterReference, setFilterReference] = React.useState('All');
-  const [filterStatus, setFilterStatus] = React.useState('All');
-  const [filterPriority, setFilterPriority] = React.useState('All'); 
-  const [filterArchived, setFilterArchived] = React.useState<'all' | 'active' | 'archived'>('active');
-  const [filterHasObservations, setFilterHasObservations] = React.useState(false);
-  const [internalFilterDate, setInternalFilterDate] = React.useState<Date | null>(null);
-  const [filterWeekMode, setFilterWeekMode] = React.useState<'exact' | 'cumulative'>('exact');
+  // Filtros Universais
+  const filterDocSeries = filters.filterDocSeries;
+  const filterComercial = filters.filterComercial;
+  const filterReference = filters.filterReference;
+  const filterStatus = filters.filterStatus;
+  const filterPriority = filters.filterPriority;
+  const filterManual = filters.filterManual;
+  const filterHasObservations = filters.filterHasObservations;
+  const filterWeekMode = filters.filterWeekMode;
+  const filterArchived = filters.filterArchived;
 
-  const filterDate = globalFilterDate !== undefined ? globalFilterDate : internalFilterDate;
-  const setFilterDate = onGlobalFilterDateChange || setInternalFilterDate;
+  const setFilterDocSeries = (val: string) => updateFilters({ filterDocSeries: val, filterComercial: 'All', filterReference: 'All' });
+  const setFilterComercial = (val: string) => updateFilters({ filterComercial: val, filterReference: 'All' });
+  const setFilterReference = (val: string) => updateFilters({ filterReference: val });
+  const setFilterStatus = (val: string) => updateFilters({ filterStatus: val });
+  const setFilterPriority = (val: string) => updateFilters({ filterPriority: val });
+  const setFilterManual = (val: boolean) => updateFilters({ filterManual: val });
+  const setFilterHasObservations = (val: boolean) => updateFilters({ filterHasObservations: val });
+  const setFilterWeekMode = (val: 'exact' | 'cumulative') => updateFilters({ filterWeekMode: val });
+  const setFilterArchived = (val: 'all' | 'active' | 'archived') => updateFilters({ filterArchived: val });
 
-  const statusOptions = [
-    { id: 'All', label: 'Todos os Estados' },
-    { id: 'Atrasadas', label: 'Atrasadas' },
-    { id: 'Em produção', label: 'Em produção' },
-    { id: 'Concluídas', label: 'Concluídas' },
-    { id: 'Em Aberto', label: 'Em Aberto' },
-  ];
+  const filterDate = globalFilterDate !== undefined ? globalFilterDate : filters.filterDate;
+  const setFilterDate = onGlobalFilterDateChange || ((val: Date | null) => updateFilters({ filterDate: val }));
 
-  const priorityOptions = [
-    { id: 'All', label: 'Todas Prioridades' },
-    { id: 'Any', label: 'Com Prioridade (Qualquer)' },
-    { id: '1', label: 'Prioridade 1 (Alta)' },
-    { id: '2', label: 'Prioridade 2 (Média)' },
-    { id: '3', label: 'Prioridade 3 (Baixa)' },
-    { id: '0', label: 'Sem Prioridade' },
-  ];
-
-  const getDocSeries = (docNr: string) => {
-    if (!docNr) return null;
-    const parts = docNr.split('-');
-    if (parts.length > 1) {
-        return parts.slice(0, -1).join('-');
-    }
-    return null;
-  };
+  const statusOptions = UNIVERSAL_STATUS_OPTIONS;
+  const priorityOptions = UNIVERSAL_PRIORITY_OPTIONS;
 
   const seriesOptions = React.useMemo(() => {
-    const set = new Set(orders.map(o => getDocSeries(o.docNr)).filter((v): v is string => v !== null));
+    const set = new Set(scopedOrders.map(getOrderSeriesValue).filter((v): v is string => v !== null));
     return Array.from(set).sort();
-  }, [orders]);
+  }, [scopedOrders]);
 
   const comercialOptions = React.useMemo(() => {
-    let filtered = orders;
+    let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
-        filtered = filtered.filter(o => getDocSeries(o.docNr) === filterDocSeries);
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
     }
     const set = new Set(filtered.map(o => o.comercial).filter(Boolean));
     return Array.from(set).sort();
-  }, [orders, filterDocSeries]);
+  }, [scopedOrders, filterDocSeries]);
 
   const referenceOptions = React.useMemo(() => {
-    let filtered = orders;
+    let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
-        filtered = filtered.filter(o => getDocSeries(o.docNr) === filterDocSeries);
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
     }
     if (filterComercial !== 'All') {
         filtered = filtered.filter(o => o.comercial === filterComercial);
     }
     const set = new Set(filtered.map(o => o.reference).filter(Boolean));
     return Array.from(set).sort();
-  }, [orders, filterDocSeries, filterComercial]);
+  }, [scopedOrders, filterDocSeries, filterComercial]);
 
   const handlePrevWeek = () => {
     if (filterDate) {
@@ -302,43 +341,34 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     }
   };
 
-  const hasActiveFilters = filterDocSeries !== 'All' || 
-                           filterComercial !== 'All' || 
-                           filterReference !== 'All' || 
-                           filterStatus !== 'All' || 
-                           filterPriority !== 'All' || 
-                           filterHasObservations ||
-                           filterDate !== null || 
-                           filterWeekMode !== 'exact' ||
-                           filterArchived !== 'active' ||
-                           !!searchTerm;
+  const hasActiveFilters = hasActiveUniversalFilters(filters);
 
   const handleResetFilters = () => {
-      setFilterDocSeries('All');
-      setFilterComercial('All');
-      setFilterReference('All');
-      setFilterStatus('All');
-      setFilterPriority('All');
-      setFilterHasObservations(false);
-      setFilterDate(null);
-      setFilterWeekMode('exact');
-      setFilterArchived('active');
-      setSearchTerm('');
+    if (onResetUniversalFilters) {
+      onResetUniversalFilters();
+    } else {
+      setLocalFilters(DEFAULT_UNIVERSAL_FILTERS);
+    }
+    if (onGlobalFilterDateChange) {
+      onGlobalFilterDateChange(null);
+    }
   };
 
   const hasSectorObservations = React.useCallback((o: Order) => {
-    // 1. Observações explícitas
+    // 1. Observações explícitas (setor + geral)
     const sectorObs = o.sectorObservations?.[sector.id];
     const hasSpecificObs = typeof sectorObs === 'string' && sectorObs.trim() !== '';
     const hasAnySectorObs = !!(o.sectorObservations && Object.values(o.sectorObservations).some(v => typeof v === 'string' && v.trim() !== ''));
+    const hasGenObs = !!(o.generalObservation && o.generalObservation.trim() !== '');
     
-    // 2. Classificações / Motivos de paragem (Considerados como "Observações")
+    // 2. Classificações / Motivos de paragem (setor + geral)
     const sectorReason = o.sectorStopReasons?.[sector.id];
     const hasSpecificReason = typeof sectorReason === 'string' && sectorReason.trim() !== '';
     const hasAnyReason = !!(o.sectorStopReasons && Object.values(o.sectorStopReasons).some(v => typeof v === 'string' && v.trim() !== ''));
+    const hasGenClass = !!(o.generalClassification && o.generalClassification.trim() !== '');
 
-    // 3. Alterações de data de saída / previsões no setor
-    const hasPredDate = !!(o.sectorPredictedDates?.[sector.id]);
+    // 3. Alterações de data de saída / previsões
+    const hasPredDate = !!(o.sectorPredictedDates?.[sector.id]) || !!o.generalPredictedDate;
     const hasPendingDate = !!(o.sectorPredictedDatesPending?.[sector.id]);
     const hasDateHistory = !!(o.predictedDatesHistory && o.predictedDatesHistory.some(h => h.sectorId === sector.id));
 
@@ -347,18 +377,22 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
       /obs|nota|coment/i.test(k) && typeof v === 'string' && v.trim() !== ''
     ));
 
-    return hasSpecificObs || hasAnySectorObs || hasSpecificReason || hasAnyReason || hasPredDate || hasPendingDate || hasDateHistory || hasRawObs;
+    return hasSpecificObs || hasAnySectorObs || hasGenObs || hasSpecificReason || hasAnyReason || hasGenClass || hasPredDate || hasPendingDate || hasDateHistory || hasRawObs;
   }, [sector.id]);
 
   const docNrsWithSectorObservations = React.useMemo(() => {
     const set = new Set<string>();
-    orders.forEach(o => {
+    scopedOrders.forEach(o => {
       if (hasSectorObservations(o) && o.docNr) {
         set.add(o.docNr.trim());
       }
     });
     return set;
-  }, [orders, hasSectorObservations]);
+  }, [scopedOrders, hasSectorObservations]);
+
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [deferredSearch, filterDocSeries, filterComercial, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
 
   const filteredOrders = React.useMemo(() => {
     let weekStart: Date, weekEnd: Date;
@@ -368,33 +402,13 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
       weekEnd = range.end;
     }
 
-    return orders.filter(o => {
-      const matchesDocSeries = filterDocSeries === 'All' || getDocSeries(o.docNr) === filterDocSeries;
+    return scopedOrders.filter(o => {
+      const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
       const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
       const matchesReference = filterReference === 'All' || o.reference === filterReference;
 
-      let matchesStatus = true;
-      if (filterStatus !== 'All') {
-        const state = getOrderState(o);
-        switch (filterStatus) {
-          case 'Atrasadas': matchesStatus = state === OrderState.LATE; break;
-          case 'Em produção': matchesStatus = state === OrderState.IN_PRODUCTION; break;
-          case 'Concluídas': matchesStatus = state === OrderState.COMPLETED; break;
-          case 'Em Aberto': matchesStatus = state === OrderState.OPEN; break;
-        }
-      }
-      
-      const hasPriorityFilter = filterPriority !== 'All';
-
-      let matchesPriority = true;
-      if (hasPriorityFilter) {
-         const p = o.priority || 0;
-         if (filterPriority === 'Any') {
-            matchesPriority = p > 0;
-         } else {
-            matchesPriority = p.toString() === filterPriority;
-         }
-      }
+      const matchesStatus = matchesUniversalStatus(o, filterStatus);
+      const matchesFlags = matchesPriorityAndManual(o, filterPriority, filterManual);
 
       let matchesDate = true;
       if (filterDate && weekStart! && weekEnd!) {
@@ -404,12 +418,6 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         } else {
           matchesDate = !!(sectorDate && sectorDate >= weekStart && sectorDate <= weekEnd);
         }
-      }
-
-      let matchesArchived = true;
-      if (filterArchived !== 'all') {
-         if (filterArchived === 'active') matchesArchived = !o.isArchived;
-         if (filterArchived === 'archived') matchesArchived = !!o.isArchived;
       }
 
       let matchesObservations = true;
@@ -426,9 +434,13 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
           return (o.docNr || '').toLowerCase().includes(globalSearch) ||
                  (o.itemNr !== undefined && o.itemNr.toString().includes(globalSearch)) ||
+                 (o.po || '').toLowerCase().includes(globalSearch) ||
+                 (o.comercial || '').toLowerCase().includes(globalSearch) ||
                  (o.clientName || '').toLowerCase().includes(globalSearch) ||
                  (o.reference || '').toLowerCase().includes(globalSearch) ||
                  (o.colorDesc || '').toLowerCase().includes(globalSearch) ||
+                 (o.family || '').toLowerCase().includes(globalSearch) ||
+                 (o.sizeDesc || '').toLowerCase().includes(globalSearch) ||
                  exitDateStr.includes(globalSearch) ||
                  predictedDateStr.includes(globalSearch) ||
                  classStr.toLowerCase().includes(globalSearch) ||
@@ -438,21 +450,24 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
       const search = deferredSearch.toLowerCase().trim();
       const matchesSearch = !search || 
         (o.docNr || '').toLowerCase().includes(search) || 
+        (o.po || '').toLowerCase().includes(search) ||
+        (o.comercial || '').toLowerCase().includes(search) ||
         (o.clientName || '').toLowerCase().includes(search) ||
         (o.reference || '').toLowerCase().includes(search) ||
-        (o.colorDesc || '').toLowerCase().includes(search);
+        (o.colorDesc || '').toLowerCase().includes(search) ||
+        (o.family || '').toLowerCase().includes(search) ||
+        (o.sizeDesc || '').toLowerCase().includes(search);
 
       return matchesDocSeries && 
              matchesComercial && 
              matchesReference && 
              matchesStatus && 
-             matchesPriority && 
+             matchesFlags && 
              matchesDate &&
-             matchesArchived &&
              matchesObservations &&
              matchesSearch;
     });
-  }, [orders, filterDocSeries, filterComercial, filterReference, filterStatus, filterPriority, filterDate, filterArchived, filterHasObservations, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterReference, filterStatus, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);
 
   // Definição do grupo por Documento no setor
   interface SectorDocumentGroup {
@@ -500,6 +515,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
       const stopReason = order.sectorStopReasons?.[sector.id];
       const obs = order.sectorObservations?.[sector.id];
       const hasObs = hasSectorObservations(order);
+      const itemArchived = isOrderDocumentArchived(order, archivedDocNrs);
 
       if (!existing) {
         map.set(key, {
@@ -510,7 +526,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
           po: order.po || '',
           priority: order.priority || 0,
           isManual: !!order.isManual,
-          isArchived: !!order.isArchived,
+          isArchived: itemArchived,
           totalQtyRequested: order.qtyRequested || 0,
           totalProducedQty: prodQty,
           exitDate: eDate,
@@ -533,6 +549,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         if (!existing.sectorStopReason && stopReason) existing.sectorStopReason = stopReason;
         if (!existing.sectorObservation && obs) existing.sectorObservation = obs;
         if (hasObs) existing.hasObservations = true;
+        if (itemArchived) existing.isArchived = true;
         if ((order.priority || 0) > existing.priority) existing.priority = order.priority || 0;
         if (order.isManual) existing.isManual = true;
         if (!existing.po && order.po) existing.po = order.po;
@@ -556,7 +573,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     }
 
     return Array.from(map.values());
-  }, [filteredOrders, sector.id, hasSectorObservations]);
+  }, [filteredOrders, sector.id, hasSectorObservations, archivedDocNrs]);
 
   const totalPages = Math.max(1, Math.ceil(sectorDocumentGroups.length / ITEMS_PER_PAGE));
   const paginatedGroups = React.useMemo(() => {
@@ -695,8 +712,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   const handleOpenSectorClassification = (order: Order, reason: string) => {
     const current = order.sectorStopReasons?.[sector.id] || '';
     if (reason === current) return;
-    const pool = allOrders || orders;
-    const docItems = pool.filter(o => o.docNr === order.docNr);
+    const docItems = nonArchivedPool.filter(o => o.docNr === order.docNr);
     const predDate = order.sectorPredictedDates?.[sector.id] || null;
     setPendingChange({
       docNr: order.docNr || '-',
@@ -724,8 +740,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     if (!pendingChange) return;
 
     const targetSet = new Set(result.targetOrderIds);
-    const pool = allOrders || orders;
-    const itemsToUpdate = pool.filter(o => targetSet.has(o.id));
+    const itemsToUpdate = nonArchivedPool.filter(o => targetSet.has(o.id));
 
     // Determinar a nova data caso tenha sido alterada no modal ou já viesse em pendingChange
     const effectiveDate = result.clearAll
@@ -814,8 +829,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
     // Se a data de saída/previsão foi alterada, a observação é OBRIGATÓRIA e devemos perguntar se é para guardar em todos os itens ou marcar itens!
     if (dateChanged) {
-      const pool = allOrders || orders;
-      const docItems = pool.filter(o => o.docNr === order.docNr);
+      const docItems = nonArchivedPool.filter(o => o.docNr === order.docNr);
       setPendingChange({
         docNr: order.docNr || '-',
         items: docItems.length > 0 ? docItems : [order],
@@ -831,8 +845,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     // Se apenas as observações foram alteradas num documento com múltiplos itens
     const currentObs = order.sectorObservations?.[sector.id] || '';
     if (editObs !== currentObs) {
-      const pool = allOrders || orders;
-      const docItems = pool.filter(o => o.docNr === order.docNr);
+      const docItems = nonArchivedPool.filter(o => o.docNr === order.docNr);
       if (docItems.length > 1) {
         setPendingChange({
           docNr: order.docNr || '-',
@@ -863,8 +876,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
   const handleQuickValidate = (order: Order, e: React.MouseEvent) => {
     e.stopPropagation();
-    const pool = allOrders || orders;
-    const docItems = pool.filter(o => o.docNr === order.docNr);
+    const docItems = nonArchivedPool.filter(o => o.docNr === order.docNr);
     setPendingChange({
       docNr: order.docNr || '-',
       items: docItems.length > 0 ? docItems : [order],
@@ -924,8 +936,13 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                   {sector?.icon && React.createElement(sector.icon, { size: 16 })}
               </div>
               <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <h2 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">Sector: {sector?.name}</h2>
+                    {filterDate && (
+                      <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800 animate-in fade-in">
+                        {filterWeekMode === 'cumulative' ? `Filtro: ≤ Até Semana ${getISOWeek(filterDate)}` : `Filtro: Só Semana ${getISOWeek(filterDate)}`}
+                      </span>
+                    )}
                     {filterHasObservations && (
                       <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-blue-200 dark:border-blue-800 flex items-center gap-1 shadow-2xs">
                         <Eye size={9} />
@@ -939,8 +956,25 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                         </button>
                       </span>
                     )}
+                    {filterManual && (
+                      <span className="bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-800 animate-in fade-in">
+                        Filtro: Conf. Manual
+                      </span>
+                    )}
+                    {filterArchived === 'archived' && (
+                      <span className="bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800 animate-in fade-in flex items-center gap-1">
+                        <Archive size={9} /> Arquivadas
+                      </span>
+                    )}
+                    {filterArchived === 'all' && (
+                      <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 animate-in fade-in">
+                        A mostrar tudo
+                      </span>
+                    )}
                   </div>
-                  <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">Listagem de encomendas</p>
+                  <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                    {sectorDocumentGroups.length} documentos ({filteredOrders.length} linhas)
+                  </p>
               </div>
           </div>
           <button
@@ -987,7 +1021,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
             <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
               showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
             }`}>
-              {(searchTerm ? 1 : 0) + (filterPriority !== 'All' ? 1 : 0) + (filterDocSeries !== 'All' ? 1 : 0) + (filterComercial !== 'All' ? 1 : 0) + (filterReference !== 'All' ? 1 : 0) + (filterStatus !== 'All' ? 1 : 0) + (filterArchived !== 'active' ? 1 : 0) + (filterDate ? 1 : 0) + (filterHasObservations ? 1 : 0)}
+              {countActiveUniversalFilters(filters)}
             </span>
           )}
         </button>
@@ -1104,6 +1138,21 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                 )}
               </button>
 
+              {/* Botão Filtro Conf. Manual (M) */}
+              <button
+                type="button"
+                onClick={() => setFilterManual(!filterManual)}
+                className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-all text-[11px] font-semibold active:scale-95 cursor-pointer select-none ${
+                  filterManual
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs ring-1 ring-indigo-400/30'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+                title="Filtrar por Confeção Manual (M)"
+              >
+                <span className={`w-3.5 h-3.5 rounded text-[8px] font-black flex items-center justify-center ${filterManual ? 'bg-white text-indigo-600' : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'}`}>M</span>
+                <span>Conf. Manual</span>
+              </button>
+
               {/* Prioridades */}
               <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
                 <Flag size={13} className="text-slate-400 shrink-0" />
@@ -1169,13 +1218,13 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                 </select>
               </div>
 
-              {/* Arquivadas */}
+              {/* Filtro Ativas / Arquivadas / Todas */}
               <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
                 <Archive size={13} className="text-slate-400 shrink-0" />
-                <select 
+                <select
                   className="bg-transparent outline-none text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[75px] w-full md:w-auto"
                   value={filterArchived}
-                  onChange={(e) => setFilterArchived(e.target.value as any)}
+                  onChange={(e) => setFilterArchived(e.target.value as 'all' | 'active' | 'archived')}
                 >
                   <option value="active" className="dark:bg-slate-900">Ativas</option>
                   <option value="archived" className="dark:bg-slate-900">Arquivadas</option>
@@ -1309,9 +1358,16 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                         </div>
 
                         <div className="min-w-0">
-                          <span className="font-semibold text-[11px] text-slate-900 dark:text-slate-100 block truncate group-hover:text-blue-600 transition-colors">
-                            {group.docNr ? <HighlightText text={group.docNr} highlight={highlights} /> : '-'}
-                          </span>
+                          <div className="flex items-center gap-1 min-w-0">
+                            <span className="font-semibold text-[11px] text-slate-900 dark:text-slate-100 truncate group-hover:text-blue-600 transition-colors">
+                              {group.docNr ? <HighlightText text={group.docNr} highlight={highlights} /> : '-'}
+                            </span>
+                            {group.isArchived && (
+                              <span className="px-1 py-0.2 rounded text-[7.5px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                Arquivada
+                              </span>
+                            )}
+                          </div>
                           <span className="text-[9.5px] text-slate-500 dark:text-slate-400 font-normal whitespace-nowrap block">
                             PO: {group.po ? <HighlightText text={group.po} highlight={highlights} /> : '-'}
                           </span>
@@ -1564,6 +1620,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                 const itemPredDate = item.sectorPredictedDates?.[sector.id];
                                 const itemCapInfo = capacities.length > 0 ? calcOrderCapacityInfo(item, sector.id, capacities) : null;
                                 const itemHasObs = hasSectorObservations(item);
+                                const isItemArchived = group.isArchived || isOrderDocumentArchived(item, archivedDocNrs);
 
                                 return (
                                   <tr
@@ -1572,14 +1629,21 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                       e.stopPropagation();
                                       onViewDetails(item);
                                     }}
-                                    className="hover:bg-blue-50/70 dark:hover:bg-slate-900 cursor-pointer transition-colors"
+                                    className={`hover:bg-blue-50/70 dark:hover:bg-slate-900 cursor-pointer transition-colors ${isItemArchived ? 'opacity-60 bg-slate-50/80 dark:bg-slate-900/50' : ''}`}
                                   >
                                     <td className="px-2 py-1 text-center font-bold text-slate-400 text-[9.5px]">
                                       #{item.itemNr || idx + 1}
                                     </td>
                                     <td className="px-2.5 py-1 font-semibold text-slate-900 dark:text-slate-100">
                                       <div className="flex flex-col min-w-0">
-                                        <span className="truncate">{item.reference ? <HighlightText text={item.reference} highlight={highlights} /> : '-'}</span>
+                                        <div className="flex items-center gap-1 min-w-0">
+                                          <span className="truncate">{item.reference ? <HighlightText text={item.reference} highlight={highlights} /> : '-'}</span>
+                                          {isItemArchived && (
+                                            <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                              Arquivada
+                                            </span>
+                                          )}
+                                        </div>
                                         <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400 truncate">{item.colorDesc || ''}</span>
                                       </div>
                                     </td>
@@ -1693,8 +1757,12 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                 key={group.docNr}
                 id={`sector-order-card-${group.docNr}`}
                 className={`p-2.5 rounded-xl border transition-all ${
+                  group.isArchived ? 'opacity-65 ' : ''
+                }${
                   isExpanded 
                     ? 'border-blue-400 dark:border-blue-600 bg-white dark:bg-slate-900 shadow-sm ring-1 ring-blue-500/20' 
+                    : group.isArchived
+                    ? 'bg-slate-50/90 dark:bg-slate-900/60 border-slate-200 dark:border-slate-800 shadow-2xs'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
@@ -1730,6 +1798,12 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                         <span>{group.items.length} {group.items.length === 1 ? 'item' : 'itens'}</span>
                         <ChevronDown size={10} className={`transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} />
                       </button>
+
+                      {group.isArchived && (
+                        <span className="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                          Arquivada
+                        </span>
+                      )}
 
                       {groupHasObs && (
                         <span 
@@ -1830,11 +1904,12 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                         const itemPredictedDate = order.sectorPredictedDates?.[sector.id];
                         const itemObs = order.sectorObservations?.[sector.id];
                         const capInfo = capacities.length > 0 ? calcOrderCapacityInfo(order, sector.id, capacities) : null;
+                        const isItemArchived = group.isArchived || isOrderDocumentArchived(order, archivedDocNrs);
 
                         return (
                           <div 
                             key={order.id}
-                            className="p-2 bg-slate-50 dark:bg-slate-850/60 rounded-lg border border-slate-100 dark:border-slate-800 flex flex-col gap-1.5"
+                            className={`p-2 bg-slate-50 dark:bg-slate-850/60 rounded-lg border border-slate-100 dark:border-slate-800 flex flex-col gap-1.5 ${isItemArchived ? 'opacity-65' : ''}`}
                           >
                             <div className="flex items-center justify-between gap-1">
                               <div className="flex items-center gap-1.5 min-w-0">
@@ -1847,6 +1922,11 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                 <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                                   {order.colorDesc ? <HighlightText text={order.colorDesc} highlight={highlights} /> : ''}
                                 </span>
+                                {isItemArchived && (
+                                  <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                    Arquivada
+                                  </span>
+                                )}
                               </div>
 
                               <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
