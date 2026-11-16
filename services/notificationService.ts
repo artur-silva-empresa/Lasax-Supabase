@@ -1,5 +1,6 @@
 import { Order, User, type NotificationPreferences } from '../types';
 import { SECTORS } from '../constants';
+import type { SectorDelaySummary } from '../utils/sectorDelayUtils';
 
 export type { NotificationPreferences };
 
@@ -465,6 +466,128 @@ class NotificationService {
         });
       }
     }
+  }
+
+  /**
+   * Notifica automaticamente os responsáveis pelos sectores sempre que existam encomendas
+   * em atraso cujo prazo ultrapasse 48 horas. Utiliza deduplicação de 24h por (sector + docNr)
+   * salvo quando force === true.
+   */
+  public async notifySectorDelaysOver48h(
+    summaries: SectorDelaySummary[],
+    options?: { force?: boolean }
+  ): Promise<{
+    notifiedSectors: string[];
+    notifiedDocsCount: number;
+    notifiedResponsibles: string[];
+    skippedAlreadyNotified: boolean;
+  }> {
+    const STORAGE_KEY = 'prod_lasa_notified_48h_delays';
+    const DEDUP_WINDOW_MS = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const force = Boolean(options?.force);
+
+    let notifiedMap: Record<string, number> = {};
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            // Limpar registos expirados (> 24h)
+            Object.entries(parsed).forEach(([k, ts]) => {
+              if (typeof ts === 'number' && now - ts < DEDUP_WINDOW_MS) {
+                notifiedMap[k] = ts;
+              }
+            });
+          }
+        }
+      } catch {}
+    }
+
+    const notifiedSectors: string[] = [];
+    const notifiedResponsiblesSet = new Set<string>();
+    let notifiedDocsCount = 0;
+    let totalCriticalFound = 0;
+
+    for (const sector of summaries) {
+      const criticalOrders = sector.delayedOrders.filter(o => o.exceeds48h);
+      if (criticalOrders.length === 0) continue;
+      totalCriticalFound += criticalOrders.length;
+
+      const ordersToNotify = force
+        ? criticalOrders
+        : criticalOrders.filter(o => {
+            const key = `${sector.sectorId}::${o.docNr}`;
+            const lastTs = notifiedMap[key];
+            return !lastTs || (now - lastTs) >= DEDUP_WINDOW_MS;
+          });
+
+      if (ordersToNotify.length === 0) continue;
+
+      notifiedSectors.push(sector.sectorName);
+      notifiedDocsCount += ordersToNotify.length;
+
+      const respNames = sector.responsibles.length > 0
+        ? sector.responsibles.map(r => r.name || r.username)
+        : [`Responsável ${sector.sectorName}`];
+      respNames.forEach(n => notifiedResponsiblesSet.add(n));
+
+      const topDocs = ordersToNotify
+        .slice(0, 3)
+        .map(o => `#${o.docNr} (${o.hoursLate}h)`)
+        .join(', ');
+      const extraCount = ordersToNotify.length > 3 ? ` +${ordersToNotify.length - 3}` : '';
+      const ordersSummary = `${topDocs}${extraCount}`;
+
+      // 1. Disparar Web Push para responsáveis subscritos
+      try {
+        fetch('/api/notifications/trigger-sector-delay', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sectorId: sector.sectorId,
+            sectorName: sector.sectorName,
+            criticalCount: ordersToNotify.length,
+            ordersSummary,
+            responsibles: respNames.join(', '),
+            maxHoursLate: sector.maxHoursLate
+          })
+        }).catch(err => {
+          console.warn('[NotificationService] Aviso ao contactar endpoint de atraso >48h:', err);
+        });
+      } catch {}
+
+      // 2. Notificação local via Service Worker / Browser
+      this.sendNotification({
+        title: `⏰ Atraso > 48h — ${sector.sectorName}`,
+        body: `${ordersToNotify.length} encomenda(s) ultrapassaram 48h (${ordersSummary}). Responsáveis: ${respNames.join(', ')}`,
+        tag: `sector-delay-48h-${sector.sectorId}`,
+        data: {
+          url: './',
+          sectorId: sector.sectorId,
+          type: 'SECTOR_DELAY_48H'
+        }
+      });
+
+      // 3. Registar no mapa de deduplicação
+      ordersToNotify.forEach(o => {
+        notifiedMap[`${sector.sectorId}::${o.docNr}`] = now;
+      });
+    }
+
+    if (typeof window !== 'undefined' && notifiedDocsCount > 0) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notifiedMap));
+      } catch {}
+    }
+
+    return {
+      notifiedSectors,
+      notifiedDocsCount,
+      notifiedResponsibles: Array.from(notifiedResponsiblesSet),
+      skippedAlreadyNotified: totalCriticalFound > 0 && notifiedDocsCount === 0
+    };
   }
 }
 

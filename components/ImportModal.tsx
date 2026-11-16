@@ -6,7 +6,11 @@ import { Order } from '../types';
 
 interface ImportModalProps {
   onClose: () => void;
-  onImport: (baseData: { orders: Order[], headers: Record<string, string> } | null, newData: { orders: Order[], headers: Record<string, string> } | null) => void;
+  onImport: (
+    baseData: { orders: Order[], headers: Record<string, string> } | null,
+    newData: { orders: Order[], headers: Record<string, string> } | null,
+    meta?: { source?: string; fileName?: string }
+  ) => void;
 }
 
 const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
@@ -118,7 +122,14 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
         newData = await parseDataFile(fileNew);
       }
 
-      onImport(baseData, newData);
+      const source = fileBase && fileNew
+        ? 'Excel ERP + SQLite'
+        : fileNew
+        ? 'Excel ERP'
+        : 'SQLite';
+      const fileName = fileNew?.name || fileBase?.name;
+
+      onImport(baseData, newData, { source, fileName });
     } catch (err) {
       console.error(err);
       setError('Erro ao processar os ficheiros. Verifique se os formatos estão corretos.');

@@ -2,7 +2,7 @@
 import * as XLSX from 'xlsx';
 import initSqlJs from 'sql.js';
 import { supabase, supabaseAuthAdmin } from '../src/services/supabase';
-import { Order, OrderState, SectorState, DashboardKPIs, User, UserRole, PermissionLevel, SectorAlertTolerances, ProductionCapacity } from '../types';
+import { Order, OrderState, SectorState, DashboardKPIs, User, UserRole, PermissionLevel, SectorAlertTolerances, ProductionCapacity, LastErpUploadInfo } from '../types';
 import { parseExcelDate, formatDate } from '../utils/formatters';
 export { formatDate };
 import { SECTORS } from '../constants';
@@ -528,6 +528,10 @@ export const clearOrdersFromDB = async () => {
     // Note: Due to safe deletes in PostgREST typically requiring a condition, we match non-null IDs.
     await supabase.from('orders').delete().not('id', 'is', null);
     await supabase.from('app_state').delete().eq('key', 'main_headers');
+    await supabase.from('app_state').delete().eq('key', 'last_erp_upload');
+    try {
+      localStorage.removeItem(LAST_ERP_UPLOAD_STORAGE_KEY);
+    } catch {}
 };
 
 // --- FILE HANDLES ---
@@ -1742,7 +1746,7 @@ export const parseDataFile = async (file: File): Promise<{ orders: Order[], head
 
 export interface SyncOperation {
   id?: number;
-  type: 'order' | 'capacities' | 'orders_bulk' | 'stop_reasons';
+  type: 'order' | 'capacities' | 'orders_bulk' | 'stop_reasons' | 'last_erp_upload';
   payload: any;
   timestamp: number;
 }
@@ -1811,6 +1815,13 @@ export const processSyncQueue = async () => {
             value: op.payload
         });
         if (error) throw error;
+      } else if (op.type === 'last_erp_upload') {
+        const { error } = await supabase.from('app_state').upsert({
+            key: 'last_erp_upload',
+            value: op.payload,
+            updated_at: op.payload?.timestamp || new Date().toISOString()
+        });
+        if (error) throw error;
       }
 
       // If successful, remove from queue
@@ -1867,3 +1878,127 @@ export const saveSectorAlertTolerances = (tolerances: SectorAlertTolerances): vo
     console.error('Erro ao guardar tolerâncias de alerta:', e);
   }
 };
+
+// --- ÚLTIMO UPLOAD DE INFORMAÇÃO DO ERP EXTERNO ---
+
+const LAST_ERP_UPLOAD_STORAGE_KEY = 'prod_lasa_last_erp_upload';
+
+export const hydrateLastErpUpload = (raw: any, fallbackUpdatedAt?: string | null): LastErpUploadInfo | null => {
+  const tsRaw = raw?.timestamp || fallbackUpdatedAt;
+  if (!tsRaw) return null;
+  const parsedDate = new Date(tsRaw);
+  if (isNaN(parsedDate.getTime())) return null;
+  return {
+    timestamp: parsedDate,
+    source: typeof raw?.source === 'string' ? raw.source : undefined,
+    uploadedBy: typeof raw?.uploadedBy === 'string' ? raw.uploadedBy : undefined,
+    recordsCount: typeof raw?.recordsCount === 'number' ? raw.recordsCount : undefined
+  };
+};
+
+const readLocalLastErpUpload = (): LastErpUploadInfo | null => {
+  try {
+    const raw = localStorage.getItem(LAST_ERP_UPLOAD_STORAGE_KEY);
+    if (!raw) return null;
+    return hydrateLastErpUpload(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+};
+
+const writeLocalLastErpUpload = (info: LastErpUploadInfo) => {
+  try {
+    localStorage.setItem(LAST_ERP_UPLOAD_STORAGE_KEY, JSON.stringify({
+      timestamp: info.timestamp.toISOString(),
+      source: info.source,
+      uploadedBy: info.uploadedBy,
+      recordsCount: info.recordsCount
+    }));
+  } catch (e) {
+    console.warn('Erro ao guardar data do último upload ERP localmente:', e);
+  }
+};
+
+export const saveLastErpUploadToDB = async (info: LastErpUploadInfo): Promise<void> => {
+  writeLocalLastErpUpload(info);
+
+  const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL;
+  if (!supabaseUrl) return;
+
+  const payload = {
+    timestamp: info.timestamp.toISOString(),
+    source: info.source || 'ERP Externo',
+    uploadedBy: info.uploadedBy,
+    recordsCount: info.recordsCount
+  };
+
+  try {
+    const { error } = await supabase.from('app_state').upsert({
+      key: 'last_erp_upload',
+      value: payload,
+      updated_at: info.timestamp.toISOString()
+    });
+    if (error) throw error;
+  } catch (error: any) {
+    console.warn('Aviso ao guardar timestamp do último upload ERP no Supabase:', error);
+    if (!navigator.onLine || error.message?.includes('fetch') || error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
+      await enqueueSyncOperation('last_erp_upload', payload);
+    }
+  }
+};
+
+export const loadLastErpUploadFromDB = async (): Promise<LastErpUploadInfo | null> => {
+  const localInfo = readLocalLastErpUpload();
+  const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL;
+  if (!supabaseUrl) return localInfo;
+
+  try {
+    // 1. Verificar registo explícito do último upload do ERP em app_state
+    const { data: uploadState } = await supabase
+      .from('app_state')
+      .select('value, updated_at')
+      .eq('key', 'last_erp_upload')
+      .single();
+
+    if (uploadState) {
+      const remoteInfo = hydrateLastErpUpload(uploadState.value, uploadState.updated_at);
+      if (remoteInfo) {
+        if (localInfo && localInfo.timestamp.getTime() > remoteInfo.timestamp.getTime()) {
+          return localInfo;
+        }
+        writeLocalLastErpUpload(remoteInfo);
+        return remoteInfo;
+      }
+    }
+
+    // 2. Fallback para bases de dados já existentes: verificar updated_at de main_headers ou orders
+    const { data: headersState } = await supabase
+      .from('app_state')
+      .select('updated_at')
+      .eq('key', 'main_headers')
+      .single();
+
+    const { data: latestOrder } = await supabase
+      .from('orders')
+      .select('updated_at, created_at')
+      .order('updated_at', { ascending: false })
+      .limit(1);
+
+    const fallbackTs = headersState?.updated_at || latestOrder?.[0]?.updated_at || latestOrder?.[0]?.created_at;
+    if (fallbackTs) {
+      const fallbackInfo = hydrateLastErpUpload({ timestamp: fallbackTs, source: 'ERP Externo' });
+      if (fallbackInfo) {
+        if (localInfo && localInfo.timestamp.getTime() > fallbackInfo.timestamp.getTime()) {
+          return localInfo;
+        }
+        writeLocalLastErpUpload(fallbackInfo);
+        return fallbackInfo;
+      }
+    }
+  } catch (e) {
+    console.warn('Erro ao carregar data do último upload ERP do Supabase, a usar cache local:', e);
+  }
+
+  return localInfo;
+};
+

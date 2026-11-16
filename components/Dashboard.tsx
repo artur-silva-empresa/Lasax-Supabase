@@ -5,23 +5,27 @@ import {
   PieChart, Pie, Cell, Legend
 } from 'recharts';
 import { SafeResponsiveContainer as ResponsiveContainer } from './SafeResponsiveContainer';
-import { TrendingUp, AlertCircle, Calendar, CheckCircle2, BarChart3 } from 'lucide-react';
-import { Order, DashboardKPIs } from '../types';
+import { TrendingUp, AlertCircle, Calendar, CheckCircle2, BarChart3, Database, Clock } from 'lucide-react';
+import { Order, DashboardKPIs, LastErpUploadInfo, User } from '../types';
 import { calculateKPIs, getWeekRange } from '../services/dataService';
 import { SECTORS } from '../constants';
 import { ActiveFilterType } from './OrderTable';
 import { AlertCenter } from './AlertCenter';
 import { SectorKPIs } from './SectorKPIs';
+import { SectorDelaysHighlight } from './SectorDelaysHighlight';
 
 interface DashboardProps {
   orders: Order[];
+  users?: User[];
   onNavigateToOrders?: (filter: ActiveFilterType) => void;
   onViewDetails?: (order: Order) => void;
+  lastErpUpload?: LastErpUploadInfo | null;
+  onNotify?: (message: string, type?: 'success' | 'info') => void;
 }
 
 const COLORS = ['#10b981', '#f59e0b', '#ef4444', '#64748b'];
 
-const Dashboard: React.FC<DashboardProps> = ({ orders, onNavigateToOrders, onViewDetails }) => {
+const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToOrders, onViewDetails, lastErpUpload, onNotify }) => {
   // Ignorar explicitamente encomendas arquivadas para que não sejam contabilizadas no Dashboard
   const activeOrders = React.useMemo(() => {
     return orders.filter(o => !o.isArchived);
@@ -348,10 +352,55 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, onNavigateToOrders, onVie
 
   return (
     <div className="h-full overflow-y-auto p-4 md:p-8 scroll-smooth">
-      <div className="space-y-6 md:space-y-8 animate-in fade-in duration-500 pb-4">
-        <div className="flex flex-col gap-1 px-1">
-          <h1 className="text-xl md:text-2xl font-black text-slate-800 dark:text-white transition-colors">Resumo de Produção</h1>
-          <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Indicadores de desempenho e carga fabril em tempo real.</p>
+      <div className="space-y-6 md:space-y-8 pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-1">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-xl md:text-2xl font-black text-slate-800 dark:text-white transition-colors">Resumo de Produção</h1>
+            <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Indicadores de desempenho e carga fabril em tempo real.</p>
+          </div>
+
+          <div
+            className="self-start sm:self-auto flex items-center gap-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3.5 py-2 shadow-sm transition-colors"
+            title={
+              lastErpUpload
+                ? `Último upload ERP: ${lastErpUpload.timestamp.toLocaleString('pt-PT')}${lastErpUpload.source ? ` (${lastErpUpload.source})` : ''}${lastErpUpload.uploadedBy ? ` • Por: ${lastErpUpload.uploadedBy}` : ''}`
+                : 'Ainda não existe registo de upload do ERP externo'
+            }
+          >
+            <div className={`p-1.5 rounded-lg shrink-0 ${
+              lastErpUpload
+                ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
+            }`}>
+              <Database size={14} />
+            </div>
+            <div className="flex flex-col leading-tight">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                Último Upload ERP
+              </span>
+              {lastErpUpload ? (
+                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums mt-0.5">
+                  <Clock size={11} className="text-slate-400 dark:text-slate-500 shrink-0" />
+                  <span>
+                    {lastErpUpload.timestamp.toLocaleDateString('pt-PT', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      year: 'numeric',
+                    })}
+                    {' · '}
+                    {lastErpUpload.timestamp.toLocaleTimeString('pt-PT', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                </div>
+              ) : (
+                <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 mt-0.5">
+                  Sem registo
+                </span>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* KPI Cards */}
@@ -392,6 +441,14 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, onNavigateToOrders, onVie
             isClickable
           />
         </div>
+
+        {/* Destaque Automático de Atrasos por Sector (> 48h) e Notificação aos Responsáveis */}
+        <SectorDelaysHighlight
+          orders={activeOrders}
+          users={users}
+          onViewDetails={onViewDetails}
+          onNotify={onNotify}
+        />
 
         {/* Centro de Alertas */}
         <AlertCenter 

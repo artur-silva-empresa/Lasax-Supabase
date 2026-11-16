@@ -10,11 +10,11 @@ import ImportModal from './components/ImportModal';
 import Settings from './components/Settings';
 import StopReasons from './components/StopReasons';
 import Login from './components/Login';
-import { Order, User } from './types';
-import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, hydrateOrder, processSyncQueue, getISOWeek } from './services/dataService';
+import { Order, User, LastErpUploadInfo } from './types';
+import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek } from './services/dataService';
 import { notificationService } from './services/notificationService';
 import { supabase } from './src/services/supabase';
-import { WifiOff, CheckCircle2, X, Download, Loader2 } from 'lucide-react';
+import { WifiOff, CheckCircle2, X, Download, Loader2, Bell } from 'lucide-react';
 import { SECTORS, STOP_REASONS_HIERARCHY } from './constants';
 
 import SectorOrderTable from './components/SectorOrderTable';
@@ -35,6 +35,7 @@ const App: React.FC = () => {
   const [isImportModalOpen, setIsImportModalOpen] = React.useState(false);
   const [isOnline, setIsOnline] = React.useState(navigator.onLine);
   const [excelHeaders, setExcelHeaders] = React.useState<Record<string, string>>({});
+  const [lastErpUpload, setLastErpUpload] = React.useState<LastErpUploadInfo | null>(null);
   
   // Auth State
   const [currentUser, setCurrentUser] = React.useState<User | null>(null);
@@ -296,11 +297,12 @@ const App: React.FC = () => {
     const initData = async () => {
       setIsLoading(true);
       try {
-        const [savedData, savedStopReasons, initialUsers, savedCapacities] = await Promise.all([
+        const [savedData, savedStopReasons, initialUsers, savedCapacities, savedLastErpUpload] = await Promise.all([
           loadOrdersFromDB(),
           loadStopReasonsFromDB(),
           initializeDefaultUsers(),
-          loadCapacitiesFromDB()
+          loadCapacitiesFromDB(),
+          loadLastErpUploadFromDB()
         ]);
 
         if (savedData && savedData.orders.length > 0) {
@@ -321,6 +323,10 @@ const App: React.FC = () => {
 
         if (savedCapacities && savedCapacities.length > 0) {
           setCapacities(savedCapacities);
+        }
+
+        if (savedLastErpUpload) {
+          setLastErpUpload(savedLastErpUpload);
         }
       } catch (e) {
         console.error("Erro ao carregar dados:", e);
@@ -357,8 +363,22 @@ const App: React.FC = () => {
       })
       .subscribe();
 
+    const appStateSubscription = supabase
+      .channel('public:app_state:last_erp_upload')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_state', filter: 'key=eq.last_erp_upload' }, payload => {
+          if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+              const row: any = payload.new;
+              const info = hydrateLastErpUpload(row?.value, row?.updated_at);
+              if (info) setLastErpUpload(info);
+          } else if (payload.eventType === 'DELETE') {
+              setLastErpUpload(null);
+          }
+      })
+      .subscribe();
+
     return () => {
       supabase.removeChannel(ordersSubscription);
+      supabase.removeChannel(appStateSubscription);
     };
   }, []);
 
@@ -695,7 +715,8 @@ const App: React.FC = () => {
 
   const handleImport = (
     baseData: { orders: Order[], headers: Record<string, string> } | null, 
-    newData: { orders: Order[], headers: Record<string, string> } | null
+    newData: { orders: Order[], headers: Record<string, string> } | null,
+    meta?: { source?: string; fileName?: string }
   ) => {
     let finalOrders: Order[] = [];
     let finalHeaders: Record<string, string> = {};
@@ -945,6 +966,16 @@ const App: React.FC = () => {
     
     // Guardar imediatamente no banco de dados local / Supabase
     saveOrdersToDB(finalOrders, finalHeaders);
+
+    // Registar data e hora do último upload de informação vindo do ERP externo
+    const uploadInfo: LastErpUploadInfo = {
+      timestamp: new Date(),
+      source: meta?.source || (newData ? 'Excel ERP' : 'SQLite'),
+      uploadedBy: currentUser?.name || currentUser?.username,
+      recordsCount: newData?.orders.length || baseData?.orders.length || finalOrders.length
+    };
+    setLastErpUpload(uploadInfo);
+    saveLastErpUploadToDB(uploadInfo);
   };
   
   const handleResetData = async () => {
@@ -954,6 +985,7 @@ const App: React.FC = () => {
             await clearOrdersFromDB();
             setOrders([]); 
             setExcelHeaders({});
+            setLastErpUpload(null);
             setNotification({ message: 'Dados da aplicação limpos com sucesso.', type: 'success' });
         } catch (error) {
             console.error(error);
@@ -973,6 +1005,10 @@ const App: React.FC = () => {
     setSelectedOrderId(order.id);
     setActiveView('order-details');
   }, [activeView]);
+
+  const handleDashboardNotify = React.useCallback((message: string, type: 'success' | 'info' = 'info') => {
+    setNotification({ message, type });
+  }, []);
 
   // Abertura e foco automático em encomendas quando o utilizador clica numa Notificação Push
   React.useEffect(() => {
@@ -1114,7 +1150,16 @@ const App: React.FC = () => {
             const fallback = getFirstAvailableView(currentUser);
             if (fallback !== 'dashboard') { setActiveView(fallback); return null; }
         }
-        return <Dashboard orders={globalFilteredOrders} onNavigateToOrders={handleNavigateToOrders} onViewDetails={handleViewDetails} />;
+        return (
+          <Dashboard
+            orders={globalFilteredOrders}
+            users={users}
+            onNavigateToOrders={handleNavigateToOrders}
+            onViewDetails={handleViewDetails}
+            lastErpUpload={lastErpUpload}
+            onNotify={handleDashboardNotify}
+          />
+        );
       case 'orders':
         if (!currentUser?.permissions?.orders || currentUser?.permissions?.orders === 'none') {
             const fallback = getFirstAvailableView(currentUser);
@@ -1238,7 +1283,16 @@ const App: React.FC = () => {
       // BUG 7 CORRIGIDO: o case 'default' omitia a prop onNavigateToOrders,
       // o que causaria erro em runtime se o Dashboard tentasse navegar para as encomendas.
       default:
-        return <Dashboard orders={globalFilteredOrders} onNavigateToOrders={handleNavigateToOrders} onViewDetails={handleViewDetails} />;
+        return (
+          <Dashboard
+            orders={globalFilteredOrders}
+            users={users}
+            onNavigateToOrders={handleNavigateToOrders}
+            onViewDetails={handleViewDetails}
+            lastErpUpload={lastErpUpload}
+            onNotify={handleDashboardNotify}
+          />
+        );
     }
   };
 
@@ -1338,11 +1392,11 @@ const App: React.FC = () => {
       {notification && (
         <div className="fixed bottom-6 right-6 z-[115] animate-in slide-in-from-bottom duration-300 max-w-md">
             <div className="bg-slate-800 dark:bg-slate-900 text-white px-6 py-4 rounded-xl shadow-2xl flex items-start gap-4 border border-slate-700 dark:border-slate-800">
-                <div className="bg-emerald-500 rounded-full p-1 mt-0.5 shrink-0 text-slate-900">
-                    <CheckCircle2 size={16} strokeWidth={3} />
+                <div className={`${notification.type === 'info' ? 'bg-amber-500' : 'bg-emerald-500'} rounded-full p-1 mt-0.5 shrink-0 text-slate-900`}>
+                    {notification.type === 'info' ? <Bell size={16} strokeWidth={2.5} /> : <CheckCircle2 size={16} strokeWidth={3} />}
                 </div>
                 <div>
-                    <h4 className="font-bold text-sm mb-1">Sucesso</h4>
+                    <h4 className="font-bold text-sm mb-1">{notification.type === 'info' ? 'Alerta de Produção' : 'Sucesso'}</h4>
                     <p className="text-sm text-slate-300 font-medium leading-snug">{notification.message}</p>
                 </div>
                 <button 

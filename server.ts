@@ -369,6 +369,65 @@ async function startServer() {
     });
   });
 
+  // Disparo de alerta para atrasos por sector superiores a 48 horas
+  app.post('/api/notifications/trigger-sector-delay', apiLimiter, async (req, res) => {
+    const { sectorId, sectorName, criticalCount, ordersSummary, responsibles, maxHoursLate } = req.body || {};
+    const title = `⏰ Atraso > 48h — Sector ${sectorName || sectorId || 'Produção'}`;
+    const bodyText = `${criticalCount || 1} encomenda(s) com atraso superior a 48h (máx. ${maxHoursLate || 48}h)${ordersSummary ? `: ${ordersSummary}` : ''}.${responsibles ? ` Responsáveis: ${responsibles}` : ''}`;
+
+    console.log(`[Alerta Sector >48h] ${title} | ${bodyText}`);
+
+    const pushPayload = JSON.stringify({
+      title,
+      body: bodyText,
+      icon: './icons/icone.png',
+      badge: './icons/icone.png',
+      tag: `sector-delay-48h-${sectorId || 'all'}`,
+      data: {
+        url: './',
+        sectorId,
+        type: 'SECTOR_DELAY_48H',
+        timestamp: Date.now()
+      }
+    });
+
+    const results: { success: number; failed: number } = { success: 0, failed: 0 };
+    const expiredKeys: string[] = [];
+
+    for (const [key, item] of pushSubscriptions.entries()) {
+      const prefs = item.preferences;
+      if (prefs && prefs.dateChanges === false) {
+        continue;
+      }
+
+      try {
+        await webpush.sendNotification(item.subscription, pushPayload, {
+          urgency: 'high',
+          TTL: 86400
+        });
+        results.success++;
+      } catch (err: any) {
+        results.failed++;
+        if (err?.statusCode === 404 || err?.statusCode === 410) {
+          expiredKeys.push(key);
+        }
+      }
+    }
+
+    for (const expKey of expiredKeys) {
+      pushSubscriptions.delete(expKey);
+    }
+
+    res.json({
+      success: true,
+      deliveredCount: results.success,
+      failedCount: results.failed,
+      activeSubscribers: pushSubscriptions.size,
+      title,
+      body: bodyText
+    });
+  });
+
   // Endpoint legado de compatibilidade
   app.post('/api/notifications/trigger', apiLimiter, (req, res) => {
     const { type, orderNr, clientName, sectorName, newDate, message } = req.body || {};

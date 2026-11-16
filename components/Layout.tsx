@@ -248,6 +248,35 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
     return () => clearTimeout(handler);
   }, [localSearchTerm, onGlobalSearch]);
 
+  const getViewOrderIndex = (view: string): number => {
+    if (view === 'dashboard') return 0;
+    if (view === 'orders') return 1;
+    if (view === 'order-details') return 1.5;
+    if (view === 'order-position') return 2;
+    if (view === 'timeline') return 3;
+    if (view.startsWith('sector-')) {
+      const sId = view.replace('sector-', '');
+      const idx = SECTORS.findIndex(s => s.id === sId);
+      return 4 + (idx >= 0 ? idx * 0.1 : 0);
+    }
+    if (view === 'bottleneck') return 5;
+    if (view === 'production-capacity') return 6;
+    if (view === 'stop-reasons') return 7;
+    if (view.startsWith('config')) return 8;
+    return 9;
+  };
+
+  const viewTransitionKey = activeView.startsWith('config') ? 'config' : activeView;
+  const [lastViewKey, setLastViewKey] = React.useState(viewTransitionKey);
+  const [slideDirection, setSlideDirection] = React.useState<'forward' | 'backward'>('forward');
+
+  if (viewTransitionKey !== lastViewKey) {
+    const prevIdx = getViewOrderIndex(lastViewKey);
+    const nextIdx = getViewOrderIndex(viewTransitionKey);
+    setSlideDirection(nextIdx >= prevIdx ? 'forward' : 'backward');
+    setLastViewKey(viewTransitionKey);
+  }
+
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
@@ -992,7 +1021,12 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
             ? 'pb-14 md:pb-0' 
             : 'pb-0'
         }`}>
-          <div className="w-full h-full">
+          <div
+            key={viewTransitionKey}
+            className={`w-full h-full ${
+              slideDirection === 'backward' ? 'view-fade-slide-backward' : 'view-fade-slide-forward'
+            }`}
+          >
             {children}
           </div>
         </main>

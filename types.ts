@@ -170,6 +170,13 @@ export interface ImportLog {
   recordsCount: number;
 }
 
+export interface LastErpUploadInfo {
+  timestamp: Date;
+  source?: string;
+  uploadedBy?: string;
+  recordsCount?: number;
+}
+
 export interface DashboardKPIs {
   totalActiveDocs: number;
   totalLate: number;
