@@ -8,6 +8,7 @@ import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArch
 import { SECTORS, STATUS_COLORS } from '../constants';
 import StopReasonSelector from './StopReasonSelector';
 import OrderChangeModal from './OrderChangeModal';
+import { useMobileHeader } from '../hooks/useMobileHeader';
 
 interface OrderDetailsProps {
   order: Order;
@@ -237,9 +238,22 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
 
   const missingQty = Math.max(0, order.qtyRequested - order.stockCxQty);
 
+  const {
+    isCompactDevice,
+    isHeaderVisible,
+    scrollHandlers,
+  } = useMobileHeader(false);
+
   return (
     <div className="bg-[#f8fafc] dark:bg-slate-950 w-full h-full flex flex-col overflow-hidden">
-        {/* Header matching LAYOUT.png */}
+        {/* Header matching LAYOUT.png (Auto-hide em mobile ao fazer scroll down) */}
+        <div
+          className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+            isCompactDevice && !isHeaderVisible
+              ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
+              : 'max-h-[240px] opacity-100 translate-y-0'
+          }`}
+        >
         <header className="px-3 md:px-8 py-2 md:py-3 flex justify-between items-start shrink-0">
           <div className="space-y-0.5 min-w-0 flex-1 pr-2">
             <div className="flex items-center gap-1.5 md:gap-2">
@@ -266,9 +280,13 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
             <X size={22} />
           </button>
         </header>
+        </div>
 
         {/* 3-Column Content Layout */}
-        <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden px-2 md:px-6 pb-12 lg:pb-2 gap-3 lg:gap-6">
+        <div
+          className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden px-2 md:px-6 pb-12 lg:pb-2 gap-3 lg:gap-6"
+          {...scrollHandlers}
+        >
 
             {/* Combined Column 1 & 2: FLUXO + OBS (Vertical Scrollable) */}
             <main className="flex-1 flex flex-col min-w-0 lg:overflow-hidden">
@@ -277,7 +295,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                     <h3 className="text-xs font-black text-[#1e293b] dark:text-slate-200 uppercase tracking-tight text-center">Histórico de Observações</h3>
                 </div>
 
-                <div className="flex-1 lg:overflow-y-auto pr-0 lg:pr-4 custom-scrollbar">
+                <div className="flex-1 lg:overflow-y-auto pr-0 lg:pr-4 custom-scrollbar" {...scrollHandlers}>
                     <div className="space-y-6 pb-4">
                         {SECTORS.map((s) => {
                             const sectorState = getSectorState(order, s.id);

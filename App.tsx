@@ -13,7 +13,8 @@ import Login from './components/Login';
 import { Order, User, LastErpUploadInfo } from './types';
 import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek } from './services/dataService';
 import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOrderItemArchived, normalizeDocumentArchiveConsistency, setLocalArchiveOverride } from './utils/orderArchiveUtils';
-import { UniversalListingFilters, DEFAULT_UNIVERSAL_FILTERS } from './utils/listingFilterUtils';
+import { UniversalListingFilters } from './utils/listingFilterUtils';
+import { usePersistentUniversalFilters } from './hooks/useUniversalFilters';
 import { notificationService } from './services/notificationService';
 import { supabase } from './src/services/supabase';
 import { WifiOff, CheckCircle2, X, Download, Loader2, Bell } from 'lucide-react';
@@ -52,14 +53,12 @@ const App: React.FC = () => {
   const [globalSearchTerm, setGlobalSearchTerm] = React.useState('');
   // Global filter date range for all views
   const [globalDateRange, setGlobalDateRange] = React.useState<{ start: string; end: string } | null>(null);
-  // Universal listing filters shared across Listagem de Encomendas, Sectores, Posição de Encomendas e Timeline
-  const [universalFilters, setUniversalFilters] = React.useState<UniversalListingFilters>(DEFAULT_UNIVERSAL_FILTERS);
-  const updateUniversalFilters = React.useCallback((patch: Partial<UniversalListingFilters>) => {
-    setUniversalFilters(prev => ({ ...prev, ...patch }));
-  }, []);
-  const resetUniversalFilters = React.useCallback(() => {
-    setUniversalFilters(DEFAULT_UNIVERSAL_FILTERS);
-  }, []);
+  // Universal listing filters persisted in localStorage across Listagem de Encomendas, Sectores, Posição de Encomendas e Timeline
+  const {
+    filters: universalFilters,
+    updateFilters: updateUniversalFilters,
+    resetFilters: resetUniversalFilters,
+  } = usePersistentUniversalFilters();
   
   // PWA Installation support
   const [deferredPrompt, setDeferredPrompt] = React.useState<any>(null);

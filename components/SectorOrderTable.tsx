@@ -38,7 +38,6 @@ import OrderChangeModal from './OrderChangeModal';
 import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
 import {
   UniversalListingFilters,
-  DEFAULT_UNIVERSAL_FILTERS,
   UNIVERSAL_STATUS_OPTIONS,
   UNIVERSAL_PRIORITY_OPTIONS,
   getOrderSeriesValue,
@@ -47,6 +46,8 @@ import {
   hasActiveUniversalFilters,
   countActiveUniversalFilters,
 } from '../utils/listingFilterUtils';
+import { useMobileHeader } from '../hooks/useMobileHeader';
+import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
 interface SectorOrderTableProps {
   orders: Order[];
@@ -123,15 +124,15 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   onUpdateUniversalFilters,
   onResetUniversalFilters
 }) => {
-  const [localFilters, setLocalFilters] = React.useState<UniversalListingFilters>(DEFAULT_UNIVERSAL_FILTERS);
-  const filters = universalFilters || localFilters;
-  const updateFilters = React.useCallback((patch: Partial<UniversalListingFilters>) => {
-    if (onUpdateUniversalFilters) {
-      onUpdateUniversalFilters(patch);
-    } else {
-      setLocalFilters(prev => ({ ...prev, ...patch }));
-    }
-  }, [onUpdateUniversalFilters]);
+  const {
+    filters,
+    updateFilters,
+    resetFilters,
+  } = usePersistentUniversalFilters({
+    externalFilters: universalFilters,
+    onExternalUpdate: onUpdateUniversalFilters,
+    onExternalReset: onResetUniversalFilters,
+  });
 
   const searchTerm = filters.searchTerm;
   const setSearchTerm = (val: string) => updateFilters({ searchTerm: val });
@@ -160,37 +161,19 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   }, [orders, filters.filterArchived, archivedDocNrs]);
 
   const [currentPage, setCurrentPage] = React.useState(1);
-  // Filtros fechados por predefinição em smartphone
-  const [showMobileFilters, setShowMobileFilters] = React.useState(false);
-  const lastScrollTop = React.useRef(0);
+  // Hook partilhado para ocultar filtros e cabeçalhos ao fazer scroll no smartphone
+  const {
+    isCompactDevice,
+    isHeaderVisible,
+    showMobileFilters,
+    setShowMobileFilters,
+    toggleMobileFilters,
+    scrollHandlers,
+  } = useMobileHeader(false);
 
   // Estados para exportação Tabela Personalizada
   const [isExportingTable, setIsExportingTable] = React.useState(false);
   const [tableExportSuccess, setTableExportSuccess] = React.useState(false);
-
-  const handleListScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const scrollTop = e.currentTarget.scrollTop;
-    const isScrollingDown = scrollTop > lastScrollTop.current;
-
-    if (window.innerWidth < 1280) {
-      if (isScrollingDown && scrollTop > 50) {
-        if (showMobileFilters) {
-          setShowMobileFilters(false);
-        }
-      }
-    }
-
-    // Notificar layout para auto-hide do menu fixo na versão móvel
-    window.dispatchEvent(new CustomEvent('app-scroll', {
-      detail: {
-        scrollTop,
-        isScrollingDown,
-        isAtTop: scrollTop <= 20
-      }
-    }));
-
-    lastScrollTop.current = scrollTop;
-  };
   
   // State for column widths
   const [columnWidths, setColumnWidths] = React.useState<Record<string, number>>(() => {
@@ -344,11 +327,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   const hasActiveFilters = hasActiveUniversalFilters(filters);
 
   const handleResetFilters = () => {
-    if (onResetUniversalFilters) {
-      onResetUniversalFilters();
-    } else {
-      setLocalFilters(DEFAULT_UNIVERSAL_FILTERS);
-    }
+    resetFilters();
     if (onGlobalFilterDateChange) {
       onGlobalFilterDateChange(null);
     }
@@ -930,106 +909,115 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
   return (
     <div className="flex flex-col h-full animate-in slide-in-from-bottom-4 duration-500">
-      <div className="px-3 py-2 sm:px-4 sm:py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-              <div className="p-1 sm:p-1.5 bg-blue-50 dark:bg-blue-900/20 rounded-md text-blue-600 dark:text-blue-400 shrink-0">
-                  {sector?.icon && React.createElement(sector.icon, { size: 16 })}
-              </div>
-              <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <h2 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">Sector: {sector?.name}</h2>
-                    {filterDate && (
-                      <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800 animate-in fade-in">
-                        {filterWeekMode === 'cumulative' ? `Filtro: ≤ Até Semana ${getISOWeek(filterDate)}` : `Filtro: Só Semana ${getISOWeek(filterDate)}`}
-                      </span>
-                    )}
-                    {filterHasObservations && (
-                      <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-blue-200 dark:border-blue-800 flex items-center gap-1 shadow-2xs">
-                        <Eye size={9} />
-                        <span>Com Observações</span>
-                        <button
-                          onClick={() => setFilterHasObservations(false)}
-                          className="hover:text-blue-900 dark:hover:text-white ml-0.5"
-                          title="Remover filtro de observações"
-                        >
-                          <X size={9} />
-                        </button>
-                      </span>
-                    )}
-                    {filterManual && (
-                      <span className="bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-800 animate-in fade-in">
-                        Filtro: Conf. Manual
-                      </span>
-                    )}
-                    {filterArchived === 'archived' && (
-                      <span className="bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800 animate-in fade-in flex items-center gap-1">
-                        <Archive size={9} /> Arquivadas
-                      </span>
-                    )}
-                    {filterArchived === 'all' && (
-                      <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 animate-in fade-in">
-                        A mostrar tudo
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
-                    {sectorDocumentGroups.length} documentos ({filteredOrders.length} linhas)
-                  </p>
-              </div>
-          </div>
+      {/* Cabeçalho do Sector + Linha de Toggle de Filtros com Auto-Hide no Smartphone (Normal e Landscape) */}
+      <div
+        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+          isCompactDevice && !isHeaderVisible
+            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
+            : 'max-h-[500px] opacity-100 translate-y-0'
+        }`}
+      >
+        <div className="px-3 py-2 sm:px-4 sm:py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
+                <div className="p-1 sm:p-1.5 bg-blue-50 dark:bg-blue-900/20 rounded-md text-blue-600 dark:text-blue-400 shrink-0">
+                    {sector?.icon && React.createElement(sector.icon, { size: 16 })}
+                </div>
+                <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h2 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white truncate">Sector: {sector?.name}</h2>
+                      {filterDate && (
+                        <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800 animate-in fade-in">
+                          {filterWeekMode === 'cumulative' ? `Filtro: ≤ Até Semana ${getISOWeek(filterDate)}` : `Filtro: Só Semana ${getISOWeek(filterDate)}`}
+                        </span>
+                      )}
+                      {filterHasObservations && (
+                        <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[9px] font-bold px-1.5 py-0.5 rounded-md border border-blue-200 dark:border-blue-800 flex items-center gap-1 shadow-2xs">
+                          <Eye size={9} />
+                          <span>Com Observações</span>
+                          <button
+                            onClick={() => setFilterHasObservations(false)}
+                            className="hover:text-blue-900 dark:hover:text-white ml-0.5"
+                            title="Remover filtro de observações"
+                          >
+                            <X size={9} />
+                          </button>
+                        </span>
+                      )}
+                      {filterManual && (
+                        <span className="bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-indigo-200 dark:border-indigo-800 animate-in fade-in">
+                          Filtro: Conf. Manual
+                        </span>
+                      )}
+                      {filterArchived === 'archived' && (
+                        <span className="bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800 animate-in fade-in flex items-center gap-1">
+                          <Archive size={9} /> Arquivadas
+                        </span>
+                      )}
+                      {filterArchived === 'all' && (
+                        <span className="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 animate-in fade-in">
+                          A mostrar tudo
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
+                      {sectorDocumentGroups.length} documentos ({filteredOrders.length} linhas)
+                    </p>
+                </div>
+            </div>
+            <button
+              onClick={handleTableExport}
+              disabled={isExportingTable}
+              className={`px-2.5 py-1.5 text-white rounded-lg transition-all shadow-2xs active:scale-95 flex items-center gap-1.5 text-[11px] font-semibold shrink-0 ${
+                tableExportSuccess ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-green-600 hover:bg-green-700 disabled:bg-green-400'
+              }`}
+              title="Exportar Tabela (Colunas Personalizadas)"
+            >
+               {isExportingTable ? (
+                  <>
+                      <Loader2 size={13} className="animate-spin" />
+                      <span>A Gerar...</span>
+                  </>
+               ) : tableExportSuccess ? (
+                  <>
+                      <Check size={13} />
+                      <span>Sucesso</span>
+                  </>
+               ) : (
+                  <>
+                      <Download size={13} />
+                      <span>Exportar Tabela Editável</span>
+                  </>
+               )}
+            </button>
+        </div>
+        {/* Mobile/Tablet Header Row */}
+        <div className="xl:hidden flex justify-between items-center py-2 px-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
+          <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Filtros & Pesquisa</span>
           <button
-            onClick={handleTableExport}
-            disabled={isExportingTable}
-            className={`px-2.5 py-1.5 text-white rounded-lg transition-all shadow-2xs active:scale-95 flex items-center gap-1.5 text-[11px] font-semibold shrink-0 ${
-              tableExportSuccess ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-green-600 hover:bg-green-700 disabled:bg-green-400'
+            onClick={toggleMobileFilters}
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs ${
+              showMobileFilters 
+                ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-600 dark:border-blue-600' 
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
             }`}
-            title="Exportar Tabela (Colunas Personalizadas)"
+            title={showMobileFilters ? "Ocultar Pesquisa" : "Mostrar Pesquisa"}
           >
-             {isExportingTable ? (
-                <>
-                    <Loader2 size={13} className="animate-spin" />
-                    <span>A Gerar...</span>
-                </>
-             ) : tableExportSuccess ? (
-                <>
-                    <Check size={13} />
-                    <span>Sucesso</span>
-                </>
-             ) : (
-                <>
-                    <Download size={13} />
-                    <span>Exportar Tabela Editável</span>
-                </>
-             )}
+            <Filter size={13} className={showMobileFilters ? "fill-white/10" : "text-slate-500"} />
+            <span className="font-bold">{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
+            {hasActiveFilters && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
+              }`}>
+                {countActiveUniversalFilters(filters)}
+              </span>
+            )}
           </button>
-      </div>
-      {/* Mobile/Tablet Header Row */}
-      <div className="xl:hidden flex justify-between items-center py-2 px-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
-        <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Filtros & Pesquisa</span>
-        <button
-          onClick={() => setShowMobileFilters(!showMobileFilters)}
-          className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs ${
-            showMobileFilters 
-              ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-600 dark:border-blue-600' 
-              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
-          }`}
-          title={showMobileFilters ? "Ocultar Pesquisa" : "Mostrar Pesquisa"}
-        >
-          <Filter size={13} className={showMobileFilters ? "fill-white/10" : "text-slate-500"} />
-          <span className="font-bold">{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
-          {hasActiveFilters && (
-            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
-              showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
-            }`}>
-              {countActiveUniversalFilters(filters)}
-            </span>
-          )}
-        </button>
+        </div>
       </div>
 
       <div className={`transition-all duration-300 ease-in-out xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto ${
-        showMobileFilters 
-          ? 'max-h-[800px] opacity-100' 
+        showMobileFilters && (!isCompactDevice || isHeaderVisible)
+          ? 'max-h-[1400px] opacity-100' 
           : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
       }`}>
         {/* Header / Toolbar */}
@@ -1250,7 +1238,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-y-auto w-full relative" onScroll={handleListScroll}>
+      <div className="flex-1 overflow-y-auto w-full relative" {...scrollHandlers}>
         <div className="compact-desktop-only overflow-x-hidden h-full min-h-[300px]">
           <table className="w-full text-left border-collapse table-fixed">
             <thead className="bg-slate-100 dark:bg-slate-900 sticky top-0 z-20 shadow-sm">
@@ -1747,7 +1735,9 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
             - Tipografia e espaçamentos reduzidos para maximizar painel de leitura
             - Colapsa todos os itens da mesma encomenda (docNr) numa só linha
             - Duplo clique no número do documento (docNr) expande todos os itens */}
-        <div className="compact-mobile-only grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 w-full max-w-full overflow-x-hidden">
+        <div className={`compact-mobile-only grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 w-full max-w-full overflow-x-hidden ${
+          mobilePaginatedGroups.length <= 3 ? 'min-h-[calc(100vh+80px)] pb-60' : 'pb-24'
+        }`}>
           {mobilePaginatedGroups.map((group, index) => {
             const isExpanded = expandedDocNrs.has(group.docNr);
             const groupHasObs = group.items.some(o => hasSectorObservations(o));

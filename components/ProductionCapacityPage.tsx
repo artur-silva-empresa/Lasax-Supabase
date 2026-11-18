@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { Order, ProductionCapacity } from '../types';
 import { SECTORS } from '../constants';
+import { useMobileHeader } from '../hooks/useMobileHeader';
 
 interface ProductionCapacityPageProps {
   capacities: ProductionCapacity[];
@@ -48,8 +49,15 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
   const [filterSector, setFilterSector] = React.useState<string>('all');
   const [search, setSearch] = React.useState('');
   const [justSaved, setJustSaved] = React.useState(false);
-  // Filtros fechados por predefinição em smartphone
-  const [showMobileFilters, setShowMobileFilters] = React.useState(false);
+  // Hook partilhado para ocultar filtros e sincronizar scroll em dispositivos móveis
+  const {
+    isCompactDevice,
+    isHeaderVisible,
+    showMobileFilters,
+    setShowMobileFilters,
+    toggleMobileFilters,
+    scrollHandlers,
+  } = useMobileHeader(false);
 
   React.useEffect(() => { setItems(capacities); }, [capacities]);
 
@@ -153,7 +161,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
   const sectorOf = (id: string) => SECTORS.find(s => s.id === id);
 
   return (
-    <div className="h-full overflow-y-auto p-4 md:p-8">
+    <div className="h-full overflow-y-auto p-4 md:p-8" {...scrollHandlers}>
       <div className="max-w-5xl mx-auto space-y-6 animate-in fade-in duration-300">
 
         {/* Header */}
@@ -206,14 +214,15 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
           </div>
         </div>
 
-        {/* Mobile Filter Toggle */}
-        <div className="md:hidden flex justify-between items-center py-1.5 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
+        {/* Mobile/Tablet Filter Toggle */}
+        <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-between items-center py-1.5 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs`}>
           <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filtros & Pesquisa</span>
           <button
-            onClick={() => setShowMobileFilters(!showMobileFilters)}
+            type="button"
+            onClick={toggleMobileFilters}
             className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
-              showMobileFilters 
-                ? 'bg-blue-600 text-white border-blue-600' 
+              showMobileFilters
+                ? 'bg-blue-600 text-white border-blue-600'
                 : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
             }`}
           >
@@ -226,30 +235,52 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
         </div>
 
         {/* Filters */}
-        <div className={`${showMobileFilters ? 'flex' : 'hidden'} md:flex flex-col sm:flex-row gap-3 transition-all`}>
-          <div className="relative flex-1">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Pesquisar por artigo, referência, família..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs md:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+        <div
+          className={`transition-all duration-300 ease-in-out ${
+            !isCompactDevice ? 'xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto' : ''
+          } ${
+            showMobileFilters && (!isCompactDevice || isHeaderVisible)
+              ? 'max-h-[400px] opacity-100'
+              : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Pesquisar por artigo, referência, família..."
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                className="w-full pl-9 pr-4 py-2 text-xs md:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div className="relative">
+              <select
+                value={filterSector}
+                onChange={e => setFilterSector(e.target.value)}
+                className="appearance-none w-full sm:w-auto pl-3 pr-8 py-2 text-xs md:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="all">Todos os Sectores</option>
+                {SECTORS.map(s => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            </div>
           </div>
-          <div className="relative">
-            <select
-              value={filterSector}
-              onChange={e => setFilterSector(e.target.value)}
-              className="appearance-none pl-3 pr-8 py-2 text-xs md:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">Todos os Sectores</option>
-              {SECTORS.map(s => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </select>
-            <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-          </div>
+
+          {showMobileFilters && (
+            <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-center mt-2.5`}>
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters(false)}
+                className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold rounded-lg text-[11px] transition-colors shadow-xs"
+              >
+                <span>▲ Ocultar Pesquisa e Filtros</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Form Modal */}

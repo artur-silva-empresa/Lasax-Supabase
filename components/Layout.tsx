@@ -103,11 +103,12 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
   }, [activeView]);
 
   React.useEffect(() => {
-    let lastScrollY = 0;
+    const lastScrollByElement = new WeakMap<EventTarget, number>();
     let ticking = false;
 
-    const onScrollPosition = (currentScrollY: number) => {
-      const delta = currentScrollY - lastScrollY;
+    const onScrollPosition = (currentScrollY: number, prevScrollY: number) => {
+      const delta = currentScrollY - prevScrollY;
+      if (delta === 0) return;
 
       // Se estiver perto do topo (<= 25px), mostrar sempre o menu
       if (currentScrollY <= 25) {
@@ -119,25 +120,33 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
         // A fazer scroll para cima / em direção ao topo -> mostrar o menu
         setIsMobileNavVisible(true);
       }
-
-      lastScrollY = currentScrollY;
     };
 
     const handleNativeScroll = (e: Event) => {
       if (!isAutoCollapseActive()) return;
-      const target = e.target as HTMLElement;
-      let currentScrollY = 0;
-      if (target && typeof target.scrollTop === 'number') {
-        currentScrollY = target.scrollTop;
-      } else if (typeof window.scrollY === 'number') {
-        currentScrollY = window.scrollY;
-      } else {
+      const target = e.target as HTMLElement | null;
+      if (!target || typeof target.scrollTop !== 'number') return;
+
+      // Ignorar scroll dentro da barra lateral móvel/desktop ou modais
+      if (target.closest && (target.closest('aside') || target.closest('[role="dialog"]'))) {
         return;
       }
-      
+
+      // Ignorar contentores que não têm scroll vertical real (ex: tabelas com scroll apenas horizontal)
+      if (target.scrollHeight <= target.clientHeight + 8) {
+        return;
+      }
+
+      const currentScrollY = target.scrollTop;
+      const prevScrollY = lastScrollByElement.get(target) ?? 0;
+
+      // Se scrollTop não mudou (scroll apenas horizontal), não interferir
+      if (currentScrollY === prevScrollY) return;
+      lastScrollByElement.set(target, currentScrollY);
+
       if (!ticking) {
         window.requestAnimationFrame(() => {
-          onScrollPosition(currentScrollY);
+          onScrollPosition(currentScrollY, prevScrollY);
           ticking = false;
         });
         ticking = true;
@@ -146,7 +155,11 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
 
     const handleCustomScroll = (e: any) => {
       if (!isAutoCollapseActive()) return;
-      const { scrollTop, isAtTop, isScrollingDown } = e.detail || {};
+      const { scrollTop, isAtTop, isScrollingDown, forceShow } = e.detail || {};
+      if (forceShow) {
+        setIsMobileNavVisible(true);
+        return;
+      }
       if (typeof scrollTop === 'number') {
         if (isAtTop || scrollTop <= 25) {
           setIsMobileNavVisible(true);
@@ -1068,9 +1081,14 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
       {/* Botão flutuante para reexibir o menu se estiver oculto no scroll */}
       {!isMobileNavVisible && (window.innerWidth < 768 || isCompactLandscape) && (
         <button
-          onClick={() => setIsMobileNavVisible(true)}
+          onClick={() => {
+            setIsMobileNavVisible(true);
+            window.dispatchEvent(new CustomEvent('app-scroll', {
+              detail: { scrollTop: 0, isScrollingDown: false, isAtTop: true, forceShow: true }
+            }));
+          }}
           className="fixed bottom-3 right-3 z-40 bg-slate-900/90 dark:bg-slate-800/90 backdrop-blur-md text-white p-2 rounded-full shadow-lg border border-slate-700/50 flex items-center gap-1.5 px-3 animate-in fade-in zoom-in-95 text-[10px] font-bold active:scale-95 transition-transform"
-          title="Mostrar Menu"
+          title="Mostrar Menu e Cabeçalhos"
         >
           <Menu size={14} />
           <span>Menu</span>

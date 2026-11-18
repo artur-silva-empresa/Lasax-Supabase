@@ -21,6 +21,7 @@ import { formatDate } from '../utils/formatters';
 import { SECTORS } from '../constants';
 import { ActiveFilterType } from './OrderTable';
 import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
+import { useMobileHeader } from '../hooks/useMobileHeader';
 
 export type AlertType = 'all' | 'late' | 'prediction_change' | 'priority_stop';
 
@@ -78,6 +79,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const { isCompactDevice, showMobileFilters, toggleMobileFilters } = useMobileHeader(false);
   const ITEMS_PER_PAGE = 6;
 
   // Aggregate and detect alerts across all orders
@@ -291,8 +293,30 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
           </div>
         </div>
 
+        {/* Toggle Mobile Filtros & Pesquisa */}
+        <div className={`${isCompactDevice ? 'flex' : 'md:hidden flex'} items-center justify-between gap-2 pt-1`}>
+          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            Filtros & Pesquisa
+          </span>
+          <button
+            type="button"
+            onClick={toggleMobileFilters}
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[11px] font-bold ${
+              showMobileFilters
+                ? 'bg-blue-600 text-white border-blue-600'
+                : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+            }`}
+          >
+            <Filter size={11} />
+            <span>{showMobileFilters ? 'Ocultar' : 'Filtrar'}</span>
+            {(searchTerm.trim() !== '' || activeTab !== 'all') && (
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
+            )}
+          </button>
+        </div>
+
         {/* Quick Search */}
-        <div className="relative w-full md:w-64">
+        <div className={`relative w-full md:w-64 ${showMobileFilters ? 'block' : 'hidden'} ${!isCompactDevice ? 'md:block' : ''}`}>
           <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
           <input
             type="text"
@@ -305,7 +329,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center gap-2 py-3">
+      <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-2 py-3`}>
         <button
           onClick={() => setActiveTab('all')}
           className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 ${

@@ -41,7 +41,6 @@ import OrderChangeModal from './OrderChangeModal';
 import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey } from '../utils/orderArchiveUtils';
 import {
   UniversalListingFilters,
-  DEFAULT_UNIVERSAL_FILTERS,
   UNIVERSAL_STATUS_OPTIONS,
   UNIVERSAL_PRIORITY_OPTIONS,
   getOrderSeriesValue,
@@ -51,6 +50,8 @@ import {
   hasActiveUniversalFilters,
   countActiveUniversalFilters,
 } from '../utils/listingFilterUtils';
+import { useMobileHeader } from '../hooks/useMobileHeader';
+import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
 // Definição dos tipos de filtros ativos vindos do Dashboard
 export type ActiveFilterType = 'LATE' | 'WEEK_DELIVERIES' | 'WEEK_COMPLETED' | null;
@@ -101,15 +102,15 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   onUpdateUniversalFilters,
   onResetUniversalFilters
 }) => {
-  const [localFilters, setLocalFilters] = React.useState<UniversalListingFilters>(DEFAULT_UNIVERSAL_FILTERS);
-  const filters = universalFilters || localFilters;
-  const updateFilters = React.useCallback((patch: Partial<UniversalListingFilters>) => {
-    if (onUpdateUniversalFilters) {
-      onUpdateUniversalFilters(patch);
-    } else {
-      setLocalFilters(prev => ({ ...prev, ...patch }));
-    }
-  }, [onUpdateUniversalFilters]);
+  const {
+    filters,
+    updateFilters,
+    resetFilters,
+  } = usePersistentUniversalFilters({
+    externalFilters: universalFilters,
+    onExternalUpdate: onUpdateUniversalFilters,
+    onExternalReset: onResetUniversalFilters,
+  });
 
   const searchTerm = filters.searchTerm;
   const setSearchTerm = (val: string) => updateFilters({ searchTerm: val });
@@ -255,142 +256,15 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     setPendingChange(null);
   };
 
-  // Menu de filtros por predefinição colapsado
-  const [showMobileFilters, setShowMobileFilters] = React.useState(false);
-  // Visibilidade do cabeçalho da tabela de encomendas no smartphone (ocultado ao fazer scroll)
-  const [isHeaderVisible, setIsHeaderVisible] = React.useState(true);
-  const lastScrollTop = React.useRef(0);
-
-  // Deteta smartphone em posição normal (portrait < 768px) ou landscape (altura compacta <= 560px)
-  const [isCompactDevice, setIsCompactDevice] = React.useState(() => {
-    if (typeof window === 'undefined') return false;
-    return (
-      window.innerWidth < 768 ||
-      (window.innerHeight <= 560 && window.innerWidth > window.innerHeight) ||
-      (typeof window.matchMedia === 'function' && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches)
-    );
-  });
-
-  React.useEffect(() => {
-    const handleDeviceCheck = () => {
-      const isMobile = window.innerWidth < 768;
-      const isLandscapeMobile = (window.innerHeight <= 560 && window.innerWidth > window.innerHeight) ||
-        (typeof window.matchMedia === 'function' && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches);
-      setIsCompactDevice(isMobile || isLandscapeMobile);
-    };
-
-    window.addEventListener('resize', handleDeviceCheck);
-    window.addEventListener('orientationchange', handleDeviceCheck);
-    return () => {
-      window.removeEventListener('resize', handleDeviceCheck);
-      window.removeEventListener('orientationchange', handleDeviceCheck);
-    };
-  }, []);
-
-  // Gestos de toque para permitir ocultar/mostrar o cabeçalho mesmo quando há apenas 1 ou 2 documentos em landscape
-  const touchStartYRef = React.useRef<number | null>(null);
-
-  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
-    touchStartYRef.current = e.touches[0].clientY;
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    if (touchStartYRef.current === null) return;
-    const currentY = e.touches[0].clientY;
-    const deltaY = touchStartYRef.current - currentY; // Positivo = arrasto para cima (scroll para baixo)
-
-    if (isCompactDevice) {
-      if (deltaY > 12) {
-        // Arrasto para cima: utilizador quer ver mais conteúdo e ocultar o cabeçalho
-        setIsHeaderVisible(false);
-        if (showMobileFilters) {
-          setShowMobileFilters(false);
-        }
-        window.dispatchEvent(new CustomEvent('app-scroll', {
-          detail: {
-            scrollTop: 50,
-            isScrollingDown: true,
-            isAtTop: false
-          }
-        }));
-      } else if (deltaY < -12) {
-        // Arrasto para baixo: utilizador quer voltar ao topo / mostrar cabeçalho
-        const scrollTop = e.currentTarget.scrollTop;
-        if (scrollTop <= 25) {
-          setIsHeaderVisible(true);
-          window.dispatchEvent(new CustomEvent('app-scroll', {
-            detail: {
-              scrollTop: 0,
-              isScrollingDown: false,
-              isAtTop: true
-            }
-          }));
-        }
-      }
-    }
-  };
-
-  const handleTouchEnd = () => {
-    touchStartYRef.current = null;
-  };
-
-  const handleListScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const scrollTop = e.currentTarget.scrollTop;
-    const isScrollingDown = scrollTop > lastScrollTop.current;
-    const delta = scrollTop - lastScrollTop.current;
-
-    // Em smartphone (posição normal ou landscape): auto-hide do cabeçalho ao fazer scroll
-    if (isCompactDevice) {
-      if (scrollTop <= 20) {
-        setIsHeaderVisible(true);
-      } else if (isScrollingDown && delta > 6 && scrollTop > 30) {
-        setIsHeaderVisible(false);
-        if (showMobileFilters) {
-          setShowMobileFilters(false);
-        }
-      } else if (delta < -6) {
-        setIsHeaderVisible(true);
-      }
-    }
-
-    if (window.innerWidth < 1280) {
-      if (isScrollingDown && scrollTop > 50) {
-        if (showMobileFilters) {
-          setShowMobileFilters(false);
-        }
-      }
-    }
-
-    // Notificar layout para auto-hide do menu fixo na versão móvel
-    window.dispatchEvent(new CustomEvent('app-scroll', {
-      detail: {
-        scrollTop,
-        isScrollingDown,
-        isAtTop: scrollTop <= 20
-      }
-    }));
-
-    lastScrollTop.current = scrollTop;
-  };
-
-  React.useEffect(() => {
-    const handleAppScroll = (e: any) => {
-      if (!isCompactDevice) return;
-      const { scrollTop, isScrollingDown, isAtTop } = e.detail || {};
-      if (typeof scrollTop === 'number') {
-        if (isAtTop || scrollTop <= 20) {
-          setIsHeaderVisible(true);
-        } else if (isScrollingDown && scrollTop > 30) {
-          setIsHeaderVisible(false);
-          setShowMobileFilters(false);
-        } else if (!isScrollingDown) {
-          setIsHeaderVisible(true);
-        }
-      }
-    };
-    window.addEventListener('app-scroll', handleAppScroll);
-    return () => window.removeEventListener('app-scroll', handleAppScroll);
-  }, [isCompactDevice]);
+  // Hook partilhado para ocultar filtros e cabeçalhos ao fazer scroll no smartphone
+  const {
+    isCompactDevice,
+    isHeaderVisible,
+    showMobileFilters,
+    setShowMobileFilters,
+    toggleMobileFilters,
+    scrollHandlers,
+  } = useMobileHeader(false);
   
   // Ref para fechar menu ao clicar fora
   const menuRef = React.useRef<HTMLDivElement>(null);
@@ -592,11 +466,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   }, [deferredSearch, filterDocSeries, filterComercial, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived]);
 
   const handleResetFilters = () => {
-    if (onResetUniversalFilters) {
-      onResetUniversalFilters();
-    } else {
-      setLocalFilters(DEFAULT_UNIVERSAL_FILTERS);
-    }
+    resetFilters();
   };
 
   const toggleHeaderPriorityFilter = () => {
@@ -1297,7 +1167,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         <div className="xl:hidden flex justify-between items-center py-2 px-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
           <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Filtros & Pesquisa</span>
           <button
-            onClick={() => setShowMobileFilters(!showMobileFilters)}
+            onClick={toggleMobileFilters}
             className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs ${
               showMobileFilters 
                 ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-600 dark:border-blue-600' 
@@ -1576,10 +1446,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
       
       <div 
         className="flex-1 overflow-y-auto w-full relative" 
-        onScroll={handleListScroll}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
+        {...scrollHandlers}
       >
         <div className={`compact-desktop-only overflow-x-hidden h-full ${
           paginatedGroups.length <= 3 ? 'min-h-[calc(100vh+80px)] pb-56' : 'min-h-[300px]'

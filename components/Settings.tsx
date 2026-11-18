@@ -8,6 +8,7 @@ import { SECTORS } from '../constants';
 import StopReasons from './StopReasons';
 import ExportableColumns from './ExportableColumns';
 import { PWAInstallButton } from './PWAInstallButton';
+import { useMobileHeader } from '../hooks/useMobileHeader';
 import { 
   getKeepAliveConfig, 
   saveKeepAliveConfig, 
@@ -1141,8 +1142,10 @@ const Settings: React.FC<SettingsProps> = ({
     </div>
   );
 
+  const { scrollHandlers } = useMobileHeader(false);
+
   return (
-    <div className="h-full overflow-y-auto p-4 md:p-8 animate-in fade-in duration-500">
+    <div className="h-full overflow-y-auto p-4 md:p-8 animate-in fade-in duration-500" {...scrollHandlers}>
       <div className="max-w-3xl mx-auto space-y-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>

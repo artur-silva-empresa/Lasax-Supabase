@@ -7,7 +7,6 @@ import { formatDate } from '../utils/formatters';
 import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
 import {
   UniversalListingFilters,
-  DEFAULT_UNIVERSAL_FILTERS,
   UNIVERSAL_STATUS_OPTIONS,
   UNIVERSAL_PRIORITY_OPTIONS,
   getOrderSeriesValue,
@@ -33,6 +32,8 @@ import {
   Archive,
   X
 } from 'lucide-react';
+import { useMobileHeader } from '../hooks/useMobileHeader';
+import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
 interface OrderTimelineProps {
   orders: Order[];
@@ -55,15 +56,15 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
   onUpdateUniversalFilters,
   onResetUniversalFilters,
 }) => {
-  const [localFilters, setLocalFilters] = React.useState<UniversalListingFilters>(DEFAULT_UNIVERSAL_FILTERS);
-  const filters = universalFilters || localFilters;
-  const updateFilters = React.useCallback((patch: Partial<UniversalListingFilters>) => {
-    if (onUpdateUniversalFilters) {
-      onUpdateUniversalFilters(patch);
-    } else {
-      setLocalFilters(prev => ({ ...prev, ...patch }));
-    }
-  }, [onUpdateUniversalFilters]);
+  const {
+    filters,
+    updateFilters,
+    resetFilters,
+  } = usePersistentUniversalFilters({
+    externalFilters: universalFilters,
+    onExternalUpdate: onUpdateUniversalFilters,
+    onExternalReset: onResetUniversalFilters,
+  });
 
   // Estados dos Filtros Universais
   const searchTerm = filters.searchTerm;
@@ -98,8 +99,15 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
   const setFilterWeekMode = (val: 'exact' | 'cumulative') => updateFilters({ filterWeekMode: val });
   const setFilterArchived = (val: 'all' | 'active' | 'archived') => updateFilters({ filterArchived: val });
 
-  // Filtros fechados por predefinição em smartphone
-  const [showMobileFilters, setShowMobileFilters] = React.useState(false);
+  // Hook partilhado para ocultar filtros e cabeçalhos ao fazer scroll no smartphone
+  const {
+    isCompactDevice,
+    isHeaderVisible,
+    showMobileFilters,
+    setShowMobileFilters,
+    toggleMobileFilters,
+    scrollHandlers,
+  } = useMobileHeader(false);
 
   // Paginação
   const [currentPage, setCurrentPage] = React.useState(1);
@@ -298,11 +306,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
 
   // Reset de Filtros
   const handleResetFilters = () => {
-    if (onResetUniversalFilters) {
-      onResetUniversalFilters();
-    } else {
-      setLocalFilters(DEFAULT_UNIVERSAL_FILTERS);
-    }
+    resetFilters();
     setFilterClient('All');
   };
 
@@ -318,41 +322,63 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
 
   return (
     <div className="flex flex-col h-full animate-in slide-in-from-bottom-4 duration-500">
-      {/* Header com Filtros */}
-      <div className="flex-shrink-0 p-4 md:p-6 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 transition-colors">
-        <div className="flex flex-col gap-4">
-          <div className="flex justify-between items-center">
-            <div>
-              <h2 className="text-lg md:text-xl font-bold text-slate-800 dark:text-white">Timeline de Produção</h2>
-              <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Visualização Gantt do fluxo produtivo</p>
-            </div>
-            <div className="text-xs font-bold text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">
+      {/* Header com Auto-Hide no Smartphone */}
+      <div
+        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+          isCompactDevice && !isHeaderVisible
+            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
+            : 'max-h-[500px] opacity-100 translate-y-0'
+        }`}
+      >
+        <div className="p-3 md:px-6 md:py-4 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 transition-colors">
+          <div className="flex flex-col gap-3">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-lg md:text-xl font-bold text-slate-800 dark:text-white">Timeline de Produção</h2>
+                <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Visualização Gantt do fluxo produtivo</p>
+              </div>
+              <div className="text-xs font-bold text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">
                 {filteredOrders.length} registos
+              </div>
+            </div>
+
+            {/* Mobile Filter Toggle */}
+            <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-between items-center py-1.5 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs`}>
+              <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filtros & Pesquisa</span>
+              <button
+                type="button"
+                onClick={toggleMobileFilters}
+                className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
+                  showMobileFilters
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                <Filter size={12} className={showMobileFilters ? "fill-white/20" : "text-slate-400"} />
+                <span>{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
+                {activeFiltersCount > 0 && (
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'}`}>
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </button>
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* Mobile Filter Toggle */}
-          <div className="xl:hidden flex justify-between items-center py-1.5 px-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs">
-            <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filtros & Pesquisa</span>
-            <button
-              onClick={() => setShowMobileFilters(!showMobileFilters)}
-              className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
-                showMobileFilters 
-                  ? 'bg-blue-600 text-white border-blue-600' 
-                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-              }`}
-            >
-              <Filter size={12} className={showMobileFilters ? "fill-white/20" : "text-slate-400"} />
-              <span>{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
-              {activeFiltersCount > 0 && (
-                <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'}`}>
-                  {activeFiltersCount}
-                </span>
-              )}
-            </button>
-          </div>
-
-          <div className={`${showMobileFilters ? 'flex' : 'hidden'} xl:flex flex-col xl:flex-row gap-2.5 transition-all`}>
+      {/* Gaveta de Filtros (oculta por defeito em mobile e oculta ao fazer scroll down) */}
+      <div
+        className={`transition-all duration-300 ease-in-out shrink-0 ${
+          !isCompactDevice ? 'xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto' : ''
+        } ${
+          showMobileFilters && (!isCompactDevice || isHeaderVisible)
+            ? 'max-h-[1400px] opacity-100'
+            : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
+        }`}
+      >
+        <div className="px-3 py-3 md:px-6 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
+          <div className="flex flex-col xl:flex-row gap-2.5 transition-all">
             {/* Search Bar */}
             <div className="relative flex-1 min-w-[180px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
@@ -562,6 +588,18 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </div>
             </div>
           </div>
+
+          {showMobileFilters && (
+            <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-center mt-2.5`}>
+              <button
+                type="button"
+                onClick={() => setShowMobileFilters(false)}
+                className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold rounded-lg text-[11px] transition-colors shadow-xs"
+              >
+                <span>▲ Ocultar Pesquisa e Filtros</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -569,7 +607,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
       <div className="flex-1 overflow-hidden p-2 md:p-6">
         <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden h-full flex flex-col transition-colors">
           {/* Desktop Table View */}
-          <div className="compact-desktop-only overflow-auto flex-1">
+          <div className="compact-desktop-only overflow-auto flex-1" {...scrollHandlers}>
             <div className="min-w-[1000px]">
               {/* Table Header */}
               <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 sticky top-0 z-10 shadow-sm">
@@ -680,7 +718,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
           </div>
 
           {/* Mobile / Landscape Cards View (Zero horizontal scroll) */}
-          <div className="compact-mobile-only overflow-y-auto flex-1 p-2 space-y-2 w-full max-w-full overflow-x-hidden">
+          <div className="compact-mobile-only overflow-y-auto flex-1 p-2 pb-24 space-y-2 w-full max-w-full overflow-x-hidden" {...scrollHandlers}>
             {paginatedOrders.length === 0 ? (
               <div className="p-8 text-center text-slate-400 text-xs">
                 Nenhuma encomenda corresponde aos filtros selecionados.

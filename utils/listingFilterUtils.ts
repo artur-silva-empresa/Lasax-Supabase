@@ -179,3 +179,95 @@ export const countActiveUniversalFilters = (f: UniversalListingFilters): number 
   if (f.filterHasObservations) count++;
   return count;
 };
+
+export const UNIVERSAL_FILTERS_STORAGE_KEY = 'texflow_universal_filters';
+
+export const deserializeUniversalFilters = (raw: unknown): UniversalListingFilters => {
+  if (!raw || typeof raw !== 'object') {
+    return { ...DEFAULT_UNIVERSAL_FILTERS };
+  }
+
+  const obj = raw as Record<string, unknown>;
+
+  let parsedDate: Date | null = null;
+  if (obj.filterDate !== null && obj.filterDate !== undefined && obj.filterDate !== '') {
+    const candidate = new Date(obj.filterDate as string | number | Date);
+    if (!isNaN(candidate.getTime())) {
+      parsedDate = candidate;
+    }
+  }
+
+  const weekMode: WeekFilterMode = obj.filterWeekMode === 'cumulative' ? 'cumulative' : 'exact';
+  const archivedMode: ArchiveFilterMode =
+    obj.filterArchived === 'archived' || obj.filterArchived === 'all' ? obj.filterArchived : 'active';
+
+  return {
+    searchTerm: typeof obj.searchTerm === 'string' ? obj.searchTerm : DEFAULT_UNIVERSAL_FILTERS.searchTerm,
+    filterDocSeries: typeof obj.filterDocSeries === 'string' ? obj.filterDocSeries : DEFAULT_UNIVERSAL_FILTERS.filterDocSeries,
+    filterComercial: typeof obj.filterComercial === 'string' ? obj.filterComercial : DEFAULT_UNIVERSAL_FILTERS.filterComercial,
+    filterReference: typeof obj.filterReference === 'string' ? obj.filterReference : DEFAULT_UNIVERSAL_FILTERS.filterReference,
+    filterStatus: typeof obj.filterStatus === 'string' ? obj.filterStatus : DEFAULT_UNIVERSAL_FILTERS.filterStatus,
+    filterPriority: typeof obj.filterPriority === 'string' ? obj.filterPriority : DEFAULT_UNIVERSAL_FILTERS.filterPriority,
+    filterManual: typeof obj.filterManual === 'boolean' ? obj.filterManual : DEFAULT_UNIVERSAL_FILTERS.filterManual,
+    filterHasObservations:
+      typeof obj.filterHasObservations === 'boolean'
+        ? obj.filterHasObservations
+        : DEFAULT_UNIVERSAL_FILTERS.filterHasObservations,
+    filterDate: parsedDate,
+    filterWeekMode: weekMode,
+    filterArchived: archivedMode,
+  };
+};
+
+export const loadUniversalFiltersFromStorage = (
+  storageKey: string = UNIVERSAL_FILTERS_STORAGE_KEY
+): UniversalListingFilters => {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return { ...DEFAULT_UNIVERSAL_FILTERS };
+  }
+  try {
+    const saved = window.localStorage.getItem(storageKey);
+    if (!saved) {
+      return { ...DEFAULT_UNIVERSAL_FILTERS };
+    }
+    const parsed = JSON.parse(saved);
+    return deserializeUniversalFilters(parsed);
+  } catch (err) {
+    console.warn('Erro ao carregar universalFilters do localStorage:', err);
+    return { ...DEFAULT_UNIVERSAL_FILTERS };
+  }
+};
+
+export const saveUniversalFiltersToStorage = (
+  filters: UniversalListingFilters,
+  storageKey: string = UNIVERSAL_FILTERS_STORAGE_KEY
+): void => {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    const serializable = {
+      ...filters,
+      filterDate:
+        filters.filterDate instanceof Date && !isNaN(filters.filterDate.getTime())
+          ? filters.filterDate.toISOString()
+          : null,
+    };
+    window.localStorage.setItem(storageKey, JSON.stringify(serializable));
+  } catch (err) {
+    console.warn('Erro ao guardar universalFilters no localStorage:', err);
+  }
+};
+
+export const clearUniversalFiltersFromStorage = (
+  storageKey: string = UNIVERSAL_FILTERS_STORAGE_KEY
+): UniversalListingFilters => {
+  const defaults = { ...DEFAULT_UNIVERSAL_FILTERS };
+  if (typeof window !== 'undefined' && window.localStorage) {
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify({ ...defaults, filterDate: null }));
+    } catch (err) {
+      console.warn('Erro ao limpar universalFilters no localStorage:', err);
+    }
+  }
+  return defaults;
+};
+

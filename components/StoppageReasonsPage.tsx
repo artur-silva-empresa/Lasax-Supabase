@@ -2,6 +2,7 @@ import React from 'react';
 import { StoppageReason } from '../types';
 import { INITIAL_STOPPAGE_REASONS } from '../constants/stoppageReasons';
 import { Plus, Trash2, Save, X, Edit2, AlertCircle } from 'lucide-react';
+import { useMobileHeader } from '../hooks/useMobileHeader';
 
 const StoppageReasonsPage: React.FC = () => {
   const [reasons, setReasons] = React.useState<StoppageReason[]>(() => {
@@ -66,23 +67,33 @@ const StoppageReasonsPage: React.FC = () => {
     return groups;
   }, [reasons]);
 
+  const { isCompactDevice, isHeaderVisible, scrollHandlers } = useMobileHeader(false);
+
   return (
     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950">
-      <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex justify-between items-center">
+      <div
+        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+          isCompactDevice && !isHeaderVisible
+            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
+            : 'max-h-[240px] opacity-100 translate-y-0'
+        }`}
+      >
+      <div className="p-4 md:p-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex justify-between items-center gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-white">Motivos de Paragens</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Configuração dos motivos de paragem/atraso</p>
+          <h1 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-white">Motivos de Paragens</h1>
+          <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Configuração dos motivos de paragem/atraso</p>
         </div>
         <button 
           onClick={() => setIsAdding(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm shadow-lg shadow-blue-900/20"
+          className="flex items-center gap-2 px-3 md:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium text-xs md:text-sm shadow-lg shadow-blue-900/20 shrink-0"
         >
           <Plus size={16} />
           Adicionar Motivo
         </button>
       </div>
+      </div>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 md:p-6" {...scrollHandlers}>
         {isAdding && (
           <div className="mb-6 p-4 bg-white dark:bg-slate-900 rounded-xl border border-blue-200 dark:border-blue-800 shadow-sm animate-in slide-in-from-top-2">
             <h3 className="text-sm font-bold text-blue-600 dark:text-blue-400 mb-3 uppercase tracking-wider">Novo Motivo</h3>

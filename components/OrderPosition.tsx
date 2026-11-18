@@ -29,7 +29,6 @@ import HighlightText from './HighlightText';
 import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
 import {
   UniversalListingFilters,
-  DEFAULT_UNIVERSAL_FILTERS,
   UNIVERSAL_STATUS_OPTIONS,
   UNIVERSAL_PRIORITY_OPTIONS,
   getOrderSeriesValue,
@@ -37,7 +36,10 @@ import {
   matchesPriorityAndManual,
   hasOrderAnyObservation,
   hasActiveUniversalFilters,
+  countActiveUniversalFilters,
 } from '../utils/listingFilterUtils';
+import { useMobileHeader } from '../hooks/useMobileHeader';
+import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
 interface OrderPositionProps {
   orders: Order[];
@@ -145,15 +147,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   onUpdateUniversalFilters,
   onResetUniversalFilters,
 }) => {
-  const [localFilters, setLocalFilters] = useState<UniversalListingFilters>(DEFAULT_UNIVERSAL_FILTERS);
-  const filters = universalFilters || localFilters;
-  const updateFilters = React.useCallback((patch: Partial<UniversalListingFilters>) => {
-    if (onUpdateUniversalFilters) {
-      onUpdateUniversalFilters(patch);
-    } else {
-      setLocalFilters(prev => ({ ...prev, ...patch }));
-    }
-  }, [onUpdateUniversalFilters]);
+  const {
+    filters,
+    updateFilters,
+    resetFilters,
+  } = usePersistentUniversalFilters({
+    externalFilters: universalFilters,
+    onExternalUpdate: onUpdateUniversalFilters,
+    onExternalReset: onResetUniversalFilters,
+  });
 
   const searchTerm = filters.searchTerm;
   const setSearchTerm = (val: string) => updateFilters({ searchTerm: val });
@@ -215,6 +217,16 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   // Filtros específicos desta vista
   const [filterClient, setFilterClient] = useState('All');
   const [filterSector, setFilterSector] = useState('All'); // Filtro pelo setor onde há peças
+  const [showMobilePipeline, setShowMobilePipeline] = useState(false);
+
+  const {
+    isCompactDevice,
+    isHeaderVisible,
+    showMobileFilters,
+    setShowMobileFilters,
+    toggleMobileFilters,
+    scrollHandlers,
+  } = useMobileHeader(false);
 
   const archivedDocNrs = useMemo(() => getArchivedDocNrSet(allOrders || orders), [allOrders, orders]);
 
@@ -689,11 +701,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
   // Reset de Filtros
   const handleResetFilters = () => {
-    if (onResetUniversalFilters) {
-      onResetUniversalFilters();
-    } else {
-      setLocalFilters(DEFAULT_UNIVERSAL_FILTERS);
-    }
+    resetFilters();
     setFilterClient('All');
     setFilterSector('All');
     setCurrentPage(1);
@@ -702,6 +710,10 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const hasActiveFilters = hasActiveUniversalFilters(filters) ||
     filterClient !== 'All' ||
     filterSector !== 'All';
+
+  const activeFiltersCount = countActiveUniversalFilters(filters) +
+    (filterClient !== 'All' ? 1 : 0) +
+    (filterSector !== 'All' ? 1 : 0);
 
   // Exportação para Excel
   const handleExportToExcel = () => {
@@ -943,8 +955,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
   return (
     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-hidden text-slate-800 dark:text-slate-100 transition-colors">
-      {/* 1. Header Superior & Controlos Rápidos */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 py-2.5 shrink-0 shadow-xs">
+      {/* 1. Header Superior & Controlos Rápidos (Auto-hide ao fazer scroll down em mobile) */}
+      <div
+        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+          isCompactDevice && !isHeaderVisible
+            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
+            : 'max-h-[1200px] opacity-100 translate-y-0'
+        }`}
+      >
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 py-2.5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
             <div className="p-1.5 bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 rounded-lg border border-blue-200/60 dark:border-blue-800/60">
@@ -1024,8 +1043,14 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </div>
         </div>
 
-        {/* 2. Visualizador do Pipeline de Sectores (Controlo de Peças em Produção) */}
-        <div className="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+        {/* 2. Visualizador do Pipeline de Sectores (Controlo de Peças em Produção - colapsável em mobile) */}
+        <div
+          className={`transition-all duration-300 ease-in-out xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto xl:mt-2.5 xl:pt-2 xl:border-t xl:border-slate-100 xl:dark:border-slate-800/80 ${
+            showMobilePipeline && (!isCompactDevice || isHeaderVisible)
+              ? 'max-h-[600px] opacity-100 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80'
+              : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
+          }`}
+        >
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <span>Posição das Peças no Fluxo Produtivo</span>
@@ -1103,8 +1128,61 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         </div>
       </div>
 
+      {/* Barra Toggle Mobile/Tablet para Filtros e Pipeline de Sectores */}
+      <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-between items-center gap-2 py-2 px-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800`}>
+        <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+          Filtros & Pesquisa
+        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowMobilePipeline(prev => !prev)}
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
+              showMobilePipeline
+                ? 'bg-indigo-600 text-white border-indigo-600'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <Layers size={12} />
+            <span>{showMobilePipeline ? 'Ocultar Sectores' : 'Sectores'}</span>
+            {filterSector !== 'All' && (
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={toggleMobileFilters}
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
+              showMobileFilters
+                ? 'bg-blue-600 text-white border-blue-600'
+                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+            }`}
+          >
+            <Filter size={12} className={showMobileFilters ? 'fill-white/20' : 'text-slate-500'} />
+            <span>{showMobileFilters ? 'Ocultar' : 'Filtrar'}</span>
+            {activeFiltersCount > 0 && (
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
+              }`}>
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </div>
+      </div>
+
       {/* 3. Barra de Filtros e Pesquisa */}
-      <div className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200/80 dark:border-slate-800 px-3 md:px-6 py-2 shrink-0">
+      <div
+        className={`transition-all duration-300 ease-in-out shrink-0 ${
+          !isCompactDevice ? 'xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto' : ''
+        } ${
+          showMobileFilters && (!isCompactDevice || isHeaderVisible)
+            ? 'max-h-[1400px] opacity-100'
+            : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
+        }`}
+      >
+      <div className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200/80 dark:border-slate-800 px-3 md:px-6 py-2">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {/* Caixa de Pesquisa */}
           <div className="relative flex-1 min-w-[180px] max-w-xs">
@@ -1353,6 +1431,20 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
             </button>
           )}
         </div>
+
+        {/* Botão para ocultar filtros no fundo em mobile/tablet */}
+        {showMobileFilters && (
+          <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-center mt-2.5`}>
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters(false)}
+              className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold rounded-lg text-[11px] transition-colors shadow-xs"
+            >
+              <span>▲ Ocultar Pesquisa e Filtros</span>
+            </button>
+          </div>
+        )}
+      </div>
       </div>
 
       {/* 4. Tabela de Listagem / Posição de Encomendas (com Cabeçalho SEMPRE VISÍVEL) */}
@@ -1386,7 +1478,10 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         )}
 
         {/* Contentor com overflow-auto dedicado para garantir que o <thead> com sticky top-0 fica sempre fixo no topo ao fazer scroll */}
-        <div className="flex-1 min-h-0 border border-slate-200 dark:border-slate-800 rounded-lg overflow-auto shadow-2xs relative bg-white dark:bg-slate-900">
+        <div
+          className="flex-1 min-h-0 border border-slate-200 dark:border-slate-800 rounded-lg overflow-auto shadow-2xs relative bg-white dark:bg-slate-900"
+          {...scrollHandlers}
+        >
           {viewMode === 'document' ? (
             /* MODO POR DOCUMENTO */
             <table className="w-full text-left text-xs border-collapse">

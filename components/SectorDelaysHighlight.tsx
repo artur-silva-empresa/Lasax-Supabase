@@ -15,13 +15,15 @@ import {
   Package,
   Truck,
   Activity,
-  Flame
+  Flame,
+  Filter
 } from 'lucide-react';
 import { Order, SectorAlertTolerances, User } from '../types';
 import { getSectorAlertTolerances } from '../services/dataService';
 import { notificationService } from '../services/notificationService';
 import { calculateSectorDelays, SectorDelaySummary } from '../utils/sectorDelayUtils';
 import { formatDate } from '../utils/formatters';
+import { useMobileHeader } from '../hooks/useMobileHeader';
 
 interface SectorDelaysHighlightProps {
   orders: Order[];
@@ -56,6 +58,7 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
     responsibles: string[];
   } | null>(null);
   const [isSendingManual, setIsSendingManual] = useState(false);
+  const { isCompactDevice, showMobileFilters, toggleMobileFilters } = useMobileHeader(false);
 
   const ITEMS_PER_PAGE = 5;
 
@@ -236,8 +239,24 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
         <div className="flex flex-wrap items-center gap-2 self-start lg:self-auto">
           <button
             type="button"
+            onClick={toggleMobileFilters}
+            className={`${isCompactDevice ? 'flex' : 'md:hidden flex'} px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all items-center gap-1.5 ${
+              showMobileFilters
+                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+            }`}
+          >
+            <Filter size={12} />
+            <span>{showMobileFilters ? 'Ocultar Filtros' : 'Filtros'}</span>
+            {(showOnly48h || selectedSectorId !== 'auto') && (
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
+            )}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowOnly48h(v => !v)}
-            className={`px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1.5 ${
+            className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all items-center gap-1.5 ${
               showOnly48h
                 ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
                 : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
@@ -280,7 +299,7 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
       )}
 
       {/* 6 Sector Highlight Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-4">
+      <div className={`${showMobileFilters ? 'grid' : 'hidden'} ${!isCompactDevice ? 'md:grid' : ''} grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mt-4`}>
         {sectorSummaries.map(sec => {
           const Icon = SECTOR_ICONS[sec.sectorId] || Activity;
           const isSelected = effectiveSectorId === sec.sectorId;

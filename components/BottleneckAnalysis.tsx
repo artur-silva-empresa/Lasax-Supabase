@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   AlertTriangle, Clock, CheckCircle2,
-  Target, Activity, Package, Zap, Gauge, ArrowRight
+  Target, Activity, Package, Zap, Gauge, ArrowRight, Filter
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Cell, ReferenceLine } from 'recharts';
 import { SafeResponsiveContainer as ResponsiveContainer } from './SafeResponsiveContainer';
@@ -10,6 +10,7 @@ import { SECTORS } from '../constants';
 import { calculateSectorOccupancy, OrderCapacityInfo } from '../utils/capacityUtils';
 import { formatDate } from '../utils/formatters';
 import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
+import { useMobileHeader } from '../hooks/useMobileHeader';
 
 interface BottleneckAnalysisProps {
   orders: Order[];
@@ -38,6 +39,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
   const [activeTab, setActiveTab] = React.useState<TabId>('overview');
   const [selectedSector, setSelectedSector] = React.useState(SECTORS[0].id);
   const [horizonDays, setHorizonDays] = React.useState<number>(5);
+  const { isCompactDevice, showMobileFilters, toggleMobileFilters, scrollHandlers } = useMobileHeader(false);
   const [chartMetric, setChartMetric] = React.useState<'occupancy' | 'days'>('occupancy');
 
   // Apenas encomendas ativas (não arquivadas e com quantidade em aberto)
@@ -114,23 +116,37 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
   const currentSectorAnalysis = sectorAnalysis.find(sa => sa.sector.id === selectedSector)!;
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto" {...scrollHandlers}>
       {/* Header */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 py-4">
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 md:px-6 py-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-black text-slate-800 dark:text-white flex items-center gap-2">
-              <Target size={20} className="text-rose-500" />
-              Ocupação & Análise de Gargalos
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {capacities.length} regra{capacities.length !== 1 ? 's' : ''} de capacidade ativa{capacities.length !== 1 ? 's' : ''} · {activeOrders.length} encomendas abertas
-            </p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-black text-slate-800 dark:text-white flex items-center gap-2">
+                <Target size={20} className="text-rose-500" />
+                Ocupação & Análise de Gargalos
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                {capacities.length} regra{capacities.length !== 1 ? 's' : ''} de capacidade ativa{capacities.length !== 1 ? 's' : ''} · {activeOrders.length} encomendas abertas
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={toggleMobileFilters}
+              className={`${isCompactDevice ? 'flex' : 'md:hidden flex'} shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors ${
+                showMobileFilters
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <Filter size={12} />
+              <span>{showMobileFilters ? 'Ocultar' : 'Filtros'}</span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Seletor de Horizonte de Cálculo de Ocupação */}
-            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700`}>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
                 <Gauge size={12} /> Horizonte:
               </span>
@@ -459,7 +475,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
         {activeTab === 'queue' && (
           <div className="space-y-4 animate-in fade-in duration-300">
             {/* Sector selector */}
-            <div className="flex flex-wrap gap-2">
+            <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap gap-2`}>
               {SECTORS.map(s => {
                 const SectorIcon = s.icon;
                 const sAnalysis = sectorAnalysis.find(sa => sa.sector.id === s.id);
