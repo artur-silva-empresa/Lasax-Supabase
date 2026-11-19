@@ -5,6 +5,8 @@ import {
 import { Order, ProductionCapacity } from '../types';
 import { SECTORS } from '../constants';
 import { useMobileHeader } from '../hooks/useMobileHeader';
+import FamilyFilterDropdown from './FamilyFilterDropdown';
+import { buildFamilyOptions, matchesFamilyFilter } from '../utils/listingFilterUtils';
 
 interface ProductionCapacityPageProps {
   capacities: ProductionCapacity[];
@@ -47,8 +49,26 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
   const [showForm, setShowForm] = React.useState(false);
   const [form, setForm] = React.useState<Omit<ProductionCapacity, 'id'>>(EMPTY_FORM);
   const [filterSector, setFilterSector] = React.useState<string>('all');
+  const [filterFamilies, setFilterFamilies] = React.useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('texflow_capacity_family_filters');
+      if (!saved) return [];
+      const parsed = JSON.parse(saved);
+      return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+    } catch {
+      return [];
+    }
+  });
   const [search, setSearch] = React.useState('');
   const [justSaved, setJustSaved] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      localStorage.setItem('texflow_capacity_family_filters', JSON.stringify(filterFamilies));
+    } catch {
+      // ignore storage errors
+    }
+  }, [filterFamilies]);
   // Hook partilhado para ocultar filtros e sincronizar scroll em dispositivos móveis
   const {
     isCompactDevice,
@@ -98,9 +118,15 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showForm]);
 
+  const familyOptions = React.useMemo(
+    () => buildFamilyOptions([...items.map(c => c.family), ...orders.map(o => o.family)], filterFamilies),
+    [items, orders, filterFamilies]
+  );
+
   const filtered = React.useMemo(() => {
     return items.filter(c => {
       if (filterSector !== 'all' && c.sectorId !== filterSector) return false;
+      if (!matchesFamilyFilter(c.family, filterFamilies)) return false;
       if (search) {
         const s = search.toLowerCase();
         return (
@@ -113,7 +139,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
       }
       return true;
     });
-  }, [items, filterSector, search]);
+  }, [items, filterSector, filterFamilies, search]);
 
   const persistUpdate = (updated: ProductionCapacity[]) => {
     setItems(updated);
@@ -228,7 +254,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
           >
             <Filter size={12} className={showMobileFilters ? "fill-white/20" : "text-slate-400"} />
             <span>{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
-            {(search || filterSector !== 'all') && (
+            {(search || filterSector !== 'all' || filterFamilies.length > 0) && (
               <span className="w-2 h-2 rounded-full bg-amber-400"></span>
             )}
           </button>
@@ -268,6 +294,13 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
               </select>
               <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             </div>
+            <FamilyFilterDropdown
+              options={familyOptions}
+              selectedFamilies={filterFamilies}
+              onChange={setFilterFamilies}
+              size="lg"
+              className="w-full sm:w-auto py-2"
+            />
           </div>
 
           {showMobileFilters && (

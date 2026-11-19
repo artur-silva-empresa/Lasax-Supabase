@@ -16,7 +16,7 @@ import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOr
 import { UniversalListingFilters } from './utils/listingFilterUtils';
 import { usePersistentUniversalFilters } from './hooks/useUniversalFilters';
 import { notificationService } from './services/notificationService';
-import { supabase } from './src/services/supabase';
+import { supabase, isSupabaseConfigured } from './src/services/supabase';
 import { WifiOff, CheckCircle2, X, Download, Loader2, Bell } from 'lucide-react';
 import { SECTORS, STOP_REASONS_HIERARCHY } from './constants';
 
@@ -80,7 +80,7 @@ const App: React.FC = () => {
   // Função Centralizada para Logout (Limpa estado, tokens e sessão Supabase)
   const handleLogout = React.useCallback(async () => {
     try {
-      if (supabase) {
+      if (isSupabaseConfigured && supabase) {
         await supabase.auth.signOut();
       }
     } catch (err) {
@@ -349,6 +349,8 @@ const App: React.FC = () => {
 
   // Supabase Real-Time Subscriptions
   React.useEffect(() => {
+    if (!isSupabaseConfigured) return;
+
     const ordersSubscription = supabase
       .channel('public:orders')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, payload => {

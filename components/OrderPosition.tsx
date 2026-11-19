@@ -37,7 +37,10 @@ import {
   hasOrderAnyObservation,
   hasActiveUniversalFilters,
   countActiveUniversalFilters,
+  buildFamilyOptions,
+  matchesFamilyFilter,
 } from '../utils/listingFilterUtils';
+import FamilyFilterDropdown from './FamilyFilterDropdown';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
@@ -164,6 +167,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const filterDocSeries = filters.filterDocSeries;
   const filterComercial = filters.filterComercial;
   const filterReference = filters.filterReference;
+  const filterFamilies = filters.filterFamilies || [];
   const filterStatus = filters.filterStatus;
   const filterPriority = filters.filterPriority;
   const filterManual = filters.filterManual;
@@ -183,6 +187,10 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   };
   const setFilterReference = (val: string) => {
     updateFilters({ filterReference: val });
+    setCurrentPage(1);
+  };
+  const setFilterFamilies = (val: string[]) => {
+    updateFilters({ filterFamilies: val });
     setCurrentPage(1);
   };
   const setFilterStatus = (val: string) => {
@@ -267,7 +275,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterSector, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterSector, filterDate, filterWeekMode, filterArchived]);
 
   // Funções de Navegação de Semana
   const handlePrevWeek = () => {
@@ -286,8 +294,8 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     }
   };
 
-  // Opções de séries, clientes, comerciais e referências
-  const { seriesOptions, clientOptions, comercialOptions, referenceOptions } = useMemo(() => {
+  // Opções de séries, clientes, comerciais, famílias e referências
+  const { seriesOptions, clientOptions, comercialOptions, familyOptions, referenceOptions } = useMemo(() => {
     const sSet = new Set<string>();
     scopedOrders.forEach(o => {
       const s = getOrderSeriesValue(o);
@@ -314,8 +322,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       byComercial = byComercial.filter(o => o.clientName === filterClient);
     }
 
+    const computedFamilyOptions = buildFamilyOptions(byComercial.map(o => o.family), filterFamilies);
+
+    let byFamily = byComercial;
+    if (filterFamilies.length > 0) {
+      byFamily = byFamily.filter(o => matchesFamilyFilter(o.family, filterFamilies));
+    }
+
     const rSet = new Set<string>();
-    byComercial.forEach(o => {
+    byFamily.forEach(o => {
       if (o.reference) rSet.add(o.reference);
     });
 
@@ -323,9 +338,10 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       seriesOptions: Array.from(sSet).sort(),
       clientOptions: Array.from(cSet).sort(),
       comercialOptions: Array.from(comSet).sort(),
+      familyOptions: computedFamilyOptions,
       referenceOptions: Array.from(rSet).sort(),
     };
-  }, [scopedOrders, filterDocSeries, filterComercial, filterClient]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
 
   // Filtragem
   const filteredOrders = useMemo(() => {
@@ -359,6 +375,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       if (filterDocSeries !== 'All' && getOrderSeriesValue(o) !== filterDocSeries) return false;
       if (filterClient !== 'All' && o.clientName !== filterClient) return false;
       if (filterComercial !== 'All' && o.comercial !== filterComercial) return false;
+      if (!matchesFamilyFilter(o.family, filterFamilies)) return false;
       if (filterReference !== 'All' && o.reference !== filterReference) return false;
       if (!matchesUniversalStatus(o, filterStatus)) return false;
       if (!matchesPriorityAndManual(o, filterPriority, filterManual)) return false;
@@ -406,7 +423,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
       return true;
     });
-  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, docNrsWithObservations, filterSector, filterDate, filterWeekMode, deferredSearch, globalSearchTerm]);
+  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, docNrsWithObservations, filterSector, filterDate, filterWeekMode, deferredSearch, globalSearchTerm]);
 
   // Documentos agrupados para visão por documento
   interface PositionDocGroup {
@@ -937,8 +954,9 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       filterDocSeries !== 'All' ? filterDocSeries : undefined,
       filterComercial !== 'All' ? filterComercial : undefined,
       filterReference !== 'All' ? filterReference : undefined,
+      ...filterFamilies,
     ];
-  }, [globalSearchTerm, deferredSearch, filterDocSeries, filterComercial, filterReference]);
+  }, [globalSearchTerm, deferredSearch, filterDocSeries, filterComercial, filterReference, filterFamilies]);
 
   const getPriorityBadge = (p?: number) => {
     switch (p) {
@@ -1358,6 +1376,14 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
               {comercialOptions.map(c => <option key={c} value={c} className="dark:bg-slate-900">{c}</option>)}
             </select>
           </div>
+
+          {/* Filtro Família (Múltipla Seleção) */}
+          <FamilyFilterDropdown
+            options={familyOptions}
+            selectedFamilies={filterFamilies}
+            onChange={setFilterFamilies}
+            size="sm"
+          />
 
           {/* Filtro Referência */}
           <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">

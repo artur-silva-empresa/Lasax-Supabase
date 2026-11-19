@@ -45,7 +45,10 @@ import {
   matchesPriorityAndManual,
   hasActiveUniversalFilters,
   countActiveUniversalFilters,
+  buildFamilyOptions,
+  matchesFamilyFilter,
 } from '../utils/listingFilterUtils';
+import FamilyFilterDropdown from './FamilyFilterDropdown';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
@@ -259,6 +262,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   const filterDocSeries = filters.filterDocSeries;
   const filterComercial = filters.filterComercial;
   const filterReference = filters.filterReference;
+  const filterFamilies = filters.filterFamilies || [];
   const filterStatus = filters.filterStatus;
   const filterPriority = filters.filterPriority;
   const filterManual = filters.filterManual;
@@ -269,6 +273,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   const setFilterDocSeries = (val: string) => updateFilters({ filterDocSeries: val, filterComercial: 'All', filterReference: 'All' });
   const setFilterComercial = (val: string) => updateFilters({ filterComercial: val, filterReference: 'All' });
   const setFilterReference = (val: string) => updateFilters({ filterReference: val });
+  const setFilterFamilies = (val: string[]) => updateFilters({ filterFamilies: val });
   const setFilterStatus = (val: string) => updateFilters({ filterStatus: val });
   const setFilterPriority = (val: string) => updateFilters({ filterPriority: val });
   const setFilterManual = (val: boolean) => updateFilters({ filterManual: val });
@@ -296,6 +301,17 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     return Array.from(set).sort();
   }, [scopedOrders, filterDocSeries]);
 
+  const familyOptions = React.useMemo(() => {
+    let filtered = scopedOrders;
+    if (filterDocSeries !== 'All') {
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    }
+    if (filterComercial !== 'All') {
+        filtered = filtered.filter(o => o.comercial === filterComercial);
+    }
+    return buildFamilyOptions(filtered.map(o => o.family), filterFamilies);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies]);
+
   const referenceOptions = React.useMemo(() => {
     let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
@@ -304,9 +320,12 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     if (filterComercial !== 'All') {
         filtered = filtered.filter(o => o.comercial === filterComercial);
     }
+    if (filterFamilies.length > 0) {
+        filtered = filtered.filter(o => matchesFamilyFilter(o.family, filterFamilies));
+    }
     const set = new Set(filtered.map(o => o.reference).filter(Boolean));
     return Array.from(set).sort();
-  }, [scopedOrders, filterDocSeries, filterComercial]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies]);
 
   const handlePrevWeek = () => {
     if (filterDate) {
@@ -371,7 +390,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterComercial, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, filterDocSeries, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
 
   const filteredOrders = React.useMemo(() => {
     let weekStart: Date, weekEnd: Date;
@@ -384,6 +403,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     return scopedOrders.filter(o => {
       const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
       const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
+      const matchesFamilies = matchesFamilyFilter(o.family, filterFamilies);
       const matchesReference = filterReference === 'All' || o.reference === filterReference;
 
       const matchesStatus = matchesUniversalStatus(o, filterStatus);
@@ -439,6 +459,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
       return matchesDocSeries && 
              matchesComercial && 
+             matchesFamilies &&
              matchesReference && 
              matchesStatus && 
              matchesFlags && 
@@ -446,7 +467,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
              matchesObservations &&
              matchesSearch;
     });
-  }, [scopedOrders, filterDocSeries, filterComercial, filterReference, filterStatus, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);
 
   // Definição do grupo por Documento no setor
   interface SectorDocumentGroup {
@@ -904,7 +925,8 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     deferredSearch,
     filterDocSeries !== 'All' ? filterDocSeries : undefined,
     filterComercial !== 'All' ? filterComercial : undefined,
-    filterReference !== 'All' ? filterReference : undefined
+    filterReference !== 'All' ? filterReference : undefined,
+    ...filterFamilies
   ];
 
   return (
@@ -1179,6 +1201,14 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                   {comercialOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
                 </select>
               </div>
+
+              {/* Famílias */}
+              <FamilyFilterDropdown
+                options={familyOptions}
+                selectedFamilies={filterFamilies}
+                onChange={setFilterFamilies}
+                size="md"
+              />
 
               {/* Referências */}
               <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">

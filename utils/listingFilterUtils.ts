@@ -9,6 +9,7 @@ export interface UniversalListingFilters {
   filterDocSeries: string;
   filterComercial: string;
   filterReference: string;
+  filterFamilies: string[];
   filterStatus: string;
   filterPriority: string;
   filterManual: boolean;
@@ -18,11 +19,19 @@ export interface UniversalListingFilters {
   filterArchived: ArchiveFilterMode;
 }
 
+export const FAMILY_FILTER_PRESET: string[] = [
+  'Artigos B,b',
+  'Poncho Criança',
+  'Roupões Adulto',
+  'Roupões Criança',
+];
+
 export const DEFAULT_UNIVERSAL_FILTERS: UniversalListingFilters = {
   searchTerm: '',
   filterDocSeries: 'All',
   filterComercial: 'All',
   filterReference: 'All',
+  filterFamilies: [],
   filterStatus: 'All',
   filterPriority: 'All',
   filterManual: false,
@@ -30,6 +39,56 @@ export const DEFAULT_UNIVERSAL_FILTERS: UniversalListingFilters = {
   filterDate: null,
   filterWeekMode: 'exact',
   filterArchived: 'active',
+};
+
+export const normalizeFamilyValue = (value?: string | null): string =>
+  (value || '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('pt-PT');
+
+export const buildFamilyOptions = (
+  families: Array<string | undefined | null>,
+  selectedFamilies: string[] = []
+): string[] => {
+  const byNorm = new Map<string, string>();
+
+  for (const preset of FAMILY_FILTER_PRESET) {
+    const clean = preset.replace(/\s+/g, ' ').trim();
+    const norm = normalizeFamilyValue(clean);
+    if (norm && !byNorm.has(norm)) {
+      byNorm.set(norm, clean);
+    }
+  }
+
+  for (const raw of families) {
+    if (!raw) continue;
+    const clean = String(raw).replace(/\s+/g, ' ').trim();
+    const norm = normalizeFamilyValue(clean);
+    if (norm && !byNorm.has(norm)) {
+      byNorm.set(norm, clean);
+    }
+  }
+
+  for (const sel of selectedFamilies) {
+    if (!sel) continue;
+    const clean = String(sel).replace(/\s+/g, ' ').trim();
+    const norm = normalizeFamilyValue(clean);
+    if (norm && !byNorm.has(norm)) {
+      byNorm.set(norm, clean);
+    }
+  }
+
+  return Array.from(byNorm.values()).sort((a, b) =>
+    a.localeCompare(b, 'pt', { sensitivity: 'base' })
+  );
+};
+
+export const matchesFamilyFilter = (
+  orderFamily: string | undefined | null,
+  selectedFamilies?: string[]
+): boolean => {
+  if (!selectedFamilies || selectedFamilies.length === 0) return true;
+  const normOrder = normalizeFamilyValue(orderFamily);
+  if (!normOrder) return false;
+  return selectedFamilies.some(sel => normalizeFamilyValue(sel) === normOrder);
 };
 
 export const UNIVERSAL_STATUS_OPTIONS = [
@@ -155,6 +214,7 @@ export const hasActiveUniversalFilters = (f: UniversalListingFilters): boolean =
     f.filterDocSeries !== 'All' ||
     f.filterComercial !== 'All' ||
     f.filterReference !== 'All' ||
+    (f.filterFamilies && f.filterFamilies.length > 0) ||
     f.filterStatus !== 'All' ||
     f.filterPriority !== 'All' ||
     f.filterManual ||
@@ -173,6 +233,7 @@ export const countActiveUniversalFilters = (f: UniversalListingFilters): number 
   if (f.filterDocSeries !== 'All') count++;
   if (f.filterComercial !== 'All') count++;
   if (f.filterReference !== 'All') count++;
+  if (f.filterFamilies && f.filterFamilies.length > 0) count++;
   if (f.filterStatus !== 'All') count++;
   if (f.filterArchived !== 'active') count++;
   if (f.filterManual) count++;
@@ -201,11 +262,22 @@ export const deserializeUniversalFilters = (raw: unknown): UniversalListingFilte
   const archivedMode: ArchiveFilterMode =
     obj.filterArchived === 'archived' || obj.filterArchived === 'all' ? obj.filterArchived : 'active';
 
+  const parsedFamilies: string[] = Array.isArray(obj.filterFamilies)
+    ? Array.from(
+        new Set(
+          obj.filterFamilies
+            .filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+            .map(v => v.replace(/\s+/g, ' ').trim())
+        )
+      )
+    : DEFAULT_UNIVERSAL_FILTERS.filterFamilies;
+
   return {
     searchTerm: typeof obj.searchTerm === 'string' ? obj.searchTerm : DEFAULT_UNIVERSAL_FILTERS.searchTerm,
     filterDocSeries: typeof obj.filterDocSeries === 'string' ? obj.filterDocSeries : DEFAULT_UNIVERSAL_FILTERS.filterDocSeries,
     filterComercial: typeof obj.filterComercial === 'string' ? obj.filterComercial : DEFAULT_UNIVERSAL_FILTERS.filterComercial,
     filterReference: typeof obj.filterReference === 'string' ? obj.filterReference : DEFAULT_UNIVERSAL_FILTERS.filterReference,
+    filterFamilies: parsedFamilies,
     filterStatus: typeof obj.filterStatus === 'string' ? obj.filterStatus : DEFAULT_UNIVERSAL_FILTERS.filterStatus,
     filterPriority: typeof obj.filterPriority === 'string' ? obj.filterPriority : DEFAULT_UNIVERSAL_FILTERS.filterPriority,
     filterManual: typeof obj.filterManual === 'boolean' ? obj.filterManual : DEFAULT_UNIVERSAL_FILTERS.filterManual,

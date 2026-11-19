@@ -1,6 +1,6 @@
 
 // ⚠️ Incrementar a versão a cada deploy para forçar refresh do cache em todos os clientes
-const CACHE_VERSION = 'v16';
+const CACHE_VERSION = 'v17';
 const CACHE_NAME = `prod-lasa-${CACHE_VERSION}`;
 
 // Assets que são pré-cacheados na instalação (shell da aplicação)
@@ -58,9 +58,11 @@ self.addEventListener('fetch', (event) => {
   // Ignorar pedidos de desenvolvimento do Vite e APIs
   if (
     url.pathname.includes('/@vite/') ||
+    url.pathname.includes('/@react-refresh') ||
     url.pathname.includes('/node_modules/') ||
     url.pathname.includes('/@fs/') ||
     url.pathname.startsWith('/api/') ||
+    /\.(ts|tsx|jsx|mjs)(\?.*)?$/.test(url.pathname) ||
     url.search.includes('?v=') ||
     url.search.includes('&v=')
   ) {

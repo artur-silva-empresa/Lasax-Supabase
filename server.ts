@@ -22,17 +22,19 @@ async function startServer() {
     const proto = req.headers['x-forwarded-proto'];
     const host = req.headers.host || '';
 
-    if (proto === 'http' && !host.includes('localhost') && !host.includes('127.0.0.1')) {
+    if (proto === 'http' && !host.includes('localhost') && !host.includes('127.0.0.1') && !host.includes('0.0.0.0')) {
       return res.redirect(301, `https://${host}${req.url}`);
     }
 
-    // 2. Strict-Transport-Security (HSTS) - Força os navegadores a comunicarem apenas por HTTPS durante 1 ano
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+    const isHttpsRequest = proto === 'https' || req.secure;
+    if (isHttpsRequest) {
+      // 2. Strict-Transport-Security (HSTS) - Força os navegadores a comunicarem apenas por HTTPS durante 1 ano
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+      res.setHeader('Content-Security-Policy', 'upgrade-insecure-requests');
+    }
 
-    // 3. Security Headers adicionais e Upgrade de requisições inseguras
-    res.setHeader('Content-Security-Policy', 'upgrade-insecure-requests');
+    // 3. Security Headers adicionais (sem X-Frame-Options: SAMEORIGIN para permitir pré-visualização em iframe)
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     res.setHeader('X-XSS-Protection', '1; mode=block');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     next();
@@ -79,10 +81,8 @@ async function startServer() {
     }
   });
 
-  // Aplicar o limitador global
-  app.use(globalLimiter);
-
-  // Rotas de API com rate limit direcionado
+  // Aplicar os limitadores apenas às rotas /api/ para não bloquear módulos Vite nem assets estáticos
+  app.use('/api/', globalLimiter);
   app.use('/api/', apiLimiter);
 
   // Endpoint de Diagnóstico / Health Check

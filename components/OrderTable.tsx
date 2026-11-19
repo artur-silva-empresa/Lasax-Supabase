@@ -49,7 +49,10 @@ import {
   hasOrderAnyObservation,
   hasActiveUniversalFilters,
   countActiveUniversalFilters,
+  buildFamilyOptions,
+  matchesFamilyFilter,
 } from '../utils/listingFilterUtils';
+import FamilyFilterDropdown from './FamilyFilterDropdown';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
@@ -119,6 +122,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const filterDocSeries = filters.filterDocSeries;
   const filterComercial = filters.filterComercial;
   const filterReference = filters.filterReference;
+  const filterFamilies = filters.filterFamilies || [];
   const filterStatus = filters.filterStatus;
   const filterPriority = filters.filterPriority;
   const filterManual = filters.filterManual;
@@ -130,6 +134,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const setFilterDocSeries = (val: string) => updateFilters({ filterDocSeries: val, filterComercial: 'All', filterReference: 'All' });
   const setFilterComercial = (val: string) => updateFilters({ filterComercial: val, filterReference: 'All' });
   const setFilterReference = (val: string) => updateFilters({ filterReference: val });
+  const setFilterFamilies = (val: string[]) => updateFilters({ filterFamilies: val });
   const setFilterStatus = (val: string) => updateFilters({ filterStatus: val });
   const setFilterPriority = (val: string) => updateFilters({ filterPriority: val });
   const setFilterManual = (val: boolean) => updateFilters({ filterManual: val });
@@ -337,6 +342,17 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     return Array.from(set).sort();
   }, [scopedOrders, filterDocSeries]);
 
+  const familyOptions = React.useMemo(() => {
+    let filtered = scopedOrders;
+    if (filterDocSeries !== 'All') {
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    }
+    if (filterComercial !== 'All') {
+        filtered = filtered.filter(o => o.comercial === filterComercial);
+    }
+    return buildFamilyOptions(filtered.map(o => o.family), filterFamilies);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies]);
+
   const referenceOptions = React.useMemo(() => {
     let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
@@ -345,9 +361,12 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     if (filterComercial !== 'All') {
         filtered = filtered.filter(o => o.comercial === filterComercial);
     }
+    if (filterFamilies.length > 0) {
+        filtered = filtered.filter(o => matchesFamilyFilter(o.family, filterFamilies));
+    }
     const set = new Set(filtered.map(o => o.reference).filter(Boolean));
     return Array.from(set).sort();
-  }, [scopedOrders, filterDocSeries, filterComercial]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies]);
 
   const hasObservations = React.useCallback((order: Order) => hasOrderAnyObservation(order), []);
 
@@ -391,6 +410,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     return scopedOrders.filter(o => {
       const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
       const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
+      const matchesFamilies = matchesFamilyFilter(o.family, filterFamilies);
       const matchesReference = filterReference === 'All' || o.reference === filterReference;
 
       let matchesStatus = matchesUniversalStatus(o, filterStatus);
@@ -453,17 +473,17 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                             (o.family || '').toLowerCase().includes(search) ||
                             (o.sizeDesc || '').toLowerCase().includes(search);
       
-      return matchesDocSeries && matchesComercial && matchesReference && matchesStatus && matchesSearch && matchesObservations && matchesWeek && matchesFlags;
+      return matchesDocSeries && matchesComercial && matchesFamilies && matchesReference && matchesStatus && matchesSearch && matchesObservations && matchesWeek && matchesFlags;
     });
-  }, [scopedOrders, deferredSearch, globalSearchTerm, filterStatus, filterDocSeries, filterComercial, filterReference, filterHasObservations, docNrsWithObservations, hasObservations, filterDate, filterWeekMode, filterPriority, filterManual, activeFilter]);
+  }, [scopedOrders, deferredSearch, globalSearchTerm, filterStatus, filterDocSeries, filterComercial, filterFamilies, filterReference, filterHasObservations, docNrsWithObservations, hasObservations, filterDate, filterWeekMode, filterPriority, filterManual, activeFilter]);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterComercial, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived]);
+  }, [deferredSearch, filterDocSeries, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived]);
 
   React.useEffect(() => {
     setSelectedOrderIds(new Set());
-  }, [deferredSearch, filterDocSeries, filterComercial, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived]);
+  }, [deferredSearch, filterDocSeries, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived]);
 
   const handleResetFilters = () => {
     resetFilters();
@@ -1004,7 +1024,8 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     deferredSearch,
     filterDocSeries !== 'All' ? filterDocSeries : undefined,
     filterComercial !== 'All' ? filterComercial : undefined,
-    filterReference !== 'All' ? filterReference : undefined
+    filterReference !== 'All' ? filterReference : undefined,
+    ...filterFamilies
   ];
 
   return (
@@ -1357,6 +1378,13 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                   {comercialOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
                 </select>
               </div>
+
+              <FamilyFilterDropdown
+                options={familyOptions}
+                selectedFamilies={filterFamilies}
+                onChange={setFilterFamilies}
+                size="md"
+              />
 
               <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
                 <Tag size={13} className="text-slate-400 shrink-0" />

@@ -15,7 +15,10 @@ import {
   hasOrderAnyObservation,
   hasActiveUniversalFilters,
   countActiveUniversalFilters,
+  buildFamilyOptions,
+  matchesFamilyFilter,
 } from '../utils/listingFilterUtils';
+import FamilyFilterDropdown from './FamilyFilterDropdown';
 import { 
   Search, 
   ListFilter, 
@@ -74,6 +77,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
   const filterDocSeries = filters.filterDocSeries;
   const filterComercial = filters.filterComercial;
   const filterReference = filters.filterReference;
+  const filterFamilies = filters.filterFamilies || [];
   const filterStatus = filters.filterStatus;
   const filterPriority = filters.filterPriority;
   const filterManual = filters.filterManual;
@@ -91,6 +95,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
   };
   const setFilterComercial = (val: string) => updateFilters({ filterComercial: val, filterReference: 'All' });
   const setFilterReference = (val: string) => updateFilters({ filterReference: val });
+  const setFilterFamilies = (val: string[]) => updateFilters({ filterFamilies: val });
   const setFilterStatus = (val: string) => updateFilters({ filterStatus: val });
   const setFilterPriority = (val: string) => updateFilters({ filterPriority: val });
   const setFilterManual = (val: boolean) => updateFilters({ filterManual: val });
@@ -163,6 +168,20 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
     return Array.from(set).sort();
   }, [scopedOrders, filterDocSeries, filterComercial]);
 
+  const familyOptions = React.useMemo(() => {
+    let filtered = scopedOrders;
+    if (filterDocSeries !== 'All') {
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    }
+    if (filterComercial !== 'All') {
+        filtered = filtered.filter(o => o.comercial === filterComercial);
+    }
+    if (filterClient !== 'All') {
+        filtered = filtered.filter(o => o.clientName === filterClient);
+    }
+    return buildFamilyOptions(filtered.map(o => o.family), filterFamilies);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
+
   const referenceOptions = React.useMemo(() => {
     let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
@@ -174,9 +193,12 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
     if (filterClient !== 'All') {
         filtered = filtered.filter(o => o.clientName === filterClient);
     }
+    if (filterFamilies.length > 0) {
+        filtered = filtered.filter(o => matchesFamilyFilter(o.family, filterFamilies));
+    }
     const set = new Set(filtered.map(o => o.reference).filter(Boolean));
     return Array.from(set).sort();
-  }, [scopedOrders, filterDocSeries, filterComercial, filterClient]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
 
   const handlePrevWeek = () => {
     if (filterDate) {
@@ -230,6 +252,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
       const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
       const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
       const matchesClient = filterClient === 'All' || o.clientName === filterClient;
+      const matchesFamilies = matchesFamilyFilter(o.family, filterFamilies);
       const matchesReference = filterReference === 'All' || o.reference === filterReference;
       const matchesStatus = matchesUniversalStatus(o, filterStatus);
       const matchesFlags = matchesPriorityAndManual(o, filterPriority, filterManual);
@@ -260,14 +283,14 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                             (o.family || '').toLowerCase().includes(search) ||
                             (o.sizeDesc || '').toLowerCase().includes(search);
       
-      return matchesDocSeries && matchesComercial && matchesClient && matchesReference && matchesStatus && matchesFlags && matchesDate && matchesObservations && matchesSearch;
+      return matchesDocSeries && matchesComercial && matchesClient && matchesFamilies && matchesReference && matchesStatus && matchesFlags && matchesDate && matchesObservations && matchesSearch;
     });
-  }, [scopedOrders, deferredSearch, filterStatus, filterDocSeries, filterComercial, filterClient, filterReference, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, docNrsWithObservations, globalSearchTerm]);
+  }, [scopedOrders, deferredSearch, filterStatus, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, docNrsWithObservations, globalSearchTerm]);
 
   // Reset pagination on filter change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterComercial, filterClient, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
 
   // Helper para obter a data específica do setor
   const getSectorDate = (order: Order, sectorId: string): Date | null => {
@@ -546,6 +569,14 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                   {clientOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
                 </select>
               </div>
+
+              {/* Filtro Família (Múltipla Seleção) */}
+              <FamilyFilterDropdown
+                options={familyOptions}
+                selectedFamilies={filterFamilies}
+                onChange={setFilterFamilies}
+                size="lg"
+              />
 
               {/* Filtro Referência */}
               <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">

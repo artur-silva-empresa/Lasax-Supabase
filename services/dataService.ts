@@ -1,7 +1,7 @@
 
 import * as XLSX from 'xlsx';
 import initSqlJs from 'sql.js';
-import { supabase, supabaseAuthAdmin } from '../src/services/supabase';
+import { supabase, supabaseAuthAdmin, isSupabaseConfigured } from '../src/services/supabase';
 import { Order, OrderState, SectorState, DashboardKPIs, User, UserRole, PermissionLevel, SectorAlertTolerances, ProductionCapacity, LastErpUploadInfo } from '../types';
 import { parseExcelDate, formatDate } from '../utils/formatters';
 export { formatDate };
@@ -112,6 +112,32 @@ export const saveUserToDB = async (user: User) => {
         }
     }
 
+    const normalizedUser: User = {
+        ...user,
+        passwordHash: passwordHashVal || '',
+        password: passwordHashVal || user.password
+    };
+
+    try {
+        const db = await initDB();
+        await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction(STORE_USERS, 'readwrite');
+            tx.objectStore(STORE_USERS).put(normalizedUser);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    } catch (e) {
+        console.warn("Error caching user locally:", e);
+    }
+
+    if (user.notificationPreferences) {
+        try {
+            localStorage.setItem(`prod_lasa_user_prefs_${user.id}`, JSON.stringify(user.notificationPreferences));
+        } catch {}
+    }
+
+    if (!isSupabaseConfigured) return;
+
     if (user.password && !isSha256(user.password)) {
         try {
             const email = user.username.includes('@') ? user.username : `${user.username}@prodlasa.com`;
@@ -140,7 +166,6 @@ export const saveUserToDB = async (user: User) => {
                 key: `user_prefs_${user.id}`,
                 value: user.notificationPreferences
             });
-            localStorage.setItem(`prod_lasa_user_prefs_${user.id}`, JSON.stringify(user.notificationPreferences));
         } catch (e) {
             console.error("Error saving user notification preferences", e);
         }
@@ -148,15 +173,25 @@ export const saveUserToDB = async (user: User) => {
 };
 
 export const deleteUserFromDB = async (userId: string) => {
+    try {
+        const db = await initDB();
+        await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction(STORE_USERS, 'readwrite');
+            tx.objectStore(STORE_USERS).delete(userId);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    } catch (e) {
+        console.warn("Error deleting user locally:", e);
+    }
+
+    if (!isSupabaseConfigured) return;
     const { error } = await supabase.from('users').delete().eq('id', userId);
     if (error) console.error("Error deleting user", error);
 };
 
 export const loadUsersFromDB = async (): Promise<User[]> => {
-    const { data: users, error } = await supabase.from('users').select('*');
-    if (error) {
-        console.error("Error loading users, falling back to local cache", error);
-        // Fallback to local cache
+    const loadLocalUsers = async (): Promise<User[]> => {
         try {
             const db = await initDB();
             const localUsers: User[] = await new Promise((resolve, reject) => {
@@ -170,6 +205,16 @@ export const loadUsersFromDB = async (): Promise<User[]> => {
             console.error("Failed to load users from local cache", e);
             return [];
         }
+    };
+
+    if (!isSupabaseConfigured) {
+        return loadLocalUsers();
+    }
+
+    const { data: users, error } = await supabase.from('users').select('*');
+    if (error) {
+        console.error("Error loading users, falling back to local cache", error);
+        return loadLocalUsers();
     }
     
     const parsedUsers: User[] = (users || []).map((u: any) => {
@@ -257,6 +302,11 @@ export const initializeDefaultUsers = async () => {
 };
 
 export const saveStopReasonsToDB = async (hierarchy: any[]) => {
+    try {
+        localStorage.setItem('prod_lasa_stop_reasons', JSON.stringify(hierarchy));
+    } catch {}
+    if (!isSupabaseConfigured) return;
+
     const { error } = await supabase.from('app_state').upsert({
         key: 'main_hierarchy',
         value: hierarchy
@@ -270,12 +320,35 @@ export const saveStopReasonsToDB = async (hierarchy: any[]) => {
 };
 
 export const loadStopReasonsFromDB = async (): Promise<any[] | null> => {
+    if (!isSupabaseConfigured) {
+        try {
+            const raw = localStorage.getItem('prod_lasa_stop_reasons');
+            return raw ? JSON.parse(raw) : null;
+        } catch {
+            return null;
+        }
+    }
     const { data, error } = await supabase.from('app_state').select('value').eq('key', 'main_hierarchy').single();
     if (error || !data) return null;
     return data.value;
 };
 
 export const saveOrdersToDB = async (orders: Order[], headers: Record<string, string>) => {
+    try {
+        const db = await initDB();
+        await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction([STORE_ORDERS, STORE_HEADERS], 'readwrite');
+            tx.objectStore(STORE_ORDERS).put(orders, 'all');
+            tx.objectStore(STORE_HEADERS).put(headers, 'main');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    } catch (e) {
+        console.warn("Error caching orders locally:", e);
+    }
+
+    if (!isSupabaseConfigured) return;
+
     // save headers
     await supabase.from('app_state').upsert({ key: 'main_headers', value: headers });
     
@@ -362,6 +435,26 @@ export const saveOrdersToDB = async (orders: Order[], headers: Record<string, st
 };
 
 export const saveOrderToDB = async (order: Order) => {
+    try {
+        const db = await initDB();
+        await new Promise<void>((resolve) => {
+            const tx = db.transaction(STORE_ORDERS, 'readwrite');
+            const store = tx.objectStore(STORE_ORDERS);
+            const req = store.get('all');
+            req.onsuccess = () => {
+                const list: Order[] = Array.isArray(req.result) ? req.result : [];
+                const idx = list.findIndex(item => item.id === order.id);
+                if (idx >= 0) list[idx] = order;
+                else list.push(order);
+                store.put(list, 'all');
+            };
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+        });
+    } catch {}
+
+    if (!isSupabaseConfigured) return;
+
     const o = order;
     const toInsert: any = {
         id: o.id,
@@ -465,6 +558,8 @@ export const updateOrderArchiveStatusInDB = async (
         setLocalArchiveOverride(docNr, archive, archivedAt, archivedBy);
     }
 
+    if (!isSupabaseConfigured) return;
+
     const payload = {
         is_archived: archive,
         archived_at: archive ? (archivedAt ? archivedAt.toISOString() : new Date().toISOString()) : null,
@@ -504,6 +599,25 @@ export const updateOrderArchiveStatusInDB = async (
 
 export const saveOrdersBatchToDB = async (orders: Order[]) => {
     if (!orders || orders.length === 0) return;
+
+    try {
+        const db = await initDB();
+        await new Promise<void>((resolve) => {
+            const tx = db.transaction(STORE_ORDERS, 'readwrite');
+            const store = tx.objectStore(STORE_ORDERS);
+            const req = store.get('all');
+            req.onsuccess = () => {
+                const list: Order[] = Array.isArray(req.result) ? req.result : [];
+                const map = new Map(list.map(item => [item.id, item]));
+                orders.forEach(o => map.set(o.id, o));
+                store.put(Array.from(map.values()), 'all');
+            };
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+        });
+    } catch {}
+
+    if (!isSupabaseConfigured) return;
 
     const toInsert = orders.map(o => ({
         id: o.id,
@@ -594,6 +708,50 @@ export const saveOrdersBatchToDB = async (orders: Order[]) => {
 };
 
 export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Record<string, string>} | null> => {
+    const loadLocalOrders = async (): Promise<{orders: Order[], headers: Record<string, string>} | null> => {
+        try {
+            const db = await initDB();
+            const [localOrders, localHeaders] = await Promise.all([
+                new Promise<Order[]>((resolve) => {
+                    const tx = db.transaction(STORE_ORDERS, 'readonly');
+                    const req = tx.objectStore(STORE_ORDERS).get('all');
+                    req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+                    req.onerror = () => resolve([]);
+                }),
+                new Promise<Record<string, string>>((resolve) => {
+                    const tx = db.transaction(STORE_HEADERS, 'readonly');
+                    const req = tx.objectStore(STORE_HEADERS).get('main');
+                    req.onsuccess = () => resolve(req.result || {});
+                    req.onerror = () => resolve({});
+                })
+            ]);
+            const hydrated = normalizeDocumentArchiveConsistency(
+                localOrders.map((o: any) => ({
+                    ...o,
+                    issueDate: o.issueDate ? new Date(o.issueDate) : null,
+                    requestedDate: o.requestedDate ? new Date(o.requestedDate) : null,
+                    dataTec: o.dataTec ? new Date(o.dataTec) : null,
+                    felpoCruDate: o.felpoCruDate ? new Date(o.felpoCruDate) : null,
+                    tinturariaDate: o.tinturariaDate ? new Date(o.tinturariaDate) : null,
+                    confDate: o.confDate ? new Date(o.confDate) : null,
+                    armExpDate: o.armExpDate ? new Date(o.armExpDate) : null,
+                    dataEnt: o.dataEnt ? new Date(o.dataEnt) : null,
+                    archivedAt: o.archivedAt ? new Date(o.archivedAt) : null,
+                    generalPredictedDate: o.generalPredictedDate ? new Date(o.generalPredictedDate) : null,
+                    originalRequestedDate: o.originalRequestedDate ? new Date(o.originalRequestedDate) : null,
+                }))
+            );
+            return { orders: hydrated, headers: localHeaders };
+        } catch (e) {
+            console.warn("Error loading local orders:", e);
+            return { orders: [], headers: {} };
+        }
+    };
+
+    if (!isSupabaseConfigured) {
+        return loadLocalOrders();
+    }
+
     let allOrdersData: any[] = [];
     let from = 0;
     const limit = 1000;
@@ -617,7 +775,10 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
     }
     
     const { data: headersData } = await supabase.from('app_state').select('value').eq('key', 'main_headers').single();
-    if (ordersError) console.error("Error loading orders", ordersError);
+    if (ordersError) {
+        console.error("Error loading orders, falling back to local cache", ordersError);
+        return loadLocalOrders();
+    }
     
     const headers = headersData ? headersData.value : {};
     
@@ -691,10 +852,23 @@ export const hydrateOrder = (o: any): Order => ({
 });
 
 export const clearOrdersFromDB = async () => {
-    // Note: Due to safe deletes in PostgREST typically requiring a condition, we match non-null IDs.
-    await supabase.from('orders').delete().not('id', 'is', null);
-    await supabase.from('app_state').delete().eq('key', 'main_headers');
-    await supabase.from('app_state').delete().eq('key', 'last_erp_upload');
+    try {
+        const db = await initDB();
+        await new Promise<void>((resolve, reject) => {
+            const tx = db.transaction([STORE_ORDERS, STORE_HEADERS], 'readwrite');
+            tx.objectStore(STORE_ORDERS).clear();
+            tx.objectStore(STORE_HEADERS).clear();
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+        });
+    } catch {}
+
+    if (isSupabaseConfigured) {
+        // Note: Due to safe deletes in PostgREST typically requiring a condition, we match non-null IDs.
+        await supabase.from('orders').delete().not('id', 'is', null);
+        await supabase.from('app_state').delete().eq('key', 'main_headers');
+        await supabase.from('app_state').delete().eq('key', 'last_erp_upload');
+    }
     clearLocalArchiveOverrides();
     try {
       localStorage.removeItem(LAST_ERP_UPLOAD_STORAGE_KEY);
@@ -1599,7 +1773,13 @@ export const DEFAULT_SELECTED_COLUMNS: string[] = [
 ];
 
 // --- PERSISTÊNCIA DE CONFIGURAÇÃO DE COLUNAS ---
+const EXPORT_COLUMNS_STORAGE_KEY = 'prod_lasa_export_columns_config';
+
 export const saveExportColumnsConfig = async (selectedKeys: string[]) => {
+  try {
+    localStorage.setItem(EXPORT_COLUMNS_STORAGE_KEY, JSON.stringify(selectedKeys));
+  } catch {}
+  if (!isSupabaseConfigured) return;
   const { error } = await supabase.from('app_state').upsert({
     key: 'export_columns_config',
     value: selectedKeys
@@ -1608,8 +1788,23 @@ export const saveExportColumnsConfig = async (selectedKeys: string[]) => {
 };
 
 export const loadExportColumnsConfig = async (): Promise<string[] | null> => {
+  if (!isSupabaseConfigured) {
+    try {
+      const saved = localStorage.getItem(EXPORT_COLUMNS_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  }
   const { data, error } = await supabase.from('app_state').select('value').eq('key', 'export_columns_config').single();
-  if (error || !data) return null;
+  if (error || !data) {
+    try {
+      const saved = localStorage.getItem(EXPORT_COLUMNS_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  }
   return data.value;
 };
 
