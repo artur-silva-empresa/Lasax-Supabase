@@ -343,3 +343,16 @@ export const clearUniversalFiltersFromStorage = (
   return defaults;
 };
 
+export const getSearchHighlightClasses = (hasValue: boolean): string =>
+  hasValue
+    ? 'bg-amber-50 dark:bg-amber-950/45 border-amber-400 dark:border-amber-500/80 ring-2 ring-amber-400/35 text-amber-950 dark:text-amber-100 font-semibold placeholder:text-amber-700/60 dark:placeholder:text-amber-300/50'
+    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-white placeholder:text-slate-400';
+
+export const getSearchIconHighlightClass = (hasValue: boolean): string =>
+  hasValue ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400';
+
+export const getSelectFilterHighlightClasses = (isActive: boolean): string =>
+  isActive
+    ? 'bg-blue-50 dark:bg-blue-900/40 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-200 ring-1 ring-blue-400/25'
+    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300';
+

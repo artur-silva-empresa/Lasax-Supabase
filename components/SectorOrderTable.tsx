@@ -47,6 +47,9 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
+  getSearchHighlightClasses,
+  getSearchIconHighlightClass,
+  getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
 import { useMobileHeader } from '../hooks/useMobileHeader';
@@ -1046,14 +1049,24 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         <div className="flex-shrink-0 p-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
           <div className="flex flex-col xl:flex-row gap-2.5 items-stretch xl:items-center">
             <div className="relative flex-1 min-w-[180px]">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" size={13} />
+              <Search className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(searchTerm.trim() !== '')}`} size={13} />
               <input 
                 type="text" 
                 placeholder="Pesquisar texto..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-[11px] shadow-2xs transition-all h-full dark:text-white placeholder:text-slate-400"
+                className={`w-full pl-8 ${searchTerm.trim() !== '' ? 'pr-8' : 'pr-3'} py-1.5 border rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-[11px] shadow-2xs transition-all h-full ${getSearchHighlightClasses(searchTerm.trim() !== '')}`}
               />
+              {searchTerm.trim() !== '' && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
+                  title="Limpar pesquisa"
+                >
+                  <X size={13} />
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-1.5 items-center">
@@ -1164,10 +1177,10 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               </button>
 
               {/* Prioridades */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
-                <Flag size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterPriority !== 'All')}`}>
+                <Flag size={13} className={`shrink-0 ${filterPriority !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[105px] w-full md:w-auto"
+                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[105px] w-full md:w-auto"
                   value={filterPriority}
                   onChange={(e) => setFilterPriority(e.target.value)}
                 >
@@ -1176,10 +1189,10 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               </div>
 
               {/* Séries */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
-                <FileText size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterDocSeries !== 'All')}`}>
+                <FileText size={13} className={`shrink-0 ${filterDocSeries !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[75px] w-full md:w-auto"
+                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[75px] w-full md:w-auto"
                   value={filterDocSeries}
                   onChange={(e) => setFilterDocSeries(e.target.value)}
                 >
@@ -1189,10 +1202,10 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               </div>
 
               {/* Comerciais */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
-                <Users size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterComercial !== 'All')}`}>
+                <Users size={13} className={`shrink-0 ${filterComercial !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
+                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
                   value={filterComercial}
                   onChange={(e) => setFilterComercial(e.target.value)}
                   disabled={comercialOptions.length === 0 && filterDocSeries === 'All'}
@@ -1211,10 +1224,10 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               />
 
               {/* Referências */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
-                <Tag size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterReference !== 'All')}`}>
+                <Tag size={13} className={`shrink-0 ${filterReference !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
+                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
                   value={filterReference}
                   onChange={(e) => setFilterReference(e.target.value)}
                   disabled={referenceOptions.length === 0}
@@ -1225,10 +1238,10 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               </div>
 
               {/* Estados */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
-                <ListFilter size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterStatus !== 'All')}`}>
+                <ListFilter size={13} className={`shrink-0 ${filterStatus !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[100px] w-full md:w-auto"
+                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[100px] w-full md:w-auto"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                 >
@@ -1237,10 +1250,10 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               </div>
 
               {/* Filtro Ativas / Arquivadas / Todas */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0">
-                <Archive size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterArchived !== 'active')}`}>
+                <Archive size={13} className={`shrink-0 ${filterArchived !== 'active' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select
-                  className="bg-transparent outline-none text-[11px] font-semibold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[75px] w-full md:w-auto"
+                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[75px] w-full md:w-auto"
                   value={filterArchived}
                   onChange={(e) => setFilterArchived(e.target.value as 'all' | 'active' | 'archived')}
                 >

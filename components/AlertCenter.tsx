@@ -13,7 +13,8 @@ import {
   ChevronRight,
   Flame,
   Layers,
-  ExternalLink
+  ExternalLink,
+  X
 } from 'lucide-react';
 import { Order, SectorAlertTolerances } from '../types';
 import { getISOWeek, getSectorAlertTolerances } from '../services/dataService';
@@ -22,6 +23,7 @@ import { SECTORS } from '../constants';
 import { ActiveFilterType } from './OrderTable';
 import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 import { useMobileHeader } from '../hooks/useMobileHeader';
+import { getSearchHighlightClasses, getSearchIconHighlightClass } from '../utils/listingFilterUtils';
 
 export type AlertType = 'all' | 'late' | 'prediction_change' | 'priority_stop';
 
@@ -317,14 +319,31 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
 
         {/* Quick Search */}
         <div className={`relative w-full md:w-64 ${showMobileFilters ? 'block' : 'hidden'} ${!isCompactDevice ? 'md:block' : ''}`}>
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+          <Search
+            size={13}
+            className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(searchTerm.trim() !== '')}`}
+          />
           <input
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Pesquisar por doc, cliente ou motivo..."
-            className="w-full pl-8 pr-3 py-1.5 text-[11px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            className={`w-full pl-8 ${searchTerm.trim() !== '' ? 'pr-7' : 'pr-3'} py-1.5 text-[11px] border rounded-lg focus:outline-none focus:ring-1 transition-all ${
+              searchTerm.trim() !== ''
+                ? getSearchHighlightClasses(true)
+                : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:ring-blue-500'
+            }`}
           />
+          {searchTerm.trim() !== '' && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
+              title="Limpar pesquisa"
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
       </div>
 

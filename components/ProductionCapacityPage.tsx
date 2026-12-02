@@ -6,7 +6,13 @@ import { Order, ProductionCapacity } from '../types';
 import { SECTORS } from '../constants';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
-import { buildFamilyOptions, matchesFamilyFilter } from '../utils/listingFilterUtils';
+import {
+  buildFamilyOptions,
+  matchesFamilyFilter,
+  getSearchHighlightClasses,
+  getSearchIconHighlightClass,
+  getSelectFilterHighlightClasses,
+} from '../utils/listingFilterUtils';
 
 interface ProductionCapacityPageProps {
   capacities: ProductionCapacity[];
@@ -272,27 +278,37 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
         >
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(search.trim() !== '')}`} />
               <input
                 type="text"
                 placeholder="Pesquisar por artigo, referência, família..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 text-xs md:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className={`w-full pl-9 ${search.trim() !== '' ? 'pr-8' : 'pr-4'} py-2 text-xs md:text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${getSearchHighlightClasses(search.trim() !== '')}`}
               />
+              {search.trim() !== '' && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
+                  title="Limpar pesquisa"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
             <div className="relative">
               <select
                 value={filterSector}
                 onChange={e => setFilterSector(e.target.value)}
-                className="appearance-none w-full sm:w-auto pl-3 pr-8 py-2 text-xs md:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className={`appearance-none w-full sm:w-auto pl-3 pr-8 py-2 text-xs md:text-sm border rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer ${getSelectFilterHighlightClasses(filterSector !== 'all')}`}
               >
-                <option value="all">Todos os Sectores</option>
+                <option value="all" className="dark:bg-slate-900">Todos os Sectores</option>
                 {SECTORS.map(s => (
-                  <option key={s.id} value={s.id}>{s.name}</option>
+                  <option key={s.id} value={s.id} className="dark:bg-slate-900">{s.name}</option>
                 ))}
               </select>
-              <ChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <ChevronDown size={14} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${filterSector !== 'all' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
             </div>
             <FamilyFilterDropdown
               options={familyOptions}

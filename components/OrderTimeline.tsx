@@ -17,6 +17,9 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
+  getSearchHighlightClasses,
+  getSearchIconHighlightClass,
+  getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
 import { 
@@ -404,14 +407,24 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
           <div className="flex flex-col xl:flex-row gap-2.5 transition-all">
             {/* Search Bar */}
             <div className="relative flex-1 min-w-[180px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={14} />
+              <Search className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(searchTerm.trim() !== '')}`} size={14} />
               <input 
                 type="text" 
                 placeholder="Pesquisar texto..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-4 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-xs shadow-sm transition-all h-full dark:text-white"
+                className={`w-full pl-9 ${searchTerm.trim() !== '' ? 'pr-8' : 'pr-4'} py-1.5 border rounded-xl outline-none focus:ring-2 focus:ring-blue-500 text-xs shadow-sm transition-all h-full ${getSearchHighlightClasses(searchTerm.trim() !== '')}`}
               />
+              {searchTerm.trim() !== '' && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
+                  title="Limpar pesquisa"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
 
             {/* Filters Row */}
@@ -518,10 +531,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </button>
 
               {/* Filtro Prioridade */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
-                <Flag size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterPriority !== 'All')}`}>
+                <Flag size={13} className={`shrink-0 ${filterPriority !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[100px] w-full md:w-auto"
+                  className="bg-transparent outline-none text-xs font-bold cursor-pointer min-w-[100px] w-full md:w-auto"
                   value={filterPriority}
                   onChange={(e) => setFilterPriority(e.target.value)}
                 >
@@ -530,10 +543,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </div>
 
               {/* Filtro Série */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
-                <FileText size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterDocSeries !== 'All')}`}>
+                <FileText size={13} className={`shrink-0 ${filterDocSeries !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[80px] w-full md:w-auto"
+                  className="bg-transparent outline-none text-xs font-bold cursor-pointer min-w-[80px] w-full md:w-auto"
                   value={filterDocSeries}
                   onChange={(e) => setFilterDocSeries(e.target.value)}
                 >
@@ -543,10 +556,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </div>
 
               {/* Filtro Comercial */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
-                <Users size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterComercial !== 'All')}`}>
+                <Users size={13} className={`shrink-0 ${filterComercial !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
+                  className="bg-transparent outline-none text-xs font-bold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
                   value={filterComercial}
                   onChange={(e) => setFilterComercial(e.target.value)}
                   disabled={comercialOptions.length === 0 && filterDocSeries === 'All'}
@@ -557,10 +570,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </div>
 
               {/* Filtro Cliente */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
-                <Users size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterClient !== 'All')}`}>
+                <Users size={13} className={`shrink-0 ${filterClient !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
+                  className="bg-transparent outline-none text-xs font-bold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
                   value={filterClient}
                   onChange={(e) => setFilterClient(e.target.value)}
                   disabled={clientOptions.length === 0 && filterDocSeries === 'All'}
@@ -579,10 +592,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               />
 
               {/* Filtro Referência */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
-                <Tag size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterReference !== 'All')}`}>
+                <Tag size={13} className={`shrink-0 ${filterReference !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
+                  className="bg-transparent outline-none text-xs font-bold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
                   value={filterReference}
                   onChange={(e) => setFilterReference(e.target.value)}
                   disabled={referenceOptions.length === 0}
@@ -593,10 +606,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </div>
 
               {/* Filtro Estado */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
-                <ListFilter size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterStatus !== 'All')}`}>
+                <ListFilter size={13} className={`shrink-0 ${filterStatus !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select 
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[110px] w-full md:w-auto"
+                  className="bg-transparent outline-none text-xs font-bold cursor-pointer min-w-[110px] w-full md:w-auto"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
                 >
@@ -605,10 +618,10 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </div>
 
               {/* Filtro Arquivo (Ativas / Arquivadas / Todas) */}
-              <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0">
-                <Archive size={13} className="text-slate-400 shrink-0" />
+              <div className={`flex items-center gap-1.5 border rounded-xl px-2.5 py-1.5 shadow-sm grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterArchived !== 'active')}`}>
+                <Archive size={13} className={`shrink-0 ${filterArchived !== 'active' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
                 <select
-                  className="bg-transparent outline-none text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer min-w-[75px] w-full md:w-auto"
+                  className="bg-transparent outline-none text-xs font-bold cursor-pointer min-w-[75px] w-full md:w-auto"
                   value={filterArchived}
                   onChange={(e) => setFilterArchived(e.target.value as 'all' | 'active' | 'archived')}
                 >

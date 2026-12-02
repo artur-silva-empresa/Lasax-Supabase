@@ -774,13 +774,21 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
           {/* Global Search Bar & Global Date Filter*/}
           <div className="flex-1 max-w-xl mx-3 hidden md:flex items-center gap-3">
             <div className="relative flex-1 group">
-                <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors" />
+                <Search size={14} className={`absolute left-2.5 top-1/2 -translate-y-1/2 transition-colors ${
+                  localSearchTerm.trim() !== ''
+                    ? 'text-amber-600 dark:text-amber-400'
+                    : 'text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500'
+                }`} />
                 <input
                 type="text"
                 placeholder="Pesquisar Encomenda ou Artigo..."
                 value={localSearchTerm}
                 onChange={(e) => setLocalSearchTerm(e.target.value)}
-                className="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-lg py-1 pl-8 pr-8 text-xs focus:ring-1 focus:ring-blue-500 text-slate-700 dark:text-slate-200 outline-none transition-shadow placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                className={`w-full rounded-lg py-1 pl-8 pr-8 text-xs outline-none transition-all ${
+                  localSearchTerm.trim() !== ''
+                    ? 'bg-amber-50 dark:bg-amber-950/45 border border-amber-400 dark:border-amber-500/80 ring-2 ring-amber-400/35 text-amber-950 dark:text-amber-100 font-semibold placeholder:text-amber-700/60'
+                    : 'bg-slate-100 dark:bg-slate-800 border border-transparent focus:ring-1 focus:ring-blue-500 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500'
+                }`}
                 />
                 {localSearchTerm && (
                   <button
@@ -788,15 +796,24 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                       setLocalSearchTerm('');
                       if (onGlobalSearch) onGlobalSearch('');
                     }}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
+                    className={`absolute right-2.5 top-1/2 -translate-y-1/2 ${
+                      localSearchTerm.trim() !== ''
+                        ? 'text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200'
+                        : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+                    }`}
+                    title="Limpar pesquisa global"
                   >
                     <X size={13} />
                   </button>
                 )}
             </div>
             {onGlobalDateRangeChange && (
-            <div className="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg px-2.5 py-1 focus-within:ring-1 focus-within:ring-blue-500 transition-shadow">
-                <Calendar size={13} className="text-slate-400 dark:text-slate-500" />
+            <div className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-all border ${
+              globalDateRange?.start || globalDateRange?.end
+                ? 'bg-blue-50 dark:bg-blue-900/40 border-blue-300 dark:border-blue-700 ring-1 ring-blue-400/25'
+                : 'bg-slate-100 dark:bg-slate-800 border-transparent focus-within:ring-1 focus-within:ring-blue-500'
+            }`}>
+                <Calendar size={13} className={globalDateRange?.start || globalDateRange?.end ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'} />
                 <div className="flex items-center gap-1 text-[11px]">
                     <input
                         type="date"
@@ -1125,13 +1142,17 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
         {/* Global Search in Mobile Menu */}
         <div className="p-3 border-b border-slate-800 bg-slate-950/40">
           <div className="flex items-center relative w-full">
-            <Search size={14} className="absolute left-2.5 text-slate-500" />
+            <Search size={14} className={`absolute left-2.5 transition-colors ${localSearchTerm.trim() !== '' ? 'text-amber-400' : 'text-slate-500'}`} />
             <input
               type="text"
               placeholder="Pesquisar Encomenda ou Artigo..."
               value={localSearchTerm}
               onChange={(e) => setLocalSearchTerm(e.target.value)}
-              className="w-full bg-slate-800 border-none rounded-lg py-1.5 pl-8 pr-8 text-xs text-white placeholder-slate-500 focus:ring-1 focus:ring-blue-500 outline-none"
+              className={`w-full rounded-lg py-1.5 pl-8 pr-8 text-xs outline-none transition-all ${
+                localSearchTerm.trim() !== ''
+                  ? 'bg-amber-950/60 border border-amber-500/80 ring-2 ring-amber-400/30 text-amber-100 font-semibold placeholder-amber-300/60'
+                  : 'bg-slate-800 border border-transparent text-white placeholder-slate-500 focus:ring-1 focus:ring-blue-500'
+              }`}
             />
             {localSearchTerm && (
               <button
@@ -1139,7 +1160,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                   setLocalSearchTerm('');
                   if (onGlobalSearch) onGlobalSearch('');
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-amber-200"
               >
                 <X size={14} />
               </button>

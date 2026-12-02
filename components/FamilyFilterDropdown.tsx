@@ -265,15 +265,31 @@ export const FamilyFilterDropdown: React.FC<FamilyFilterDropdownProps> = ({
                 <div className="relative">
                   <Search
                     size={12}
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                    className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${
+                      query.trim() !== '' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'
+                    }`}
                   />
                   <input
                     type="text"
                     value={query}
                     onChange={e => setQuery(e.target.value)}
                     placeholder="Procurar família..."
-                    className="w-full pl-7 pr-2.5 py-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className={`w-full pl-7 ${query.trim() !== '' ? 'pr-7' : 'pr-2.5'} py-1 text-[11px] border rounded-lg focus:outline-none focus:ring-1 transition-all ${
+                      query.trim() !== ''
+                        ? 'bg-amber-50 dark:bg-amber-950/45 border-amber-400 dark:border-amber-500/80 ring-2 ring-amber-400/35 text-amber-950 dark:text-amber-100 font-semibold placeholder:text-amber-700/60'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:ring-blue-500'
+                    }`}
                   />
+                  {query.trim() !== '' && (
+                    <button
+                      type="button"
+                      onClick={() => setQuery('')}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
+                      title="Limpar pesquisa"
+                    >
+                      <X size={11} />
+                    </button>
+                  )}
                 </div>
               )}
             </div>

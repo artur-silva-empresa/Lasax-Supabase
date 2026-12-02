@@ -18,13 +18,23 @@ import {
   Calendar,
   Flag,
   Archive,
-  X
+  X,
+  Download,
+  Loader2,
+  Check
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Order, OrderState, User } from '../types';
 import { SECTORS } from '../constants';
 import { formatDate } from '../utils/formatters';
-import { getISOWeek, getOrderState, getWeekRange } from '../services/dataService';
+import {
+  getISOWeek,
+  getOrderState,
+  getWeekRange,
+  loadExportColumnsConfig,
+  exportCustomColumns,
+  DEFAULT_SELECTED_COLUMNS,
+} from '../services/dataService';
 import HighlightText from './HighlightText';
 import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
 import {
@@ -39,6 +49,9 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
+  getSearchHighlightClasses,
+  getSearchIconHighlightClass,
+  getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
 import { useMobileHeader } from '../hooks/useMobileHeader';
@@ -226,6 +239,8 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const [filterClient, setFilterClient] = useState('All');
   const [filterSector, setFilterSector] = useState('All'); // Filtro pelo setor onde há peças
   const [showMobilePipeline, setShowMobilePipeline] = useState(false);
+  const [isExportingTable, setIsExportingTable] = useState(false);
+  const [tableExportSuccess, setTableExportSuccess] = useState(false);
 
   const {
     isCompactDevice,
@@ -933,6 +948,40 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     XLSX.writeFile(workbook, filename);
   };
 
+  // Exportação de Tabela Editável (Colunas Personalizadas)
+  const handleTableExport = async () => {
+    const ordersToExport = activeFocusOrders;
+    if (ordersToExport.length === 0) return;
+    setIsExportingTable(true);
+    setTableExportSuccess(false);
+    try {
+      const savedConfig = await loadExportColumnsConfig();
+      const selectedKeys = savedConfig && savedConfig.length > 0 ? savedConfig : DEFAULT_SELECTED_COLUMNS;
+
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      const isFullList = orders.length === ordersToExport.length;
+      const prefix = isFullList ? 'Posicao_Tabela_Completa' : 'Posicao_Tabela_Parcial';
+
+      const now = new Date();
+      const day = String(now.getDate()).padStart(2, '0');
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const year = now.getFullYear();
+      const dateStr = `${day}-${month}-${year}`;
+      const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+
+      const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
+
+      exportCustomColumns(ordersToExport, selectedKeys, fileName);
+      setTableExportSuccess(true);
+      setTimeout(() => setTableExportSuccess(false), 3000);
+    } catch (error) {
+      console.error('Erro ao exportar Tabela Editável:', error);
+    } finally {
+      setIsExportingTable(false);
+    }
+  };
+
   // Itens paginados
   const totalItemsCount = viewMode === 'document' ? documentGroups.length : sortedOrders.length;
   const totalPages = Math.ceil(totalItemsCount / itemsPerPage) || 1;
@@ -1045,6 +1094,36 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                 </button>
               )}
             </div>
+
+            {/* Botão Exportar Tabela Editável (Colunas Personalizadas) */}
+            <button
+              type="button"
+              onClick={handleTableExport}
+              disabled={isExportingTable || activeFocusOrders.length === 0}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs text-white shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                tableExportSuccess ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-green-600 hover:bg-green-700'
+              }`}
+              title="Exportar Tabela Editável (Colunas Personalizadas)"
+            >
+              {isExportingTable ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" />
+                  <span>A Gerar...</span>
+                </>
+              ) : tableExportSuccess ? (
+                <>
+                  <Check size={14} />
+                  <span>Sucesso</span>
+                </>
+              ) : (
+                <>
+                  <Download size={14} />
+                  <span>
+                    Exportar Tabela Editável {selectedOrderIds.size > 0 ? `(${selectedOrderIds.size})` : `(${filteredOrders.length})`}
+                  </span>
+                </>
+              )}
+            </button>
 
             {/* Botão de Exportação para Excel */}
             <button
@@ -1204,14 +1283,27 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           {/* Caixa de Pesquisa */}
           <div className="relative flex-1 min-w-[180px] max-w-xs">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search
+              size={13}
+              className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(searchTerm.trim() !== '')}`}
+            />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Pesquisar Doc, Cliente, Ref, PO..."
-              className="w-full pl-7 pr-2.5 py-1 text-[11px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md focus:outline-none focus:border-blue-500 text-slate-800 dark:text-slate-100 placeholder:text-slate-400"
+              className={`w-full pl-7 ${searchTerm.trim() !== '' ? 'pr-7' : 'pr-2.5'} py-1 text-[11px] border rounded-md focus:outline-none focus:border-blue-500 transition-all ${getSearchHighlightClasses(searchTerm.trim() !== '')}`}
             />
+            {searchTerm.trim() !== '' && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
+                title="Limpar pesquisa"
+              >
+                <X size={12} />
+              </button>
+            )}
           </div>
 
           {/* Seletor de Semana com modo Só Semana vs Até à Semana */}
@@ -1326,24 +1418,24 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </button>
 
           {/* Filtro Prioridade */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">
-            <Flag size={12} className="text-slate-400 shrink-0" />
+          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterPriority !== 'All')}`}>
+            <Flag size={12} className={`shrink-0 ${filterPriority !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
             <select
               value={filterPriority}
               onChange={(e) => setFilterPriority(e.target.value)}
-              className="bg-transparent text-[10.5px] font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
             >
               {UNIVERSAL_PRIORITY_OPTIONS.map(opt => <option key={opt.id} value={opt.id} className="dark:bg-slate-900">{opt.label}</option>)}
             </select>
           </div>
 
           {/* Filtro Série */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">
-            <FileText size={12} className="text-slate-400" />
+          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterDocSeries !== 'All')}`}>
+            <FileText size={12} className={filterDocSeries !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
             <select
               value={filterDocSeries}
               onChange={(e) => setFilterDocSeries(e.target.value)}
-              className="bg-transparent text-[10.5px] font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
             >
               <option value="All" className="dark:bg-slate-900">Todas Séries</option>
               {seriesOptions.map(s => <option key={s} value={s} className="dark:bg-slate-900">{s}</option>)}
@@ -1351,12 +1443,12 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </div>
 
           {/* Filtro Cliente */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">
-            <Users size={12} className="text-slate-400" />
+          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterClient !== 'All')}`}>
+            <Users size={12} className={filterClient !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
             <select
               value={filterClient}
               onChange={(e) => { setFilterClient(e.target.value); setCurrentPage(1); }}
-              className="bg-transparent text-[10.5px] font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer max-w-[140px] truncate"
+              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer max-w-[140px] truncate"
             >
               <option value="All" className="dark:bg-slate-900">Todos Clientes</option>
               {clientOptions.map(c => <option key={c} value={c} className="dark:bg-slate-900">{c}</option>)}
@@ -1364,13 +1456,13 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </div>
 
           {/* Filtro Comercial */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">
-            <Users size={12} className="text-slate-400" />
+          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterComercial !== 'All')}`}>
+            <Users size={12} className={filterComercial !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
             <select
               value={filterComercial}
               onChange={(e) => setFilterComercial(e.target.value)}
               disabled={comercialOptions.length === 0 && filterDocSeries === 'All'}
-              className="bg-transparent text-[10.5px] font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer max-w-[130px] truncate"
+              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer max-w-[130px] truncate"
             >
               <option value="All" className="dark:bg-slate-900">Todos Comerciais</option>
               {comercialOptions.map(c => <option key={c} value={c} className="dark:bg-slate-900">{c}</option>)}
@@ -1386,13 +1478,13 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           />
 
           {/* Filtro Referência */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">
-            <Tag size={12} className="text-slate-400" />
+          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterReference !== 'All')}`}>
+            <Tag size={12} className={filterReference !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
             <select
               value={filterReference}
               onChange={(e) => setFilterReference(e.target.value)}
               disabled={referenceOptions.length === 0}
-              className="bg-transparent text-[10.5px] font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer max-w-[130px] truncate"
+              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer max-w-[130px] truncate"
             >
               <option value="All" className="dark:bg-slate-900">Todas Referências</option>
               {referenceOptions.map(r => <option key={r} value={r} className="dark:bg-slate-900">{r}</option>)}
@@ -1400,24 +1492,24 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </div>
 
           {/* Filtro Estado */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">
-            <Filter size={12} className="text-slate-400" />
+          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterStatus !== 'All')}`}>
+            <Filter size={12} className={filterStatus !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="bg-transparent text-[10.5px] font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
             >
               {UNIVERSAL_STATUS_OPTIONS.map(opt => <option key={opt.id} value={opt.id} className="dark:bg-slate-900">{opt.label}</option>)}
             </select>
           </div>
 
           {/* Filtro Arquivo (Ativas / Arquivadas / Todas) */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">
-            <Archive size={12} className="text-slate-400 shrink-0" />
+          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterArchived !== 'active')}`}>
+            <Archive size={12} className={`shrink-0 ${filterArchived !== 'active' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
             <select
               value={filterArchived}
               onChange={(e) => setFilterArchived(e.target.value as 'all' | 'active' | 'archived')}
-              className="bg-transparent text-[10.5px] font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
             >
               <option value="active" className="dark:bg-slate-900">Ativas</option>
               <option value="archived" className="dark:bg-slate-900">Arquivadas</option>
@@ -1426,12 +1518,12 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </div>
 
           {/* Filtro Setor */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-md px-2 py-1">
-            <Layers size={12} className="text-slate-400" />
+          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterSector !== 'All')}`}>
+            <Layers size={12} className={filterSector !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
             <select
               value={filterSector}
               onChange={(e) => { setFilterSector(e.target.value); setCurrentPage(1); }}
-              className="bg-transparent text-[10.5px] font-medium text-slate-700 dark:text-slate-200 outline-none cursor-pointer"
+              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
             >
               <option value="All" className="dark:bg-slate-900">Todos os Sectores</option>
               <option value="tecelagem" className="dark:bg-slate-900">Peças em Tecelagem</option>
