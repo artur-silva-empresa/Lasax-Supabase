@@ -590,7 +590,8 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
       }
   };
 
-  const hasActiveFilters = hasActiveUniversalFilters(filters);
+  const hasGlobalSearch = Boolean(globalSearchTerm && globalSearchTerm.trim() !== '');
+  const hasActiveFilters = hasActiveUniversalFilters(filters) || hasGlobalSearch || showOnlyNewImportedDocs;
 
   const handleExport = async () => {
     if (finalFilteredOrders.length === 0) return;
@@ -1302,7 +1303,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
             <Filter size={13} className={showMobileFilters ? "fill-white/10" : "text-slate-500"} />
             <span className="font-bold">{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
             {(() => {
-              const count = countActiveUniversalFilters(filters);
+              const count = countActiveUniversalFilters(filters) + (hasGlobalSearch ? 1 : 0) + (showOnlyNewImportedDocs ? 1 : 0);
               if (count > 0) {
                 return (
                   <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${

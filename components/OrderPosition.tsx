@@ -784,11 +784,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     setCurrentPage(1);
   };
 
+  const hasGlobalSearch = Boolean(globalSearchTerm && globalSearchTerm.trim() !== '');
+
   const hasActiveFilters = hasActiveUniversalFilters(filters) ||
-    filterSector !== 'All';
+    filterSector !== 'All' ||
+    hasGlobalSearch;
 
   const activeFiltersCount = countActiveUniversalFilters(filters) +
-    (filterSector !== 'All' ? 1 : 0);
+    (filterSector !== 'All' ? 1 : 0) +
+    (hasGlobalSearch ? 1 : 0);
 
   // Exportação para Excel
   const handleExportToExcel = () => {

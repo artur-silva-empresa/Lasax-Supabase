@@ -20,6 +20,7 @@ interface ProductionCapacityPageProps {
   orders?: Order[];
   onSave: (capacities: ProductionCapacity[]) => void | Promise<void>;
   onNavigateToBottleneck?: () => void;
+  onClearGlobalSearch?: () => void;
 }
 
 const DEFAULT_HOURS = 24; // 3 turnos × 8h
@@ -50,7 +51,7 @@ const generateLabel = (form: Omit<ProductionCapacity, 'id'>): string => {
   return parts.join(' / ');
 };
 
-const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacities, orders = [], onSave, onNavigateToBottleneck }) => {
+const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacities, orders = [], onSave, onNavigateToBottleneck, onClearGlobalSearch }) => {
   const [items, setItems] = React.useState<ProductionCapacity[]>(capacities);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [showForm, setShowForm] = React.useState(false);
@@ -328,6 +329,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                     setSearch('');
                     setFilterSector('all');
                     setFilterFamilies([]);
+                    if (onClearGlobalSearch) onClearGlobalSearch();
                   }}
                   className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 rounded-md border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
                   title="Limpar filtros ativos"

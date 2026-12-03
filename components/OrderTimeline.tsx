@@ -298,8 +298,9 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
     resetFilters();
   };
 
-  const hasActiveFilters = hasActiveUniversalFilters(filters);
-  const activeFiltersCount = countActiveUniversalFilters(filters);
+  const hasGlobalSearch = Boolean(globalSearchTerm && globalSearchTerm.trim() !== '');
+  const hasActiveFilters = hasActiveUniversalFilters(filters) || hasGlobalSearch;
+  const activeFiltersCount = countActiveUniversalFilters(filters) + (hasGlobalSearch ? 1 : 0);
 
   // Pagination Logic
   const totalPages = Math.ceil(filteredOrders.length / ITEMS_PER_PAGE);

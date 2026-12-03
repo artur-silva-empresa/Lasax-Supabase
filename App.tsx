@@ -63,6 +63,11 @@ const App: React.FC = () => {
     updateFilters: updateUniversalFilters,
     resetFilters: resetUniversalFilters,
   } = usePersistentUniversalFilters();
+
+  const handleResetAllFilters = React.useCallback(() => {
+    resetUniversalFilters();
+    setGlobalSearchTerm('');
+  }, [resetUniversalFilters]);
   
   // PWA Installation support
   const [deferredPrompt, setDeferredPrompt] = React.useState<any>(null);
@@ -1325,7 +1330,7 @@ const App: React.FC = () => {
                         globalSearchTerm={globalSearchTerm}
                         universalFilters={universalFilters}
                         onUpdateUniversalFilters={updateUniversalFilters}
-                        onResetUniversalFilters={resetUniversalFilters}
+                        onResetUniversalFilters={handleResetAllFilters}
                     />
                 </div>
             </div>
@@ -1368,7 +1373,7 @@ const App: React.FC = () => {
           globalSearchTerm={globalSearchTerm}
           universalFilters={universalFilters}
           onUpdateUniversalFilters={updateUniversalFilters}
-          onResetUniversalFilters={resetUniversalFilters}
+          onResetUniversalFilters={handleResetAllFilters}
           lastImportNewDocs={lastImportNewDocs}
           onClearNewImportedDocs={() => updateLastImportNewDocs(null)}
         />;
@@ -1386,7 +1391,7 @@ const App: React.FC = () => {
             user={currentUser}
             universalFilters={universalFilters}
             onUpdateUniversalFilters={updateUniversalFilters}
-            onResetUniversalFilters={resetUniversalFilters}
+            onResetUniversalFilters={handleResetAllFilters}
           />
         );
       case 'timeline':
@@ -1402,7 +1407,7 @@ const App: React.FC = () => {
             globalSearchTerm={globalSearchTerm}
             universalFilters={universalFilters}
             onUpdateUniversalFilters={updateUniversalFilters}
-            onResetUniversalFilters={resetUniversalFilters}
+            onResetUniversalFilters={handleResetAllFilters}
           />
         );
       case 'config':
@@ -1455,6 +1460,7 @@ const App: React.FC = () => {
             orders={nonArchivedOrders}
             onSave={handleSaveCapacities}
             onNavigateToBottleneck={() => setActiveView('bottleneck')}
+            onClearGlobalSearch={() => setGlobalSearchTerm('')}
           />
         );
       case 'stop-reasons':

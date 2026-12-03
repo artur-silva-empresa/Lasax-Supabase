@@ -357,7 +357,8 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     }
   };
 
-  const hasActiveFilters = hasActiveUniversalFilters(filters);
+  const hasGlobalSearch = Boolean(globalSearchTerm && globalSearchTerm.trim() !== '');
+  const hasActiveFilters = hasActiveUniversalFilters(filters) || hasGlobalSearch;
 
   const handleResetFilters = () => {
     resetFilters();
@@ -1039,7 +1040,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
                 showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
               }`}>
-                {countActiveUniversalFilters(filters)}
+                {countActiveUniversalFilters(filters) + (hasGlobalSearch ? 1 : 0)}
               </span>
             )}
           </button>
