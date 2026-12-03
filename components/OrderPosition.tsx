@@ -54,6 +54,7 @@ import {
   getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
+import ExportableColumnsModal from './ExportableColumnsModal';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
@@ -241,6 +242,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const [showMobilePipeline, setShowMobilePipeline] = useState(false);
   const [isExportingTable, setIsExportingTable] = useState(false);
   const [tableExportSuccess, setTableExportSuccess] = useState(false);
+  const [showExportConfigModal, setShowExportConfigModal] = useState(false);
 
   const {
     isCompactDevice,
@@ -949,30 +951,37 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   };
 
   // Exportação de Tabela Editável (Colunas Personalizadas)
-  const handleTableExport = async () => {
+  const exportPositionWithColumns = (selectedKeys: string[]) => {
     const ordersToExport = activeFocusOrders;
     if (ordersToExport.length === 0) return;
+
+    const isFullList = orders.length === ordersToExport.length;
+    const prefix = isFullList ? 'Posicao_Tabela_Completa' : 'Posicao_Tabela_Parcial';
+
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = now.getFullYear();
+    const dateStr = `${day}-${month}-${year}`;
+    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+
+    const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
+
+    exportCustomColumns(ordersToExport, selectedKeys, fileName);
+  };
+
+  const handleTableExport = async () => {
+    const ordersToExport = activeFocusOrders;
+    if (ordersToExport.length === 0 || isExportingTable) return;
     setIsExportingTable(true);
     setTableExportSuccess(false);
     try {
-      const savedConfig = await loadExportColumnsConfig();
+      const savedConfig = await loadExportColumnsConfig('order-position');
       const selectedKeys = savedConfig && savedConfig.length > 0 ? savedConfig : DEFAULT_SELECTED_COLUMNS;
 
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      const isFullList = orders.length === ordersToExport.length;
-      const prefix = isFullList ? 'Posicao_Tabela_Completa' : 'Posicao_Tabela_Parcial';
-
-      const now = new Date();
-      const day = String(now.getDate()).padStart(2, '0');
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const year = now.getFullYear();
-      const dateStr = `${day}-${month}-${year}`;
-      const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
-
-      const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
-
-      exportCustomColumns(ordersToExport, selectedKeys, fileName);
+      exportPositionWithColumns(selectedKeys);
       setTableExportSuccess(true);
       setTimeout(() => setTableExportSuccess(false), 3000);
     } catch (error) {
@@ -1099,11 +1108,20 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
             <button
               type="button"
               onClick={handleTableExport}
-              disabled={isExportingTable || activeFocusOrders.length === 0}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs text-white shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                tableExportSuccess ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-green-600 hover:bg-green-700'
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setShowExportConfigModal(true);
+              }}
+              disabled={isExportingTable}
+              aria-disabled={isExportingTable || activeFocusOrders.length === 0}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs text-white shadow-xs transition-all active:scale-95 ${
+                activeFocusOrders.length === 0
+                  ? 'opacity-50 cursor-not-allowed bg-green-600'
+                  : tableExportSuccess
+                    ? 'cursor-pointer bg-emerald-600 hover:bg-emerald-700'
+                    : 'cursor-pointer bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed'
               }`}
-              title="Exportar Tabela Editável (Colunas Personalizadas)"
+              title="Exportar Tabela Editável (Colunas Personalizadas) • Clique direito para configurar colunas"
             >
               {isExportingTable ? (
                 <>
@@ -2147,6 +2165,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </div>
         </div>
       </div>
+      {/* Modal de Configuração de Tabela Editável (Clique direito no botão de exportação) */}
+      <ExportableColumnsModal
+        isOpen={showExportConfigModal}
+        onClose={() => setShowExportConfigModal(false)}
+        orders={activeFocusOrders}
+        pageKey="order-position"
+        pageLabel="Posição de Encomendas"
+        customExportFn={exportPositionWithColumns}
+      />
     </div>
   );
 };

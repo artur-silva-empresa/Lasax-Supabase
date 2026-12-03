@@ -52,6 +52,7 @@ import {
   getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
+import ExportableColumnsModal from './ExportableColumnsModal';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
@@ -180,6 +181,8 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   // Estados para exportação Tabela Personalizada
   const [isExportingTable, setIsExportingTable] = React.useState(false);
   const [tableExportSuccess, setTableExportSuccess] = React.useState(false);
+  const [showExportConfigModal, setShowExportConfigModal] = React.useState(false);
+  const sectorPageKey = `sector-${sector.id}`;
   
   // State for column widths
   const [columnWidths, setColumnWidths] = React.useState<Record<string, number>>(() => {
@@ -891,28 +894,34 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     });
   };
 
+  const exportSectorWithColumns = React.useCallback((selectedKeys: string[]) => {
+    if (filteredOrders.length === 0) return;
+
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = now.getFullYear();
+    const prefix = "Exportacao_" + sector.name;
+
+    const dateStr = `${day}-${month}-${year}`;
+    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+
+    const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
+
+    exportCustomColumns(filteredOrders, selectedKeys, fileName);
+  }, [filteredOrders, sector.name]);
+
   const handleTableExport = async () => {
     if (filteredOrders.length === 0) return;
     setIsExportingTable(true);
     setTableExportSuccess(false);
     try {
-        const savedConfig = await loadExportColumnsConfig();
+        const savedConfig = await loadExportColumnsConfig(sectorPageKey);
         const selectedKeys = savedConfig && savedConfig.length > 0
             ? savedConfig
             : DEFAULT_SELECTED_COLUMNS;
-        
-        const now = new Date();
-        const day = String(now.getDate()).padStart(2, '0');
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const year = now.getFullYear();
-        const prefix = "Exportacao_" + sector.name;
-        
-        const dateStr = `${day}-${month}-${year}`;
-        const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
 
-        const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
-
-        exportCustomColumns(filteredOrders, selectedKeys, fileName);
+        exportSectorWithColumns(selectedKeys);
         setTableExportSuccess(true);
         setTimeout(() => setTableExportSuccess(false), 3000);
     } catch (error) {
@@ -991,11 +1000,15 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
             </div>
             <button
               onClick={handleTableExport}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setShowExportConfigModal(true);
+              }}
               disabled={isExportingTable}
-              className={`px-2.5 py-1.5 text-white rounded-lg transition-all shadow-2xs active:scale-95 flex items-center gap-1.5 text-[11px] font-semibold shrink-0 ${
+              className={`px-2.5 py-1.5 text-white rounded-lg transition-all shadow-2xs active:scale-95 flex items-center gap-1.5 text-[11px] font-semibold shrink-0 cursor-pointer ${
                 tableExportSuccess ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-green-600 hover:bg-green-700 disabled:bg-green-400'
               }`}
-              title="Exportar Tabela (Colunas Personalizadas)"
+              title="Exportar Tabela (Colunas Personalizadas) • Clique direito para configurar colunas"
             >
                {isExportingTable ? (
                   <>
@@ -2104,6 +2117,15 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
           onConfirm={handleConfirmSectorChange}
         />
       )}
+      {/* Modal de Configuração de Tabela Editável (Clique direito no botão de exportação) */}
+      <ExportableColumnsModal
+        isOpen={showExportConfigModal}
+        onClose={() => setShowExportConfigModal(false)}
+        orders={filteredOrders}
+        pageKey={sectorPageKey}
+        pageLabel={`Sector: ${sector.name}`}
+        customExportFn={exportSectorWithColumns}
+      />
     </div>
   );
 };

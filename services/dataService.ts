@@ -1772,40 +1772,95 @@ export const DEFAULT_SELECTED_COLUMNS: string[] = [
   'qtyRequested', 'qtyOpen', 'requestedDate', 'estado', 'priority',
 ];
 
-// --- PERSISTÊNCIA DE CONFIGURAÇÃO DE COLUNAS ---
+// --- PERSISTÊNCIA DE CONFIGURAÇÃO DE COLUNAS (POR PÁGINA) ---
 const EXPORT_COLUMNS_STORAGE_KEY = 'prod_lasa_export_columns_config';
 
-export const saveExportColumnsConfig = async (selectedKeys: string[]) => {
+export interface ExportPageOption {
+  id: string;
+  label: string;
+}
+
+export const EXPORT_PAGE_OPTIONS: ExportPageOption[] = [
+  { id: 'orders', label: 'Listagem de Encomendas' },
+  { id: 'order-position', label: 'Posição de Encomendas' },
+  { id: 'sector-tecelagem', label: 'Sector: Tecelagem' },
+  { id: 'sector-felpo_cru', label: 'Sector: Felpo Cru' },
+  { id: 'sector-tinturaria', label: 'Sector: Tinturaria' },
+  { id: 'sector-confeccao', label: 'Sector: Confecção' },
+  { id: 'sector-embalagem', label: 'Sector: Embalagem/Acabamento' },
+  { id: 'sector-expedicao', label: 'Sector: Stock/Expedição' },
+];
+
+const getExportStorageKey = (pageKey?: string) =>
+  pageKey ? `${EXPORT_COLUMNS_STORAGE_KEY}_${pageKey}` : EXPORT_COLUMNS_STORAGE_KEY;
+
+const getExportDbKey = (pageKey?: string) =>
+  pageKey ? `export_columns_config_${pageKey}` : 'export_columns_config';
+
+const readLocalExportColumns = (storageKey: string): string[] | null => {
   try {
-    localStorage.setItem(EXPORT_COLUMNS_STORAGE_KEY, JSON.stringify(selectedKeys));
+    const saved = localStorage.getItem(storageKey);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveExportColumnsConfig = async (selectedKeys: string[], pageKey?: string) => {
+  const storageKey = getExportStorageKey(pageKey);
+  const dbKey = getExportDbKey(pageKey);
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(selectedKeys));
   } catch {}
   if (!isSupabaseConfigured) return;
   const { error } = await supabase.from('app_state').upsert({
-    key: 'export_columns_config',
+    key: dbKey,
     value: selectedKeys
   });
   if (error) console.error("Error saving export columns config", error);
 };
 
-export const loadExportColumnsConfig = async (): Promise<string[] | null> => {
-  if (!isSupabaseConfigured) {
+export const loadExportColumnsConfigWithMeta = async (
+  pageKey?: string
+): Promise<{ keys: string[] | null; isCustom: boolean }> => {
+  const storageKey = getExportStorageKey(pageKey);
+  const dbKey = getExportDbKey(pageKey);
+
+  if (isSupabaseConfigured) {
     try {
-      const saved = localStorage.getItem(EXPORT_COLUMNS_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
+      const { data, error } = await supabase
+        .from('app_state')
+        .select('value')
+        .eq('key', dbKey)
+        .maybeSingle();
+      if (!error && data && Array.isArray(data.value)) {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(data.value));
+        } catch {}
+        return { keys: data.value, isCustom: true };
+      }
+    } catch {}
   }
-  const { data, error } = await supabase.from('app_state').select('value').eq('key', 'export_columns_config').single();
-  if (error || !data) {
-    try {
-      const saved = localStorage.getItem(EXPORT_COLUMNS_STORAGE_KEY);
-      return saved ? JSON.parse(saved) : null;
-    } catch {
-      return null;
-    }
+
+  const localPageKeys = readLocalExportColumns(storageKey);
+  if (localPageKeys) {
+    return { keys: localPageKeys, isCustom: true };
   }
-  return data.value;
+
+  // Fallback para configuração global herdada caso esta página ainda não tenha sido personalizada
+  if (pageKey) {
+    const legacy = await loadExportColumnsConfigWithMeta(undefined);
+    return { keys: legacy.keys, isCustom: false };
+  }
+
+  return { keys: null, isCustom: false };
+};
+
+export const loadExportColumnsConfig = async (pageKey?: string): Promise<string[] | null> => {
+  const { keys } = await loadExportColumnsConfigWithMeta(pageKey);
+  return keys;
 };
 
 // Helper para obter o valor de uma coluna a partir de uma Order

@@ -56,6 +56,7 @@ import {
   getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
+import ExportableColumnsModal from './ExportableColumnsModal';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
 
@@ -315,6 +316,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   // Estados para exportação Tabela Personalizada
   const [isExportingTable, setIsExportingTable] = React.useState(false);
   const [tableExportSuccess, setTableExportSuccess] = React.useState(false);
+  const [showExportConfigModal, setShowExportConfigModal] = React.useState(false);
 
   const statusOptions = UNIVERSAL_STATUS_OPTIONS;
   const priorityOptions = UNIVERSAL_PRIORITY_OPTIONS;
@@ -563,29 +565,35 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     }
   };
 
+  const exportOrdersWithColumns = React.useCallback((selectedKeys: string[]) => {
+    if (finalFilteredOrders.length === 0) return;
+
+    const isFullList = orders.length === finalFilteredOrders.length;
+    const prefix = isFullList ? "Tabela completa" : "Tabela parcial";
+
+    const now = new Date();
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = now.getFullYear();
+    const dateStr = `${day}-${month}-${year}`;
+    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+
+    const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
+
+    exportCustomColumns(finalFilteredOrders, selectedKeys, fileName);
+  }, [finalFilteredOrders, orders.length]);
+
   const handleTableExport = async () => {
     if (finalFilteredOrders.length === 0) return;
     setIsExportingTable(true);
     setTableExportSuccess(false);
     try {
-        const savedConfig = await loadExportColumnsConfig();
+        const savedConfig = await loadExportColumnsConfig('orders');
         const selectedKeys = savedConfig && savedConfig.length > 0 ? savedConfig : DEFAULT_SELECTED_COLUMNS;
 
         await new Promise(resolve => setTimeout(resolve, 100));
 
-        const isFullList = orders.length === finalFilteredOrders.length;
-        const prefix = isFullList ? "Tabela completa" : "Tabela parcial";
-
-        const now = new Date();
-        const day = String(now.getDate()).padStart(2, '0');
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const year = now.getFullYear();
-        const dateStr = `${day}-${month}-${year}`;
-        const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
-
-        const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
-
-        exportCustomColumns(finalFilteredOrders, selectedKeys, fileName);
+        exportOrdersWithColumns(selectedKeys);
         setTableExportSuccess(true);
         setTimeout(() => setTableExportSuccess(false), 3000);
     } catch (error) {
@@ -1105,11 +1113,15 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               {/* Botão Exportar Tabela (Personalizada) */}
               <button
                 onClick={handleTableExport}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setShowExportConfigModal(true);
+                }}
                 disabled={isExportingTable}
-                className={`px-2.5 py-1.5 text-white rounded-lg transition-all shadow-2xs active:scale-95 flex items-center gap-1.5 text-[11px] font-semibold ${
+                className={`px-2.5 py-1.5 text-white rounded-lg transition-all shadow-2xs active:scale-95 flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer ${
                   tableExportSuccess ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-green-600 hover:bg-green-700 disabled:bg-green-400'
                 }`}
-                title="Exportar Tabela (Colunas Personalizadas)"
+                title="Exportar Tabela (Colunas Personalizadas) • Clique direito para configurar colunas"
               >
                  {isExportingTable ? (
                     <>
@@ -1440,9 +1452,13 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               <div className="md:hidden flex gap-1.5">
                 <button
                   onClick={handleTableExport}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setShowExportConfigModal(true);
+                  }}
                   disabled={isExportingTable}
                   className="p-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-green-400 transition-all shadow-2xs active:scale-95"
-                  title="Exportar Tabela Editável"
+                  title="Exportar Tabela Editável • Clique direito para configurar colunas"
                 >
                   {isExportingTable ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
                 </button>
@@ -2622,6 +2638,15 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
           onConfirm={handleConfirmChange}
         />
       )}
+      {/* Modal de Configuração de Tabela Editável (Clique direito no botão de exportação) */}
+      <ExportableColumnsModal
+        isOpen={showExportConfigModal}
+        onClose={() => setShowExportConfigModal(false)}
+        orders={finalFilteredOrders}
+        pageKey="orders"
+        pageLabel="Listagem de Encomendas"
+        customExportFn={exportOrdersWithColumns}
+      />
     </div>
   );
 });
