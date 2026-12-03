@@ -2419,3 +2419,99 @@ export const loadLastErpUploadFromDB = async (): Promise<LastErpUploadInfo | nul
   return localInfo;
 };
 
+export const DEFAULT_START_VIEW_STORAGE_KEY = 'texflow_default_start_view';
+
+export const getDefaultStartView = (userId?: string): string => {
+  try {
+    if (userId) {
+      const userSaved = localStorage.getItem(`${DEFAULT_START_VIEW_STORAGE_KEY}_${userId}`);
+      if (userSaved && userSaved.trim() !== '') return userSaved;
+    }
+    const globalSaved = localStorage.getItem(DEFAULT_START_VIEW_STORAGE_KEY);
+    if (globalSaved && globalSaved.trim() !== '') return globalSaved;
+  } catch (e) {
+    console.warn('Erro ao ler página inicial padrão do localStorage:', e);
+  }
+  return 'auto';
+};
+
+export const loadDefaultStartViewFromDB = async (userId?: string): Promise<string> => {
+  const localVal = getDefaultStartView(userId);
+  const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL;
+  if (!supabaseUrl) return localVal;
+
+  try {
+    const keysToCheck = userId
+      ? [`user_start_view_${userId}`, 'app_default_start_view']
+      : ['app_default_start_view'];
+
+    const { data } = await supabase
+      .from('app_state')
+      .select('key, value')
+      .in('key', keysToCheck);
+
+    if (data && data.length > 0) {
+      const userRow = userId ? data.find((r: any) => r.key === `user_start_view_${userId}`) : null;
+      const globalRow = data.find((r: any) => r.key === 'app_default_start_view');
+      const rawVal = userRow?.value ?? globalRow?.value;
+      const resolved =
+        typeof rawVal === 'string'
+          ? rawVal
+          : rawVal && typeof rawVal === 'object' && typeof rawVal.view === 'string'
+            ? rawVal.view
+            : null;
+
+      if (resolved && resolved.trim() !== '') {
+        try {
+          if (userId && userRow) {
+            localStorage.setItem(`${DEFAULT_START_VIEW_STORAGE_KEY}_${userId}`, resolved);
+          } else {
+            localStorage.setItem(DEFAULT_START_VIEW_STORAGE_KEY, resolved);
+            if (userId) {
+              localStorage.setItem(`${DEFAULT_START_VIEW_STORAGE_KEY}_${userId}`, resolved);
+            }
+          }
+        } catch {}
+        return resolved;
+      }
+    }
+  } catch (e) {
+    console.warn('Erro ao carregar página inicial padrão do Supabase:', e);
+  }
+
+  return localVal;
+};
+
+export const saveDefaultStartView = async (viewId: string, userId?: string): Promise<void> => {
+  const safeView = (viewId || 'auto').trim() || 'auto';
+  try {
+    localStorage.setItem(DEFAULT_START_VIEW_STORAGE_KEY, safeView);
+    if (userId) {
+      localStorage.setItem(`${DEFAULT_START_VIEW_STORAGE_KEY}_${userId}`, safeView);
+    }
+  } catch (e) {
+    console.warn('Erro ao guardar página inicial padrão localmente:', e);
+  }
+
+  const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL;
+  if (!supabaseUrl) return;
+
+  try {
+    await supabase.from('app_state').upsert({
+      key: userId ? `user_start_view_${userId}` : 'app_default_start_view',
+      value: { view: safeView },
+      updated_at: new Date().toISOString(),
+    });
+    if (!userId) {
+      await supabase.from('app_state').upsert({
+        key: 'app_default_start_view',
+        value: { view: safeView },
+        updated_at: new Date().toISOString(),
+      });
+    }
+  } catch (e) {
+    console.warn('Erro ao guardar página inicial padrão no Supabase:', e);
+  }
+};
+
+

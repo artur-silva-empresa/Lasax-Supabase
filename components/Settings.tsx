@@ -1,7 +1,7 @@
 
 import React from 'react';
-import { FolderInput, FolderOutput, Save, FolderOpen, AlertCircle, CheckCircle, Moon, Sun, Trash2, Users, ShieldCheck, UserPlus, Key, Eye, EyeOff, User as UserIcon, Settings as SettingsIcon, Package, Clock, Layers, ChevronRight, X, AlertTriangle, Keyboard, Plus, Minus, RotateCcw, Database, Activity, RefreshCw, Bell, Calendar, Sliders, Volume2, Check, Send, Waves, Droplets, Scissors, Truck, ShieldAlert } from 'lucide-react';
-import { saveDirectoryHandle, getDirectoryHandle, verifyPermission, hashPassword, getSectorAlertTolerances, saveSectorAlertTolerances, DEFAULT_SECTOR_ALERT_TOLERANCES } from '../services/dataService';
+import { FolderInput, FolderOutput, Save, FolderOpen, AlertCircle, CheckCircle, Moon, Sun, Trash2, Users, ShieldCheck, UserPlus, Key, Eye, EyeOff, User as UserIcon, Settings as SettingsIcon, Package, Clock, Layers, ChevronRight, X, AlertTriangle, Keyboard, Plus, Minus, RotateCcw, Database, Activity, RefreshCw, Bell, Calendar, Sliders, Volume2, Check, Send, Waves, Droplets, Scissors, Truck, ShieldAlert, Home } from 'lucide-react';
+import { saveDirectoryHandle, getDirectoryHandle, verifyPermission, hashPassword, getSectorAlertTolerances, saveSectorAlertTolerances, DEFAULT_SECTOR_ALERT_TOLERANCES, getDefaultStartView, saveDefaultStartView } from '../services/dataService';
 import { notificationService, NotificationPreferences, DEFAULT_NOTIFICATION_PREFERENCES } from '../services/notificationService';
 import { User, PermissionLevel, UserPermissions, Order, SectorAlertTolerances } from '../types';
 import { SECTORS } from '../constants';
@@ -35,6 +35,8 @@ interface SettingsProps {
   onTabChange?: (tab: 'general' | 'notifications' | 'users' | 'stop-reasons' | 'export-columns') => void;
   shortcuts?: Record<string, string>;
   onUpdateShortcuts?: (shortcuts: Record<string, string>) => void;
+  defaultStartView?: string;
+  onUpdateDefaultStartView?: (viewId: string) => void;
 }
 
 const Settings: React.FC<SettingsProps> = ({ 
@@ -51,10 +53,30 @@ const Settings: React.FC<SettingsProps> = ({
   activeTab = 'general', 
   onTabChange,
   shortcuts = {},
-  onUpdateShortcuts
+  onUpdateShortcuts,
+  defaultStartView,
+  onUpdateDefaultStartView
 }) => {
   const [internalActiveTab, setInternalActiveTab] = React.useState<'general' | 'notifications' | 'users' | 'stop-reasons' | 'export-columns'>(activeTab);
   const currentTab = onTabChange ? activeTab : internalActiveTab;
+
+  const [selectedStartView, setSelectedStartView] = React.useState<string>(
+    () => defaultStartView || getDefaultStartView(currentUser?.id)
+  );
+
+  React.useEffect(() => {
+    setSelectedStartView(defaultStartView || getDefaultStartView(currentUser?.id));
+  }, [defaultStartView, currentUser?.id]);
+
+  const handleStartViewChange = async (nextView: string) => {
+    setSelectedStartView(nextView);
+    await saveDefaultStartView(nextView, currentUser?.id);
+    if (onUpdateDefaultStartView) {
+      onUpdateDefaultStartView(nextView);
+    }
+    setStatusMsg('Página inicial guardada com sucesso! Será aberta automaticamente no próximo acesso.');
+    setTimeout(() => setStatusMsg(''), 4000);
+  };
 
   const handleTabChange = (tab: 'general' | 'notifications' | 'users' | 'stop-reasons' | 'export-columns') => {
     if (onTabChange) {
@@ -1221,6 +1243,48 @@ const Settings: React.FC<SettingsProps> = ({
                     </span>
                 </button>
             )}
+          </div>
+        </div>
+
+        {/* Página Inicial da Aplicação */}
+        <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="p-3 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-xl shrink-0">
+                <Home size={24} />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Página Inicial da Aplicação</h3>
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Escolha qual a vista que pretende abrir automaticamente quando iniciar sessão na aplicação.
+                </p>
+              </div>
+            </div>
+
+            <div className="sm:w-72 shrink-0">
+              <select
+                value={selectedStartView}
+                onChange={(e) => handleStartViewChange(e.target.value)}
+                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+              >
+                <option value="auto">Automática (conforme perfil)</option>
+                <option value="dashboard">Painel Controlo (Dashboard)</option>
+                <option value="orders">Listagem de Encomendas</option>
+                <option value="order-position">Posição de Encomendas</option>
+                <option value="timeline">Timeline Produção</option>
+                {SECTORS.map(sec => (
+                  <option key={sec.id} value={`sector-${sec.id}`}>
+                    Sector: {sec.name}
+                  </option>
+                ))}
+                <option value="bottleneck">Gargalos & Ocupação</option>
+                <option value="production-capacity">Capacidades de Produção</option>
+                <option value="config">Configurações</option>
+              </select>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1.5">
+                Respeita sempre as permissões atribuídas ao seu utilizador.
+              </p>
+            </div>
           </div>
         </div>
 

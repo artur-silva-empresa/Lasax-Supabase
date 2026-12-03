@@ -13,6 +13,7 @@ import {
   getSearchIconHighlightClass,
   getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
+import { FILTER_BOX_SURFACE_CLASS } from './UniversalFilterBar';
 
 interface ProductionCapacityPageProps {
   capacities: ProductionCapacity[];
@@ -276,60 +277,79 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
               : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
           }`}
         >
-          <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search size={16} className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(search.trim() !== '')}`} />
-              <input
-                type="text"
-                placeholder="Pesquisar por artigo, referência, família..."
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                className={`w-full pl-9 ${search.trim() !== '' ? 'pr-8' : 'pr-4'} py-2 text-xs md:text-sm border rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all ${getSearchHighlightClasses(search.trim() !== '')}`}
+          <div className={`${FILTER_BOX_SURFACE_CLASS} px-3 py-2 transition-colors`}>
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <div className="relative flex-1 min-w-[180px] max-w-xs">
+                <Search size={13} className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(search.trim() !== '')}`} />
+                <input
+                  type="text"
+                  placeholder="Pesquisar artigo, referência, família..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                  className={`w-full pl-7 ${search.trim() !== '' ? 'pr-7' : 'pr-2.5'} py-1 text-[11px] border rounded-md focus:outline-none focus:border-blue-500 transition-all ${getSearchHighlightClasses(search.trim() !== '')}`}
+                />
+                {search.trim() !== '' && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
+                    title="Limpar pesquisa"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </div>
+
+              <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterSector !== 'all')}`}>
+                <Filter size={12} className={`shrink-0 ${filterSector !== 'all' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
+                <select
+                  value={filterSector}
+                  onChange={e => setFilterSector(e.target.value)}
+                  className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
+                >
+                  <option value="all" className="dark:bg-slate-900">Todos os Sectores</option>
+                  {SECTORS.map(s => (
+                    <option key={s.id} value={s.id} className="dark:bg-slate-900">{s.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <FamilyFilterDropdown
+                options={familyOptions}
+                selectedFamilies={filterFamilies}
+                onChange={setFilterFamilies}
+                size="sm"
               />
-              {search.trim() !== '' && (
+
+              {(search || filterSector !== 'all' || filterFamilies.length > 0) && (
                 <button
                   type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
-                  title="Limpar pesquisa"
+                  onClick={() => {
+                    setSearch('');
+                    setFilterSector('all');
+                    setFilterFamilies([]);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 rounded-md border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
+                  title="Limpar filtros ativos"
                 >
-                  <X size={14} />
+                  <X size={11} />
+                  <span>Limpar Filtros</span>
                 </button>
               )}
             </div>
-            <div className="relative">
-              <select
-                value={filterSector}
-                onChange={e => setFilterSector(e.target.value)}
-                className={`appearance-none w-full sm:w-auto pl-3 pr-8 py-2 text-xs md:text-sm border rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer ${getSelectFilterHighlightClasses(filterSector !== 'all')}`}
-              >
-                <option value="all" className="dark:bg-slate-900">Todos os Sectores</option>
-                {SECTORS.map(s => (
-                  <option key={s.id} value={s.id} className="dark:bg-slate-900">{s.name}</option>
-                ))}
-              </select>
-              <ChevronDown size={14} className={`absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none ${filterSector !== 'all' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-            </div>
-            <FamilyFilterDropdown
-              options={familyOptions}
-              selectedFamilies={filterFamilies}
-              onChange={setFilterFamilies}
-              size="lg"
-              className="w-full sm:w-auto py-2"
-            />
-          </div>
 
-          {showMobileFilters && (
-            <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-center mt-2.5`}>
-              <button
-                type="button"
-                onClick={() => setShowMobileFilters(false)}
-                className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold rounded-lg text-[11px] transition-colors shadow-xs"
-              >
-                <span>▲ Ocultar Pesquisa e Filtros</span>
-              </button>
-            </div>
-          )}
+            {showMobileFilters && (
+              <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-center mt-2.5`}>
+                <button
+                  type="button"
+                  onClick={() => setShowMobileFilters(false)}
+                  className="flex items-center gap-1.5 px-3 py-1 bg-white/90 hover:bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold rounded-md text-[10.5px] transition-colors shadow-xs"
+                >
+                  <span>▲ Ocultar Pesquisa e Filtros</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Form Modal */}

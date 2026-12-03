@@ -23,13 +23,23 @@ import {
   PanelLeftClose,
   Maximize,
   Minimize,
-  Boxes
+  Boxes,
+  Trash2,
+  RotateCcw
 } from 'lucide-react';
 import { User, Order } from '../types';
 import { SECTORS } from '../constants';
 import { formatDate } from '../utils/formatters';
 import { PWAInstallButton } from './PWAInstallButton';
 import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
+import {
+  loadDismissedNotificationMap,
+  dismissNotifications,
+  clearDismissedNotifications,
+  isNotificationDismissed,
+  buildOrderAlertSignature,
+  DISMISSED_NOTIFICATIONS_EVENT,
+} from '../utils/notificationDismissUtils';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -54,6 +64,114 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
   const [isConfigOpen, setIsConfigOpen] = React.useState(false);
   const [isProductionOpen, setIsProductionOpen] = React.useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
+  const [dismissedNotifMap, setDismissedNotifMap] = React.useState<Record<string, string>>(() =>
+    loadDismissedNotificationMap()
+  );
+
+  React.useEffect(() => {
+    const syncDismissed = () => setDismissedNotifMap(loadDismissedNotificationMap());
+    window.addEventListener(DISMISSED_NOTIFICATIONS_EVENT, syncDismissed);
+    window.addEventListener('storage', syncDismissed);
+    return () => {
+      window.removeEventListener(DISMISSED_NOTIFICATIONS_EVENT, syncDismissed);
+      window.removeEventListener('storage', syncDismissed);
+    };
+  }, []);
+
+  const { visibleNotifications, dismissedNotificationsCount } = React.useMemo(() => {
+    let currentSectorId: string | null = null;
+    if (activeView && activeView.startsWith('sector-')) {
+      currentSectorId = activeView.replace('sector-', '');
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const activePool = filterOutArchivedOrders(orders);
+    const docsMap = new Map<
+      string,
+      {
+        mainOrder: Order;
+        count: number;
+        isLate: boolean;
+        obsSectors: Set<string>;
+        docOrders: Order[];
+      }
+    >();
+
+    for (const order of activePool) {
+      const hasObs =
+        order.sectorObservations &&
+        Object.values(order.sectorObservations).some(v => typeof v === 'string' && v.trim() !== '');
+
+      let dateToCheck = order.requestedDate;
+      if (currentSectorId) {
+        switch (currentSectorId) {
+          case 'tecelagem': dateToCheck = order.dataTec; break;
+          case 'felpo_cru': dateToCheck = order.felpoCruDate; break;
+          case 'tinturaria': dateToCheck = order.tinturariaDate; break;
+          case 'confeccao': dateToCheck = order.confDate; break;
+          case 'embalagem': dateToCheck = order.armExpDate; break;
+          case 'expedicao': dateToCheck = order.armExpDate; break;
+        }
+      }
+
+      const isLate = Boolean(dateToCheck && dateToCheck < today && order.qtyOpen > 0);
+      if (!hasObs && !isLate) continue;
+
+      const docKey = order.docNr || order.id;
+      let group = docsMap.get(docKey);
+      if (!group) {
+        group = {
+          mainOrder: order,
+          count: 0,
+          isLate: false,
+          obsSectors: new Set<string>(),
+          docOrders: [],
+        };
+        docsMap.set(docKey, group);
+      }
+
+      group.count++;
+      group.docOrders.push(order);
+      if (isLate) group.isLate = true;
+
+      Object.entries(order.sectorObservations || {}).forEach(([id, v]) => {
+        if (typeof v === 'string' && v.trim() !== '') {
+          group!.obsSectors.add(SECTORS.find(s => s.id === id)?.name || id);
+        }
+      });
+    }
+
+    const visible: Array<{
+      mainOrder: Order;
+      count: number;
+      isLate: boolean;
+      obsSectors: Set<string>;
+      signature: string;
+    }> = [];
+    let dismissedCount = 0;
+
+    docsMap.forEach(group => {
+      const signature = buildOrderAlertSignature(group.docOrders, currentSectorId);
+      if (isNotificationDismissed(group.mainOrder.docNr || group.mainOrder.id, signature, dismissedNotifMap)) {
+        dismissedCount++;
+      } else {
+        visible.push({
+          mainOrder: group.mainOrder,
+          count: group.count,
+          isLate: group.isLate,
+          obsSectors: group.obsSectors,
+          signature,
+        });
+      }
+    });
+
+    return {
+      visibleNotifications: visible,
+      dismissedNotificationsCount: dismissedCount,
+    };
+  }, [orders, activeView, dismissedNotifMap]);
 
   // Controlo de visibilidade do menu móvel (auto-hide ao fazer scroll vertical para baixo, reaparece ao voltar ao topo)
   const [isMobileNavVisible, setIsMobileNavVisible] = React.useState(true);
@@ -871,12 +989,12 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
             <button
               onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
               className={`relative p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors ${isNotificationsOpen ? 'bg-slate-100 dark:bg-slate-800 text-blue-600' : 'text-slate-500 dark:text-slate-400'}`}
-              title={`${alertCount} Notificações (Atrasos e Notas)`}
+              title={`${visibleNotifications.length} Notificações (Atrasos e Notas)`}
             >
               <Bell size={16} />
-              {alertCount > 0 && (
+              {visibleNotifications.length > 0 && (
                 <span className="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center rounded-full border border-white dark:border-slate-900 leading-none shadow-xs">
-                  {alertCount}
+                  {visibleNotifications.length}
                 </span>
               )}
             </button>
@@ -889,105 +1007,102 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                   onClick={() => setIsNotificationsOpen(false)}
                 />
                 <div className="absolute top-full right-0 mt-2 w-80 md:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                  <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center">
-                    <h3 className="font-black text-xs uppercase tracking-widest text-slate-500">Notificações</h3>
-                    <span className="bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-[10px] font-black px-2 py-0.5 rounded-full">
-                      {alertCount} alertas
-                    </span>
+                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center gap-2">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-black text-xs uppercase tracking-widest text-slate-500">Notificações</h3>
+                      <span className="bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400 text-[10px] font-black px-2 py-0.5 rounded-full">
+                        {visibleNotifications.length} {visibleNotifications.length === 1 ? 'alerta' : 'alertas'}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      {dismissedNotificationsCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setDismissedNotifMap(clearDismissedNotifications())}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                          title="Restaurar notificações limpas"
+                        >
+                          <RotateCcw size={11} />
+                          <span>Restaurar ({dismissedNotificationsCount})</span>
+                        </button>
+                      )}
+                      {visibleNotifications.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDismissedNotifMap(
+                              dismissNotifications(
+                                visibleNotifications.map(n => ({
+                                  docNr: n.mainOrder.docNr || n.mainOrder.id,
+                                  signature: n.signature,
+                                }))
+                              )
+                            )
+                          }
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
+                          title="Limpar todas as notificações atuais"
+                        >
+                          <Trash2 size={11} />
+                          <span>Limpar tudo</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="max-h-[400px] overflow-y-auto overflow-x-hidden py-2">
-                    {Object.values(filterOutArchivedOrders(orders).filter(o => {
-                      let currentSectorId: string | null = null;
-                      if (activeView && activeView.startsWith('sector-')) {
-                          currentSectorId = activeView.replace('sector-', '');
-                      }
-
-                      const hasObs = o.sectorObservations && Object.values(o.sectorObservations).some(v => typeof v === 'string' && v.trim() !== '');
-                      const today = new Date();
-                      today.setHours(0, 0, 0, 0);
-
-                      let dateToCheck = o.requestedDate;
-                      if (currentSectorId) {
-                          switch (currentSectorId) {
-                            case 'tecelagem': dateToCheck = o.dataTec; break;
-                            case 'felpo_cru': dateToCheck = o.felpoCruDate; break;
-                            case 'tinturaria': dateToCheck = o.tinturariaDate; break;
-                            case 'confeccao': dateToCheck = o.confDate; break;
-                            case 'embalagem': dateToCheck = o.armExpDate; break;
-                            case 'expedicao': dateToCheck = o.armExpDate; break;
-                          }
-                      }
-
-                      const isLate = dateToCheck && dateToCheck < today && o.qtyOpen > 0;
-                      return hasObs || isLate;
-                    }).reduce((acc, order) => {
-                      if (!acc[order.docNr]) {
-                        acc[order.docNr] = {
-                          mainOrder: order,
-                          count: 0,
-                          isLate: false,
-                          obsSectors: new Set<string>()
-                        };
-                      }
-                      
-                      acc[order.docNr].count++;
-                      
-                      let currentSectorId: string | null = null;
-                      if (activeView && activeView.startsWith('sector-')) {
-                          currentSectorId = activeView.replace('sector-', '');
-                      }
-
-                      const today = new Date();
-                      today.setHours(0, 0, 0, 0);
-
-                      let dateToCheck = order.requestedDate;
-                      if (currentSectorId) {
-                          switch (currentSectorId) {
-                            case 'tecelagem': dateToCheck = order.dataTec; break;
-                            case 'felpo_cru': dateToCheck = order.felpoCruDate; break;
-                            case 'tinturaria': dateToCheck = order.tinturariaDate; break;
-                            case 'confeccao': dateToCheck = order.confDate; break;
-                            case 'embalagem': dateToCheck = order.armExpDate; break;
-                            case 'expedicao': dateToCheck = order.armExpDate; break;
-                          }
-                      }
-
-                      if (dateToCheck && dateToCheck < today && order.qtyOpen > 0) {
-                        acc[order.docNr].isLate = true;
-                      }
-
-                      Object.entries(order.sectorObservations || {}).forEach(([id, v]) => {
-                        if (typeof v === 'string' && v.trim() !== '') {
-                          acc[order.docNr].obsSectors.add(SECTORS.find(s => s.id === id)?.name || id);
-                        }
-                      });
-
-                      return acc;
-                    }, {} as Record<string, {mainOrder: Order, count: number, isLate: boolean, obsSectors: Set<string>}>)).map(({mainOrder, count, isLate, obsSectors}) => {
+                  <div className="max-h-[400px] overflow-y-auto overflow-x-hidden py-1">
+                    {visibleNotifications.map(({ mainOrder, count, isLate, obsSectors, signature }) => {
                       const obsEntries = Array.from(obsSectors);
+                      const docIdentifier = mainOrder.docNr || mainOrder.id;
+
+                      const handleOpenOrder = () => {
+                        if (onGlobalSearch) {
+                          onGlobalSearch(mainOrder.docNr);
+                          if (activeView !== 'dashboard') {
+                            setActiveView('orders');
+                          }
+                        } else {
+                          onViewDetails(mainOrder);
+                        }
+                        setIsNotificationsOpen(false);
+                      };
 
                       return (
-                        <button
-                          key={mainOrder.docNr}
-                          onClick={() => {
-                            if (onGlobalSearch) {
-                              onGlobalSearch(mainOrder.docNr);
-                              if (activeView !== 'dashboard') {
-                                setActiveView('orders');
-                              }
-                            } else {
-                              onViewDetails(mainOrder);
+                        <div
+                          key={docIdentifier}
+                          role="button"
+                          tabIndex={0}
+                          onClick={handleOpenOrder}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleOpenOrder();
                             }
-                            setIsNotificationsOpen(false);
                           }}
-                          className="w-full text-left p-4 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors border-b border-slate-50 dark:border-slate-800 last:border-0 group"
+                          className="w-full text-left p-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-colors border-b border-slate-100 dark:border-slate-800 last:border-0 group cursor-pointer"
                         >
-                          <div className="flex justify-between items-start mb-1">
+                          <div className="flex justify-between items-start gap-2 mb-1">
                             <span className="font-bold text-sm text-slate-800 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                               {mainOrder.clientName} {count > 1 && <span className="text-xs font-normal text-slate-400 ml-1">({count} linhas)</span>}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">Doc: {mainOrder.docNr}</span>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="text-[10px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
+                                Doc: {mainOrder.docNr}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDismissedNotifMap(
+                                    dismissNotifications([{ docNr: docIdentifier, signature }])
+                                  );
+                                }}
+                                className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors cursor-pointer"
+                                title="Limpar esta notificação"
+                              >
+                                <X size={13} />
+                              </button>
+                            </div>
                           </div>
                           <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2 truncate">
                             {count > 1 ? 'Várias referências / cores' : `${mainOrder.reference} • ${mainOrder.colorDesc}`}
@@ -1007,15 +1122,25 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                               </div>
                             )}
                           </div>
-                        </button>
+                        </div>
                       );
                     })}
-                    {alertCount === 0 && (
+                    {visibleNotifications.length === 0 && (
                       <div className="p-8 text-center">
                         <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400">
                           <Bell size={20} />
                         </div>
                         <p className="text-sm font-bold text-slate-500 dark:text-slate-400">Sem notificações pendentes.</p>
+                        {dismissedNotificationsCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setDismissedNotifMap(clearDismissedNotifications())}
+                            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                          >
+                            <RotateCcw size={12} />
+                            <span>Mostrar {dismissedNotificationsCount} notificação(ões) limpa(s)</span>
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>

@@ -14,7 +14,9 @@ import {
   Flame,
   Layers,
   ExternalLink,
-  X
+  X,
+  Trash2,
+  RotateCcw
 } from 'lucide-react';
 import { Order, SectorAlertTolerances } from '../types';
 import { getISOWeek, getSectorAlertTolerances } from '../services/dataService';
@@ -24,6 +26,15 @@ import { ActiveFilterType } from './OrderTable';
 import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { getSearchHighlightClasses, getSearchIconHighlightClass } from '../utils/listingFilterUtils';
+import { FILTER_BOX_SURFACE_CLASS } from './UniversalFilterBar';
+import {
+  loadDismissedNotificationMap,
+  dismissNotifications,
+  clearDismissedNotifications,
+  isNotificationDismissed,
+  buildOrderAlertSignature,
+  DISMISSED_NOTIFICATIONS_EVENT,
+} from '../utils/notificationDismissUtils';
 
 export type AlertType = 'all' | 'late' | 'prediction_change' | 'priority_stop';
 
@@ -50,6 +61,7 @@ export interface AlertItem {
     changedBy?: string;
   }[];
   latestChangeDate?: Date | null;
+  signature: string;
 }
 
 interface AlertCenterProps {
@@ -81,11 +93,24 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
   const [page, setPage] = useState(1);
+  const [dismissedNotifMap, setDismissedNotifMap] = useState<Record<string, string>>(() =>
+    loadDismissedNotificationMap()
+  );
   const { isCompactDevice, showMobileFilters, toggleMobileFilters } = useMobileHeader(false);
   const ITEMS_PER_PAGE = 6;
 
+  React.useEffect(() => {
+    const syncDismissed = () => setDismissedNotifMap(loadDismissedNotificationMap());
+    window.addEventListener(DISMISSED_NOTIFICATIONS_EVENT, syncDismissed);
+    window.addEventListener('storage', syncDismissed);
+    return () => {
+      window.removeEventListener(DISMISSED_NOTIFICATIONS_EVENT, syncDismissed);
+      window.removeEventListener('storage', syncDismissed);
+    };
+  }, []);
+
   // Aggregate and detect alerts across all orders
-  const { alertItems, counts } = useMemo(() => {
+  const { alertItems, dismissedCount, counts } = useMemo(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -200,12 +225,14 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
     const items: AlertItem[] = Array.from(docMap.values()).map(({ primaryOrder, lines, types, maxDaysLate, affectedSectors, latestChangeDate }) => {
       const totalQtyOpen = lines.reduce((acc, l) => acc + (l.qtyOpen || 0), 0);
       const deliveryWeek = getISOWeek(primaryOrder.requestedDate) ?? primaryOrder.deliveryWeek ?? null;
+      const docKey = primaryOrder.docNr || primaryOrder.id;
+      const signature = buildOrderAlertSignature(lines, null, activeTolerances);
 
       return {
         id: primaryOrder.id,
         order: primaryOrder,
         types: Array.from(types),
-        docNr: primaryOrder.docNr,
+        docNr: docKey,
         docSeries: primaryOrder.docSeries || '',
         clientName: primaryOrder.clientName,
         comercial: primaryOrder.comercial,
@@ -217,6 +244,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
         daysLate: maxDaysLate > 0 ? maxDaysLate : undefined,
         affectedSectors: Array.from(affectedSectors.values()),
         latestChangeDate,
+        signature,
       };
     });
 
@@ -233,15 +261,23 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
       return (b.deliveryDate?.getTime() || 0) - (a.deliveryDate?.getTime() || 0);
     });
 
+    const visibleItems = items.filter(
+      item => !isNotificationDismissed(item.docNr, item.signature, dismissedNotifMap)
+    );
+
     const c = {
-      all: items.length,
-      late: items.filter(i => i.types.includes('late')).length,
-      prediction_change: items.filter(i => i.types.includes('prediction_change')).length,
-      priority_stop: items.filter(i => i.types.includes('priority_stop')).length,
+      all: visibleItems.length,
+      late: visibleItems.filter(i => i.types.includes('late')).length,
+      prediction_change: visibleItems.filter(i => i.types.includes('prediction_change')).length,
+      priority_stop: visibleItems.filter(i => i.types.includes('priority_stop')).length,
     };
 
-    return { alertItems: items, counts: c };
-  }, [orders, activeTolerances]);
+    return {
+      alertItems: visibleItems,
+      dismissedCount: items.length - visibleItems.length,
+      counts: c,
+    };
+  }, [orders, activeTolerances, dismissedNotifMap]);
 
   // Filter based on active tab and search term
   const filteredItems = useMemo(() => {
@@ -275,13 +311,13 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
   return (
     <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 md:p-6 transition-colors">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50">
             <ShieldAlert size={20} className="shrink-0" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm tracking-tight">
                 Centro de Alertas de Produção
               </h3>
@@ -295,15 +331,41 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
           </div>
         </div>
 
-        {/* Toggle Mobile Filtros & Pesquisa */}
-        <div className={`${isCompactDevice ? 'flex' : 'md:hidden flex'} items-center justify-between gap-2 pt-1`}>
-          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Filtros & Pesquisa
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {dismissedCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setDismissedNotifMap(clearDismissedNotifications())}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+              title="Restaurar alertas limpos"
+            >
+              <RotateCcw size={12} />
+              <span>Restaurar ({dismissedCount})</span>
+            </button>
+          )}
+          {alertItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                setDismissedNotifMap(
+                  dismissNotifications(
+                    alertItems.map(item => ({ docNr: item.docNr, signature: item.signature }))
+                  )
+                )
+              }
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800 transition-colors cursor-pointer"
+              title="Limpar todos os alertas ativos"
+            >
+              <Trash2 size={12} />
+              <span>Limpar Alertas</span>
+            </button>
+          )}
+
+          {/* Toggle Mobile Filtros & Pesquisa */}
           <button
             type="button"
             onClick={toggleMobileFilters}
-            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[11px] font-bold ${
+            className={`${isCompactDevice ? 'flex' : 'md:hidden flex'} py-1 px-2.5 rounded-lg border transition-all active:scale-95 items-center gap-1.5 text-[11px] font-bold ${
               showMobileFilters
                 ? 'bg-blue-600 text-white border-blue-600'
                 : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -316,49 +378,45 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
             )}
           </button>
         </div>
+      </div>
 
-        {/* Quick Search */}
-        <div className={`relative w-full md:w-64 ${showMobileFilters ? 'block' : 'hidden'} ${!isCompactDevice ? 'md:block' : ''}`}>
+      {/* Zona de Filtros Padronizada (mesmo tamanho e destaque das restantes páginas) */}
+      <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-1.5 ${FILTER_BOX_SURFACE_CLASS} px-3 py-2 mb-3 text-xs`}>
+        {/* Pesquisa Rápida */}
+        <div className="relative flex-1 min-w-[180px] max-w-xs">
           <Search
             size={13}
-            className={`absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(searchTerm.trim() !== '')}`}
+            className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(searchTerm.trim() !== '')}`}
           />
           <input
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             placeholder="Pesquisar por doc, cliente ou motivo..."
-            className={`w-full pl-8 ${searchTerm.trim() !== '' ? 'pr-7' : 'pr-3'} py-1.5 text-[11px] border rounded-lg focus:outline-none focus:ring-1 transition-all ${
-              searchTerm.trim() !== ''
-                ? getSearchHighlightClasses(true)
-                : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:ring-blue-500'
-            }`}
+            className={`w-full pl-7 ${searchTerm.trim() !== '' ? 'pr-7' : 'pr-2.5'} py-1 text-[11px] border rounded-md focus:outline-none focus:border-blue-500 transition-all ${getSearchHighlightClasses(searchTerm.trim() !== '')}`}
           />
           {searchTerm.trim() !== '' && (
             <button
               type="button"
               onClick={() => setSearchTerm('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
+              className="absolute right-2 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
               title="Limpar pesquisa"
             >
               <X size={12} />
             </button>
           )}
         </div>
-      </div>
 
-      {/* Filter Tabs */}
-      <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-2 py-3`}>
         <button
           onClick={() => setActiveTab('all')}
-          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 ${
+          className={`px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'all'
-              ? 'bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900 shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+              ? 'bg-slate-800 text-white dark:bg-slate-100 dark:text-slate-900 shadow-2xs'
+              : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           <span>Todos</span>
-          <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
+          <span className={`text-[9.5px] px-1.5 rounded-full font-black ${
             activeTab === 'all' ? 'bg-slate-700 text-slate-200 dark:bg-slate-200 dark:text-slate-800' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
           }`}>
             {counts.all}
@@ -367,16 +425,16 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('late')}
-          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 ${
+          className={`px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'late'
-              ? 'bg-rose-600 text-white shadow-sm'
-              : 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-400 border border-rose-200/60 dark:border-rose-900/40 hover:bg-rose-100'
+              ? 'bg-rose-600 text-white shadow-2xs'
+              : 'bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-400 border border-rose-200/80 dark:border-rose-900/60 hover:bg-rose-50'
           }`}
         >
           <Clock size={12} />
           <span>Prazos Ultrapassados</span>
-          <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-            activeTab === 'late' ? 'bg-rose-700 text-white' : 'bg-rose-200/80 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300'
+          <span className={`text-[9.5px] px-1.5 rounded-full font-black ${
+            activeTab === 'late' ? 'bg-rose-700 text-white' : 'bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-300'
           }`}>
             {counts.late}
           </span>
@@ -384,16 +442,16 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('priority_stop')}
-          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 ${
+          className={`px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'priority_stop'
-              ? 'bg-amber-600 text-white shadow-sm'
-              : 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border border-amber-200/60 dark:border-amber-900/40 hover:bg-amber-100'
+              ? 'bg-amber-600 text-white shadow-2xs'
+              : 'bg-white dark:bg-slate-900 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-900/60 hover:bg-amber-50'
           }`}
         >
           <Flame size={12} />
           <span>Alta Prioridade c/ Paragem</span>
-          <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-            activeTab === 'priority_stop' ? 'bg-amber-700 text-white' : 'bg-amber-200/80 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300'
+          <span className={`text-[9.5px] px-1.5 rounded-full font-black ${
+            activeTab === 'priority_stop' ? 'bg-amber-700 text-white' : 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-300'
           }`}>
             {counts.priority_stop}
           </span>
@@ -401,16 +459,16 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
 
         <button
           onClick={() => setActiveTab('prediction_change')}
-          className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition-all flex items-center gap-1.5 ${
+          className={`px-2 py-1 rounded-md text-[10.5px] font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
             activeTab === 'prediction_change'
-              ? 'bg-indigo-600 text-white shadow-sm'
-              : 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-900/40 hover:bg-indigo-100'
+              ? 'bg-indigo-600 text-white shadow-2xs'
+              : 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-900/60 hover:bg-indigo-50'
           }`}
         >
           <CalendarClock size={12} />
           <span>Alterações de Previsão</span>
-          <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-black ${
-            activeTab === 'prediction_change' ? 'bg-indigo-700 text-white' : 'bg-indigo-200/80 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300'
+          <span className={`text-[9.5px] px-1.5 rounded-full font-black ${
+            activeTab === 'prediction_change' ? 'bg-indigo-700 text-white' : 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-300'
           }`}>
             {counts.prediction_change}
           </span>
@@ -515,17 +573,31 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
                       </div>
                     </div>
 
-                    {/* Action: Open details */}
-                    {onViewDetails && (
+                    {/* Action: Open details & Dismiss */}
+                    <div className="flex items-center gap-1.5">
+                      {onViewDetails && (
+                        <button
+                          onClick={() => onViewDetails(item.order)}
+                          className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
+                          title="Ver linhas e detalhes da encomenda"
+                        >
+                          <span>Ver Linhas</span>
+                          <ArrowUpRight size={12} />
+                        </button>
+                      )}
                       <button
-                        onClick={() => onViewDetails(item.order)}
-                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-1 shadow-xs"
-                        title="Ver linhas e detalhes da encomenda"
+                        type="button"
+                        onClick={() =>
+                          setDismissedNotifMap(
+                            dismissNotifications([{ docNr: item.docNr, signature: item.signature }])
+                          )
+                        }
+                        className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 border border-transparent hover:border-rose-200 dark:hover:border-rose-800 transition-colors cursor-pointer"
+                        title="Limpar este alerta"
                       >
-                        <span>Ver Linhas</span>
-                        <ArrowUpRight size={12} />
+                        <X size={13} />
                       </button>
-                    )}
+                    </div>
                   </div>
                 </div>
 

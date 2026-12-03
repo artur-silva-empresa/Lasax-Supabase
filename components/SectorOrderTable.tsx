@@ -1,12 +1,9 @@
 import React from 'react';
 import { 
-  Search, 
-  RotateCcw, 
   ChevronLeft, 
   ChevronRight,
   ChevronDown,
   Layers,
-  Calendar,
   Save,
   Edit2,
   X,
@@ -15,17 +12,15 @@ import {
   AlertTriangle,
   Zap,
   Filter,
-  ListFilter,
-  Flag,
-  FileText,
-  Users,
-  Tag,
   Trash2,
   Download,
   Loader2,
   Eye,
   Pencil,
-  Archive
+  Archive,
+  Flag,
+  Calendar,
+  Tag
 } from 'lucide-react';
 import { Order, Sector, User, ProductionCapacity, OrderState } from '../types';
 import { getOrderState, getWeekRange, exportCustomColumns, loadExportColumnsConfig, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
@@ -38,8 +33,6 @@ import OrderChangeModal from './OrderChangeModal';
 import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
 import {
   UniversalListingFilters,
-  UNIVERSAL_STATUS_OPTIONS,
-  UNIVERSAL_PRIORITY_OPTIONS,
   getOrderSeriesValue,
   matchesUniversalStatus,
   matchesPriorityAndManual,
@@ -47,11 +40,8 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
-  getSearchHighlightClasses,
-  getSearchIconHighlightClass,
-  getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
-import FamilyFilterDropdown from './FamilyFilterDropdown';
+import UniversalFilterBar from './UniversalFilterBar';
 import ExportableColumnsModal from './ExportableColumnsModal';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
@@ -266,6 +256,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
   // Filtros Universais
   const filterDocSeries = filters.filterDocSeries;
+  const filterClient = filters.filterClient || 'All';
   const filterComercial = filters.filterComercial;
   const filterReference = filters.filterReference;
   const filterFamilies = filters.filterFamilies || [];
@@ -276,7 +267,8 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   const filterWeekMode = filters.filterWeekMode;
   const filterArchived = filters.filterArchived;
 
-  const setFilterDocSeries = (val: string) => updateFilters({ filterDocSeries: val, filterComercial: 'All', filterReference: 'All' });
+  const setFilterDocSeries = (val: string) => updateFilters({ filterDocSeries: val, filterClient: 'All', filterComercial: 'All', filterReference: 'All' });
+  const setFilterClient = (val: string) => updateFilters({ filterClient: val, filterReference: 'All' });
   const setFilterComercial = (val: string) => updateFilters({ filterComercial: val, filterReference: 'All' });
   const setFilterReference = (val: string) => updateFilters({ filterReference: val });
   const setFilterFamilies = (val: string[]) => updateFilters({ filterFamilies: val });
@@ -289,9 +281,6 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
   const filterDate = globalFilterDate !== undefined ? globalFilterDate : filters.filterDate;
   const setFilterDate = onGlobalFilterDateChange || ((val: Date | null) => updateFilters({ filterDate: val }));
-
-  const statusOptions = UNIVERSAL_STATUS_OPTIONS;
-  const priorityOptions = UNIVERSAL_PRIORITY_OPTIONS;
 
   const seriesOptions = React.useMemo(() => {
     const set = new Set(scopedOrders.map(getOrderSeriesValue).filter((v): v is string => v !== null));
@@ -307,6 +296,18 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     return Array.from(set).sort();
   }, [scopedOrders, filterDocSeries]);
 
+  const clientOptions = React.useMemo(() => {
+    let filtered = scopedOrders;
+    if (filterDocSeries !== 'All') {
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    }
+    if (filterComercial !== 'All') {
+        filtered = filtered.filter(o => o.comercial === filterComercial);
+    }
+    const set = new Set(filtered.map(o => o.clientName).filter(Boolean));
+    return Array.from(set).sort();
+  }, [scopedOrders, filterDocSeries, filterComercial]);
+
   const familyOptions = React.useMemo(() => {
     let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
@@ -315,8 +316,11 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     if (filterComercial !== 'All') {
         filtered = filtered.filter(o => o.comercial === filterComercial);
     }
+    if (filterClient !== 'All') {
+        filtered = filtered.filter(o => o.clientName === filterClient);
+    }
     return buildFamilyOptions(filtered.map(o => o.family), filterFamilies);
-  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
 
   const referenceOptions = React.useMemo(() => {
     let filtered = scopedOrders;
@@ -326,12 +330,15 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     if (filterComercial !== 'All') {
         filtered = filtered.filter(o => o.comercial === filterComercial);
     }
+    if (filterClient !== 'All') {
+        filtered = filtered.filter(o => o.clientName === filterClient);
+    }
     if (filterFamilies.length > 0) {
         filtered = filtered.filter(o => matchesFamilyFilter(o.family, filterFamilies));
     }
     const set = new Set(filtered.map(o => o.reference).filter(Boolean));
     return Array.from(set).sort();
-  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
 
   const handlePrevWeek = () => {
     if (filterDate) {
@@ -396,7 +403,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
 
   const filteredOrders = React.useMemo(() => {
     let weekStart: Date, weekEnd: Date;
@@ -408,6 +415,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
     return scopedOrders.filter(o => {
       const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
+      const matchesClient = filterClient === 'All' || o.clientName === filterClient;
       const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
       const matchesFamilies = matchesFamilyFilter(o.family, filterFamilies);
       const matchesReference = filterReference === 'All' || o.reference === filterReference;
@@ -464,6 +472,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         (o.sizeDesc || '').toLowerCase().includes(search);
 
       return matchesDocSeries && 
+             matchesClient &&
              matchesComercial && 
              matchesFamilies &&
              matchesReference && 
@@ -473,7 +482,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
              matchesObservations &&
              matchesSearch;
     });
-  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);
+  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);
 
   // Definição do grupo por Documento no setor
   interface SectorDocumentGroup {
@@ -1053,245 +1062,38 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         </div>
       </div>
 
-      <div className={`transition-all duration-300 ease-in-out xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto ${
-        showMobileFilters && (!isCompactDevice || isHeaderVisible)
-          ? 'max-h-[1400px] opacity-100' 
-          : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
-      }`}>
-        {/* Header / Toolbar */}
-        <div className="flex-shrink-0 p-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
-          <div className="flex flex-col xl:flex-row gap-2.5 items-stretch xl:items-center">
-            <div className="relative flex-1 min-w-[180px]">
-              <Search className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(searchTerm.trim() !== '')}`} size={13} />
-              <input 
-                type="text" 
-                placeholder="Pesquisar texto..." 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className={`w-full pl-8 ${searchTerm.trim() !== '' ? 'pr-8' : 'pr-3'} py-1.5 border rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-[11px] shadow-2xs transition-all h-full ${getSearchHighlightClasses(searchTerm.trim() !== '')}`}
-              />
-              {searchTerm.trim() !== '' && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
-                  title="Limpar pesquisa"
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 items-center">
-              {hasActiveFilters && (
-                <button
-                  onClick={handleResetFilters}
-                  className="bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-lg p-1.5 shadow-2xs transition-colors active:scale-95 flex items-center justify-center"
-                  title="Limpar todos os filtros e pesquisa"
-                >
-                  <RotateCcw size={13} />
-                </button>
-              )}
-              
-              {/* Seletor de Semana com modo Só Semana vs Até à Semana */}
-              {!filterDate ? (
-                <button 
-                  onClick={() => setFilterDate(new Date())}
-                  className="flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-semibold"
-                  title="Filtrar por Semana"
-                >
-                   <Calendar size={13} className="text-slate-400" />
-                   <span>Filtrar Semana</span>
-                </button>
-              ) : (
-                <div className="flex flex-wrap sm:flex-nowrap items-center bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-800 rounded-lg shadow-2xs overflow-hidden grow md:grow-0">
-                  <button onClick={handlePrevWeek} className="px-1.5 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-800/50 text-blue-600 dark:text-blue-300 transition-colors" title="Semana anterior">
-                    <ChevronLeft size={14} />
-                  </button>
-                  <div className="px-1.5 flex flex-col items-center justify-center min-w-[85px]">
-                    <span className="text-[9px] font-black uppercase text-blue-500 dark:text-blue-400 leading-none">Semana {getISOWeek(filterDate)}</span>
-                    <span className="text-[9px] font-medium text-blue-700 dark:text-blue-200 leading-none mt-0.5">
-                       {(() => {
-                         const {start, end} = getWeekRange(filterDate);
-                         return `${start.getDate()} ${start.toLocaleString('pt-PT', {month: 'short'})} - ${end.getDate()} ${end.toLocaleString('pt-PT', {month: 'short'})}`;
-                       })()}
-                    </span>
-                  </div>
-                  <button onClick={handleNextWeek} className="px-1.5 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-800/50 text-blue-600 dark:text-blue-300 transition-colors" title="Semana seguinte">
-                    <ChevronRight size={14} />
-                  </button>
-                  
-                  {/* Seletor de Modo: Só Semana vs Até à Semana */}
-                  <div className="flex items-center border-l border-blue-200 dark:border-blue-800 px-1 py-0.5 gap-0.5 bg-white/60 dark:bg-slate-900/60">
-                    <button
-                      type="button"
-                      onClick={() => setFilterWeekMode('exact')}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all ${
-                        filterWeekMode === 'exact'
-                          ? 'bg-blue-600 text-white shadow-2xs'
-                          : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40'
-                      }`}
-                      title="Apenas encomendas com entrega no setor na semana selecionada"
-                    >
-                      Só Semana
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilterWeekMode('cumulative')}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all ${
-                        filterWeekMode === 'cumulative'
-                          ? 'bg-blue-600 text-white shadow-2xs'
-                          : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40'
-                      }`}
-                      title="Todas as encomendas anteriores e até à semana selecionada"
-                    >
-                      ≤ Até à Semana
-                    </button>
-                  </div>
-
-                  <div className="w-px h-5 bg-blue-200 dark:bg-blue-800 mx-0.5"></div>
-                  <button onClick={() => setFilterDate(null)} className="px-1.5 py-1.5 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-blue-400 dark:text-blue-300 hover:text-rose-500 dark:hover:text-rose-400 transition-colors" title="Remover filtro de semana">
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
-
-              {/* Botão de Filtro por Observações (Posicionado após Filtrar Semana) */}
-              <button
-                type="button"
-                onClick={() => setFilterHasObservations(!filterHasObservations)}
-                className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-all text-[11px] font-semibold active:scale-95 cursor-pointer select-none ${
-                  filterHasObservations
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs ring-1 ring-blue-400/30'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-                title={filterHasObservations ? "A mostrar apenas com observações (clique para limpar)" : "Filtrar apenas encomendas com observações"}
-              >
-                <Eye size={13} className={filterHasObservations ? "text-white" : "text-blue-500"} />
-                <span>Com Observações</span>
-                {filterHasObservations && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-white ml-0.5 animate-pulse" />
-                )}
-              </button>
-
-              {/* Botão Filtro Conf. Manual (M) */}
-              <button
-                type="button"
-                onClick={() => setFilterManual(!filterManual)}
-                className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-all text-[11px] font-semibold active:scale-95 cursor-pointer select-none ${
-                  filterManual
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs ring-1 ring-indigo-400/30'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-                title="Filtrar por Confeção Manual (M)"
-              >
-                <span className={`w-3.5 h-3.5 rounded text-[8px] font-black flex items-center justify-center ${filterManual ? 'bg-white text-indigo-600' : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'}`}>M</span>
-                <span>Conf. Manual</span>
-              </button>
-
-              {/* Prioridades */}
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterPriority !== 'All')}`}>
-                <Flag size={13} className={`shrink-0 ${filterPriority !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[105px] w-full md:w-auto"
-                  value={filterPriority}
-                  onChange={(e) => setFilterPriority(e.target.value)}
-                >
-                  {priorityOptions.map(opt => <option key={opt.id} value={opt.id} className="dark:bg-slate-900">{opt.label}</option>)}
-                </select>
-              </div>
-
-              {/* Séries */}
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterDocSeries !== 'All')}`}>
-                <FileText size={13} className={`shrink-0 ${filterDocSeries !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[75px] w-full md:w-auto"
-                  value={filterDocSeries}
-                  onChange={(e) => setFilterDocSeries(e.target.value)}
-                >
-                  <option value="All" className="dark:bg-slate-900">Todas as Séries</option>
-                  {seriesOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
-                </select>
-              </div>
-
-              {/* Comerciais */}
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterComercial !== 'All')}`}>
-                <Users size={13} className={`shrink-0 ${filterComercial !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
-                  value={filterComercial}
-                  onChange={(e) => setFilterComercial(e.target.value)}
-                  disabled={comercialOptions.length === 0 && filterDocSeries === 'All'}
-                >
-                  <option value="All" className="dark:bg-slate-900">Todos os Comerciais</option>
-                  {comercialOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
-                </select>
-              </div>
-
-              {/* Famílias */}
-              <FamilyFilterDropdown
-                options={familyOptions}
-                selectedFamilies={filterFamilies}
-                onChange={setFilterFamilies}
-                size="md"
-              />
-
-              {/* Referências */}
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterReference !== 'All')}`}>
-                <Tag size={13} className={`shrink-0 ${filterReference !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
-                  value={filterReference}
-                  onChange={(e) => setFilterReference(e.target.value)}
-                  disabled={referenceOptions.length === 0}
-                >
-                  <option value="All" className="dark:bg-slate-900">Todas as Referências</option>
-                  {referenceOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
-                </select>
-              </div>
-
-              {/* Estados */}
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterStatus !== 'All')}`}>
-                <ListFilter size={13} className={`shrink-0 ${filterStatus !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[100px] w-full md:w-auto"
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                >
-                  {statusOptions.map(opt => <option key={opt.id} value={opt.id} className="dark:bg-slate-900">{opt.label}</option>)}
-                </select>
-              </div>
-
-              {/* Filtro Ativas / Arquivadas / Todas */}
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterArchived !== 'active')}`}>
-                <Archive size={13} className={`shrink-0 ${filterArchived !== 'active' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[75px] w-full md:w-auto"
-                  value={filterArchived}
-                  onChange={(e) => setFilterArchived(e.target.value as 'all' | 'active' | 'archived')}
-                >
-                  <option value="active" className="dark:bg-slate-900">Ativas</option>
-                  <option value="archived" className="dark:bg-slate-900">Arquivadas</option>
-                  <option value="all" className="dark:bg-slate-900">Todas</option>
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Collapse button at the bottom of the filters inside mobile/tablet */}
-          {showMobileFilters && (
-            <div className="xl:hidden flex justify-center mt-3">
-              <button
-                onClick={() => setShowMobileFilters(false)}
-                className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 dark:hover:bg-slate-850 text-slate-500 dark:text-slate-400 font-bold rounded-lg text-[11px] transition-colors shadow-xs"
-              >
-                <ChevronLeft size={12} className="rotate-90 text-slate-400" />
-                <span>▲ Ocultar Pesquisa</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+      <UniversalFilterBar
+        filters={filters}
+        filterDate={filterDate}
+        onSearchChange={setSearchTerm}
+        onDateChange={setFilterDate}
+        onWeekModeChange={setFilterWeekMode}
+        onPrevWeek={handlePrevWeek}
+        onNextWeek={handleNextWeek}
+        onHasObservationsChange={setFilterHasObservations}
+        onManualChange={setFilterManual}
+        onPriorityChange={setFilterPriority}
+        onDocSeriesChange={setFilterDocSeries}
+        onClientChange={setFilterClient}
+        onComercialChange={setFilterComercial}
+        onFamiliesChange={setFilterFamilies}
+        onReferenceChange={setFilterReference}
+        onStatusChange={setFilterStatus}
+        onArchivedChange={setFilterArchived}
+        onResetFilters={handleResetFilters}
+        hasActiveFilters={hasActiveFilters}
+        seriesOptions={seriesOptions}
+        clientOptions={clientOptions}
+        comercialOptions={comercialOptions}
+        familyOptions={familyOptions}
+        referenceOptions={referenceOptions}
+        isCompactDevice={isCompactDevice}
+        isHeaderVisible={isHeaderVisible}
+        showMobileFilters={showMobileFilters}
+        onCloseMobileFilters={() => setShowMobileFilters(false)}
+        weekExactTooltip="Apenas encomendas com entrega no setor na semana selecionada"
+        searchPlaceholder="Pesquisar Doc, Cliente, Ref, PO..."
+      />
 
       {/* Table */}
       <div className="flex-1 overflow-y-auto w-full relative" {...scrollHandlers}>

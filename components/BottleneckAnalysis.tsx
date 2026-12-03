@@ -11,6 +11,7 @@ import { calculateSectorOccupancy, OrderCapacityInfo } from '../utils/capacityUt
 import { formatDate } from '../utils/formatters';
 import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 import { useMobileHeader } from '../hooks/useMobileHeader';
+import { FILTER_BOX_SURFACE_CLASS } from './UniversalFilterBar';
 
 interface BottleneckAnalysisProps {
   orders: Order[];
@@ -146,8 +147,8 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
 
           <div className="flex flex-wrap items-center gap-3">
             {/* Seletor de Horizonte de Cálculo de Ocupação */}
-            <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700`}>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-2 flex items-center gap-1">
+            <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-1.5 ${FILTER_BOX_SURFACE_CLASS} px-2 py-1`}>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1.5 flex items-center gap-1">
                 <Gauge size={12} /> Horizonte:
               </span>
               {HORIZON_OPTIONS.map(opt => (
@@ -155,10 +156,10 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                   key={opt.days}
                   type="button"
                   onClick={() => setHorizonDays(opt.days)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                  className={`px-2 py-1 rounded-md text-[10.5px] font-semibold transition-colors cursor-pointer ${
                     horizonDays === opt.days
-                      ? 'bg-blue-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700'
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   {opt.label}

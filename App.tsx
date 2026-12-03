@@ -10,11 +10,17 @@ import ImportModal from './components/ImportModal';
 import Settings from './components/Settings';
 import StopReasons from './components/StopReasons';
 import Login from './components/Login';
-import { Order, User, LastErpUploadInfo } from './types';
-import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek } from './services/dataService';
+import { Order, User, LastErpUploadInfo, LastImportNewDocsInfo } from './types';
+import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB } from './services/dataService';
 import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOrderItemArchived, normalizeDocumentArchiveConsistency, setLocalArchiveOverride } from './utils/orderArchiveUtils';
 import { UniversalListingFilters } from './utils/listingFilterUtils';
 import { usePersistentUniversalFilters } from './hooks/useUniversalFilters';
+import {
+  loadDismissedNotificationMap,
+  isNotificationDismissed,
+  buildOrderAlertSignature,
+  DISMISSED_NOTIFICATIONS_EVENT,
+} from './utils/notificationDismissUtils';
 import { notificationService } from './services/notificationService';
 import { supabase, isSupabaseConfigured } from './src/services/supabase';
 import { WifiOff, CheckCircle2, X, Download, Loader2, Bell } from 'lucide-react';
@@ -66,6 +72,39 @@ const App: React.FC = () => {
 
   // Estado para notificações do sistema
   const [notification, setNotification] = React.useState<{message: string, type: 'success' | 'info'} | null>(null);
+  const [defaultStartView, setDefaultStartView] = React.useState<string>(() => getDefaultStartView());
+  const [dismissedNotifMap, setDismissedNotifMap] = React.useState<Record<string, string>>(() =>
+    loadDismissedNotificationMap()
+  );
+  const [lastImportNewDocs, setLastImportNewDocs] = React.useState<LastImportNewDocsInfo | null>(() => {
+    try {
+      const saved = sessionStorage.getItem('texflow_last_import_new_docs');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const updateLastImportNewDocs = React.useCallback((info: LastImportNewDocsInfo | null) => {
+    setLastImportNewDocs(info);
+    try {
+      if (info && info.docKeys.length > 0) {
+        sessionStorage.setItem('texflow_last_import_new_docs', JSON.stringify(info));
+      } else {
+        sessionStorage.removeItem('texflow_last_import_new_docs');
+      }
+    } catch {}
+  }, []);
+
+  React.useEffect(() => {
+    const syncDismissed = () => setDismissedNotifMap(loadDismissedNotificationMap());
+    window.addEventListener(DISMISSED_NOTIFICATIONS_EVENT, syncDismissed);
+    window.addEventListener('storage', syncDismissed);
+    return () => {
+      window.removeEventListener(DISMISSED_NOTIFICATIONS_EVENT, syncDismissed);
+      window.removeEventListener('storage', syncDismissed);
+    };
+  }, []);
 
   // Estado de Bloqueio Temporário do Login (Persistido no sessionStorage)
   const [loginLockoutUntil, setLoginLockoutUntil] = React.useState<number | null>(() => {
@@ -306,13 +345,17 @@ const App: React.FC = () => {
     const initData = async () => {
       setIsLoading(true);
       try {
-        const [savedData, savedStopReasons, initialUsers, savedCapacities, savedLastErpUpload] = await Promise.all([
+        const [savedData, savedStopReasons, initialUsers, savedCapacities, savedLastErpUpload, savedStartView] = await Promise.all([
           loadOrdersFromDB(),
           loadStopReasonsFromDB(),
           initializeDefaultUsers(),
           loadCapacitiesFromDB(),
-          loadLastErpUploadFromDB()
+          loadLastErpUploadFromDB(),
+          loadDefaultStartViewFromDB()
         ]);
+        if (savedStartView) {
+          setDefaultStartView(savedStartView);
+        }
 
         if (savedData && savedData.orders.length > 0) {
           setOrders(savedData.orders);
@@ -801,6 +844,20 @@ const App: React.FC = () => {
     let finalOrders: Order[] = [];
     let finalHeaders: Record<string, string> = {};
     let message = "";
+    let branchUpdatedCount = 0;
+
+    // Registar documentos já existentes antes da importação para identificar novos documentos adicionados
+    const preExistingDocKeys = new Set<string>();
+    orders.forEach(o => {
+      const k = getNormalizedDocKey(o);
+      if (k) preExistingDocKeys.add(k);
+    });
+    if (baseData?.orders && newData?.orders) {
+      baseData.orders.forEach(o => {
+        const k = getNormalizedDocKey(o);
+        if (k) preExistingDocKeys.add(k);
+      });
+    }
 
     // 1. Catalogar todo o histórico de arquivamento existente
     // Mapear por docNr (documento completo), por chave composta docNr-itemNr e por id
@@ -947,6 +1004,7 @@ const App: React.FC = () => {
 
       finalOrders = Array.from(mergedMap.values());
       finalHeaders = { ...baseData.headers, ...newData.headers };
+      branchUpdatedCount = updatedCount;
       const archivedCount = finalOrders.filter(o => o.isArchived).length;
       message = `Importação concluída: ${addedCount} novas linhas adicionadas, ${updatedCount} atualizadas (${archivedCount} arquivadas preservadas).`;
 
@@ -986,6 +1044,7 @@ const App: React.FC = () => {
 
         finalOrders = Array.from(mergedMap.values());
         finalHeaders = { ...excelHeaders, ...newData.headers };
+        branchUpdatedCount = updatedCount;
         const archivedCount = finalOrders.filter(o => o.isArchived).length;
         message = `Dados atualizados com sucesso: ${updatedCount} linhas atualizadas, ${addedCount} novas (${archivedCount} arquivadas preservadas).`;
       } else {
@@ -1039,6 +1098,38 @@ const App: React.FC = () => {
     });
 
     finalOrders = normalizeDocumentArchiveConsistency(finalOrders);
+
+    // Identificar todos os novos documentos adicionados nesta importação
+    const newDocKeysSet = new Set<string>();
+    const allPostDocKeysSet = new Set<string>();
+    let addedNewDocsLinesCount = 0;
+    finalOrders.forEach(o => {
+      const k = getNormalizedDocKey(o);
+      if (!k) return;
+      allPostDocKeysSet.add(k);
+      if (!preExistingDocKeys.has(k)) {
+        newDocKeysSet.add(k);
+        addedNewDocsLinesCount++;
+      }
+    });
+
+    const newDocsInfo: LastImportNewDocsInfo | null =
+      newDocKeysSet.size > 0
+        ? {
+            docKeys: Array.from(newDocKeysSet),
+            addedLinesCount: addedNewDocsLinesCount,
+            updatedLinesCount: branchUpdatedCount,
+            totalDocsAfterImport: allPostDocKeysSet.size,
+            importedAt: new Date().toISOString(),
+            source: meta?.source || (newData ? 'Excel ERP' : 'SQLite'),
+          }
+        : null;
+    updateLastImportNewDocs(newDocsInfo);
+
+    if (newDocsInfo) {
+      message = `${message} (${newDocsInfo.docKeys.length} ${newDocsInfo.docKeys.length === 1 ? 'novo documento adicionado' : 'novos documentos adicionados'})`;
+    }
+
     setOrders(finalOrders);
     setExcelHeaders(finalHeaders);
     setIsImportModalOpen(false);
@@ -1067,6 +1158,7 @@ const App: React.FC = () => {
             setOrders([]); 
             setExcelHeaders({});
             setLastErpUpload(null);
+            updateLastImportNewDocs(null);
             setNotification({ message: 'Dados da aplicação limpos com sucesso.', type: 'success' });
         } catch (error) {
             console.error(error);
@@ -1145,6 +1237,24 @@ const App: React.FC = () => {
       setActiveView('orders');
   };
   
+  const canUserAccessView = React.useCallback((user: User | null, viewId: string): boolean => {
+    if (!user || !user.permissions) return false;
+    const perms = user.permissions;
+    if (viewId === 'dashboard') return Boolean(perms.dashboard && perms.dashboard !== 'none');
+    if (viewId === 'orders' || viewId === 'order-position') return Boolean(perms.orders && perms.orders !== 'none');
+    if (viewId === 'timeline') return Boolean(perms.timeline && perms.timeline !== 'none');
+    if (viewId === 'bottleneck' || viewId === 'production-capacity') return user.role === 'admin';
+    if (viewId.startsWith('config')) {
+      return Boolean((perms.config && perms.config !== 'none') || (perms.stopReasons && perms.stopReasons !== 'none'));
+    }
+    if (viewId.startsWith('sector-')) {
+      const sectorId = viewId.replace('sector-', '');
+      const sectors = perms.sectors || {};
+      return Boolean(sectors[sectorId] && sectors[sectorId] !== 'none');
+    }
+    return false;
+  }, []);
+
   const getFirstAvailableView = (user: User | null): string => {
     if (!user || !user.permissions) return 'login';
 
@@ -1282,6 +1392,8 @@ const App: React.FC = () => {
           universalFilters={universalFilters}
           onUpdateUniversalFilters={updateUniversalFilters}
           onResetUniversalFilters={resetUniversalFilters}
+          lastImportNewDocs={lastImportNewDocs}
+          onClearNewImportedDocs={() => updateLastImportNewDocs(null)}
         />;
       case 'order-position':
         if (!currentUser?.permissions?.orders || currentUser?.permissions?.orders === 'none') {
@@ -1345,6 +1457,8 @@ const App: React.FC = () => {
             onTabChange={(t) => setActiveView(`config-${t}`)}
             shortcuts={shortcuts}
             onUpdateShortcuts={handleUpdateShortcuts}
+            defaultStartView={defaultStartView}
+            onUpdateDefaultStartView={(v) => setDefaultStartView(v)}
           />
         );
       case 'bottleneck':
@@ -1421,11 +1535,12 @@ const App: React.FC = () => {
         currentSectorId = activeView.replace('sector-', '');
     }
 
-    const alertOrders = nonArchivedOrders.filter(o => {
+    const groupedAlerts = new Map<string, Order[]>();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    nonArchivedOrders.forEach(o => {
         const hasObs = o.sectorObservations && Object.values(o.sectorObservations).some(v => typeof v === 'string' && v.trim() !== '');
-        
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
 
         let dateToCheck = o.requestedDate;
         if (currentSectorId) {
@@ -1439,14 +1554,24 @@ const App: React.FC = () => {
             }
         }
         
-        const isLate = dateToCheck && dateToCheck < today && o.qtyOpen > 0;
-        
-        return hasObs || isLate;
+        const isLate = Boolean(dateToCheck && dateToCheck < today && o.qtyOpen > 0);
+        if (!hasObs && !isLate) return;
+
+        const docKey = o.docNr || o.id;
+        const list = groupedAlerts.get(docKey);
+        if (list) list.push(o);
+        else groupedAlerts.set(docKey, [o]);
     });
-    
-    const uniqueDocs = new Set(alertOrders.map(o => o.docNr));
-    return uniqueDocs.size;
-  }, [nonArchivedOrders, activeView]);
+
+    let activeCount = 0;
+    groupedAlerts.forEach((docOrders, docKey) => {
+      const signature = buildOrderAlertSignature(docOrders, currentSectorId);
+      if (!isNotificationDismissed(docKey, signature, dismissedNotifMap)) {
+        activeCount++;
+      }
+    });
+    return activeCount;
+  }, [nonArchivedOrders, activeView, dismissedNotifMap]);
 
   // Se não estiver logado, mostra apenas o Login
   const handleGlobalSearch = (term: string) => {
@@ -1459,13 +1584,20 @@ const App: React.FC = () => {
   };
 
   if (!currentUser) {
-    const doLogin = (user: User) => {
-      // Determinar vista inicial baseada em permissões
+    const doLogin = async (user: User) => {
+      let configuredView = getDefaultStartView(user.id);
+      try {
+        configuredView = await loadDefaultStartViewFromDB(user.id);
+      } catch {}
+      setDefaultStartView(configuredView);
+
       let initialView = user.role === 'admin' ? 'dashboard' : 'orders';
-      const perms: any = user.permissions;
-      if (perms[initialView] === 'none') {
+      if (configuredView && configuredView !== 'auto' && canUserAccessView(user, configuredView)) {
+        initialView = configuredView;
+      } else if (!canUserAccessView(user, initialView)) {
         initialView = getFirstAvailableView(user);
       }
+
       setCurrentUser(user);
       setActiveView(initialView);
     };
@@ -1475,7 +1607,7 @@ const App: React.FC = () => {
         lockoutUntil={loginLockoutUntil}
         onSetLockoutUntil={setLoginLockoutUntil}
         onLogin={async (user) => {
-          doLogin(user);
+          await doLogin(user);
         }} 
       />
     );

@@ -1,16 +1,12 @@
 import React from 'react';
 import { 
-  Search, 
   ListFilter, 
   Calendar,
   AlertTriangle,
-  FileText,
   Database,
   Loader2,
-  Users,
   Tag,
   Check,
-  RotateCcw,
   ChevronLeft,
   ChevronRight,
   ChevronDown,
@@ -28,9 +24,11 @@ import {
   Pencil,
   ArrowUp,
   ArrowDown,
-  ArrowUpDown
+  ArrowUpDown,
+  Sparkles,
+  ExternalLink
 } from 'lucide-react';
-import { Order, OrderState, SectorState, User } from '../types';
+import { Order, OrderState, SectorState, User, LastImportNewDocsInfo } from '../types';
 import { getOrderState, getSectorState, exportOrdersToSQLite, getDirectoryHandle, getWeekRange, exportOrdersToExcel, loadExportColumnsConfig, exportCustomColumns, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
 import { formatDate } from '../utils/formatters';
 import { SECTORS } from '../constants';
@@ -41,8 +39,6 @@ import OrderChangeModal from './OrderChangeModal';
 import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey } from '../utils/orderArchiveUtils';
 import {
   UniversalListingFilters,
-  UNIVERSAL_STATUS_OPTIONS,
-  UNIVERSAL_PRIORITY_OPTIONS,
   getOrderSeriesValue,
   matchesUniversalStatus,
   matchesPriorityAndManual,
@@ -51,11 +47,8 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
-  getSearchHighlightClasses,
-  getSearchIconHighlightClass,
-  getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
-import FamilyFilterDropdown from './FamilyFilterDropdown';
+import UniversalFilterBar from './UniversalFilterBar';
 import ExportableColumnsModal from './ExportableColumnsModal';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import { usePersistentUniversalFilters } from '../hooks/useUniversalFilters';
@@ -79,6 +72,8 @@ interface OrderTableProps {
   universalFilters?: UniversalListingFilters;
   onUpdateUniversalFilters?: (patch: Partial<UniversalListingFilters>) => void;
   onResetUniversalFilters?: () => void;
+  lastImportNewDocs?: LastImportNewDocsInfo | null;
+  onClearNewImportedDocs?: () => void;
 }
 
 const ITEMS_PER_PAGE = 50;
@@ -107,7 +102,9 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   globalSearchTerm,
   universalFilters,
   onUpdateUniversalFilters,
-  onResetUniversalFilters
+  onResetUniversalFilters,
+  lastImportNewDocs,
+  onClearNewImportedDocs
 }) => {
   const {
     filters,
@@ -124,6 +121,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const deferredSearch = React.useDeferredValue(searchTerm);
 
   const filterDocSeries = filters.filterDocSeries;
+  const filterClient = filters.filterClient || 'All';
   const filterComercial = filters.filterComercial;
   const filterReference = filters.filterReference;
   const filterFamilies = filters.filterFamilies || [];
@@ -135,7 +133,8 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const filterDate = filters.filterDate;
   const filterWeekMode = filters.filterWeekMode;
 
-  const setFilterDocSeries = (val: string) => updateFilters({ filterDocSeries: val, filterComercial: 'All', filterReference: 'All' });
+  const setFilterDocSeries = (val: string) => updateFilters({ filterDocSeries: val, filterClient: 'All', filterComercial: 'All', filterReference: 'All' });
+  const setFilterClient = (val: string) => updateFilters({ filterClient: val, filterReference: 'All' });
   const setFilterComercial = (val: string) => updateFilters({ filterComercial: val, filterReference: 'All' });
   const setFilterReference = (val: string) => updateFilters({ filterReference: val });
   const setFilterFamilies = (val: string[]) => updateFilters({ filterFamilies: val });
@@ -146,6 +145,17 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const setFilterArchived = (val: 'all' | 'active' | 'archived') => updateFilters({ filterArchived: val });
   const setFilterDate = (val: Date | null) => updateFilters({ filterDate: val });
   const setFilterWeekMode = (val: 'exact' | 'cumulative') => updateFilters({ filterWeekMode: val });
+
+  // Estado para visualização separada dos novos documentos adicionados na última importação
+  const [showOnlyNewImportedDocs, setShowOnlyNewImportedDocs] = React.useState(false);
+  const [showNewImportedDocsModal, setShowNewImportedDocsModal] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!lastImportNewDocs || lastImportNewDocs.docKeys.length === 0) {
+      setShowOnlyNewImportedDocs(false);
+      setShowNewImportedDocsModal(false);
+    }
+  }, [lastImportNewDocs]);
 
   // Estado de Ordenação por Cabeçalho (Date, Priority, Client)
   const [sortField, setSortField] = React.useState<'date' | 'priority' | 'client' | null>(null);
@@ -318,10 +328,78 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const [tableExportSuccess, setTableExportSuccess] = React.useState(false);
   const [showExportConfigModal, setShowExportConfigModal] = React.useState(false);
 
-  const statusOptions = UNIVERSAL_STATUS_OPTIONS;
-  const priorityOptions = UNIVERSAL_PRIORITY_OPTIONS;
-
   const archivedDocNrs = React.useMemo(() => getArchivedDocNrSet(allOrders || orders), [allOrders, orders]);
+
+  const newImportedDocKeySet = React.useMemo(() => {
+    const keys = lastImportNewDocs?.docKeys || [];
+    return new Set(keys.map(k => String(k).trim()).filter(Boolean));
+  }, [lastImportNewDocs]);
+
+  const newlyAddedOrderLines = React.useMemo(() => {
+    if (newImportedDocKeySet.size === 0) return [];
+    const pool = allOrders || orders;
+    return pool.filter(o => {
+      const k = getNormalizedDocKey(o);
+      return !!k && newImportedDocKeySet.has(k);
+    });
+  }, [allOrders, orders, newImportedDocKeySet]);
+
+  const newImportedDocGroups = React.useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        docKey: string;
+        docNr: string;
+        docSeries: string;
+        clientName: string;
+        comercial: string;
+        po: string;
+        requestedDate: Date | null;
+        totalQtyRequested: number;
+        totalQtyOpen: number;
+        itemsCount: number;
+        references: string[];
+        mainOrder: Order;
+      }
+    >();
+
+    for (const o of newlyAddedOrderLines) {
+      const docKey = getNormalizedDocKey(o);
+      if (!docKey) continue;
+      let grp = map.get(docKey);
+      if (!grp) {
+        grp = {
+          docKey,
+          docNr: o.docNr || docKey,
+          docSeries: getOrderSeriesValue(o) || o.docSeries || '',
+          clientName: o.clientName || '-',
+          comercial: o.comercial || '-',
+          po: o.po || '-',
+          requestedDate: o.requestedDate || null,
+          totalQtyRequested: o.qtyRequested || 0,
+          totalQtyOpen: o.qtyOpen ?? (o.qtyRequested || 0),
+          itemsCount: 1,
+          references: o.reference ? [o.reference] : [],
+          mainOrder: o,
+        };
+        map.set(docKey, grp);
+      } else {
+        grp.itemsCount++;
+        grp.totalQtyRequested += o.qtyRequested || 0;
+        grp.totalQtyOpen += o.qtyOpen ?? (o.qtyRequested || 0);
+        if (o.reference && !grp.references.includes(o.reference)) {
+          grp.references.push(o.reference);
+        }
+        if (!grp.requestedDate && o.requestedDate) {
+          grp.requestedDate = o.requestedDate;
+        }
+      }
+    }
+
+    return Array.from(map.values()).sort((a, b) =>
+      a.docNr.localeCompare(b.docNr, 'pt', { numeric: true })
+    );
+  }, [newlyAddedOrderLines]);
 
   const scopedOrders = React.useMemo(() => {
     if (filterArchived === 'active') {
@@ -347,6 +425,18 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     return Array.from(set).sort();
   }, [scopedOrders, filterDocSeries]);
 
+  const clientOptions = React.useMemo(() => {
+    let filtered = scopedOrders;
+    if (filterDocSeries !== 'All') {
+        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    }
+    if (filterComercial !== 'All') {
+        filtered = filtered.filter(o => o.comercial === filterComercial);
+    }
+    const set = new Set(filtered.map(o => o.clientName).filter(Boolean));
+    return Array.from(set).sort();
+  }, [scopedOrders, filterDocSeries, filterComercial]);
+
   const familyOptions = React.useMemo(() => {
     let filtered = scopedOrders;
     if (filterDocSeries !== 'All') {
@@ -355,8 +445,11 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     if (filterComercial !== 'All') {
         filtered = filtered.filter(o => o.comercial === filterComercial);
     }
+    if (filterClient !== 'All') {
+        filtered = filtered.filter(o => o.clientName === filterClient);
+    }
     return buildFamilyOptions(filtered.map(o => o.family), filterFamilies);
-  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
 
   const referenceOptions = React.useMemo(() => {
     let filtered = scopedOrders;
@@ -366,12 +459,15 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     if (filterComercial !== 'All') {
         filtered = filtered.filter(o => o.comercial === filterComercial);
     }
+    if (filterClient !== 'All') {
+        filtered = filtered.filter(o => o.clientName === filterClient);
+    }
     if (filterFamilies.length > 0) {
         filtered = filtered.filter(o => matchesFamilyFilter(o.family, filterFamilies));
     }
     const set = new Set(filtered.map(o => o.reference).filter(Boolean));
     return Array.from(set).sort();
-  }, [scopedOrders, filterDocSeries, filterComercial, filterFamilies]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
 
   const hasObservations = React.useCallback((order: Order) => hasOrderAnyObservation(order), []);
 
@@ -413,7 +509,13 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     }
 
     return scopedOrders.filter(o => {
+      if (showOnlyNewImportedDocs && newImportedDocKeySet.size > 0) {
+        const key = getNormalizedDocKey(o);
+        if (!key || !newImportedDocKeySet.has(key)) return false;
+      }
+
       const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
+      const matchesClient = filterClient === 'All' || o.clientName === filterClient;
       const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
       const matchesFamilies = matchesFamilyFilter(o.family, filterFamilies);
       const matchesReference = filterReference === 'All' || o.reference === filterReference;
@@ -478,20 +580,21 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                             (o.family || '').toLowerCase().includes(search) ||
                             (o.sizeDesc || '').toLowerCase().includes(search);
       
-      return matchesDocSeries && matchesComercial && matchesFamilies && matchesReference && matchesStatus && matchesSearch && matchesObservations && matchesWeek && matchesFlags;
+      return matchesDocSeries && matchesClient && matchesComercial && matchesFamilies && matchesReference && matchesStatus && matchesSearch && matchesObservations && matchesWeek && matchesFlags;
     });
-  }, [scopedOrders, deferredSearch, globalSearchTerm, filterStatus, filterDocSeries, filterComercial, filterFamilies, filterReference, filterHasObservations, docNrsWithObservations, hasObservations, filterDate, filterWeekMode, filterPriority, filterManual, activeFilter]);
+  }, [scopedOrders, deferredSearch, globalSearchTerm, filterStatus, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterHasObservations, docNrsWithObservations, hasObservations, filterDate, filterWeekMode, filterPriority, filterManual, activeFilter, showOnlyNewImportedDocs, newImportedDocKeySet]);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived]);
+  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
 
   React.useEffect(() => {
     setSelectedOrderIds(new Set());
-  }, [deferredSearch, filterDocSeries, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived]);
+  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
 
   const handleResetFilters = () => {
     resetFilters();
+    setShowOnlyNewImportedDocs(false);
   };
 
   const toggleHeaderPriorityFilter = () => {
@@ -1230,276 +1333,136 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         </div>
       </div>
 
-      <div className={`transition-all duration-300 ease-in-out xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto ${
-        showMobileFilters && (!isCompactDevice || isHeaderVisible)
-          ? 'max-h-[1400px] opacity-100' 
-          : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
-      }`}>
-        {/* Header / Toolbar */}
-        <div className="flex-shrink-0 p-4 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
-          <div className="flex flex-col xl:flex-row gap-2.5 items-stretch xl:items-center">
-            <div className="relative flex-1 min-w-[180px]">
-              <Search className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(searchTerm.trim() !== '')}`} size={13} />
-              <input 
-                type="text" 
-                placeholder="Pesquisar texto..." 
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className={`w-full pl-8 ${searchTerm.trim() !== '' ? 'pr-8' : 'pr-3'} py-1.5 border rounded-lg outline-none focus:ring-1 focus:ring-blue-500 text-[11px] shadow-2xs transition-all h-full ${getSearchHighlightClasses(searchTerm.trim() !== '')}`}
-              />
-              {searchTerm.trim() !== '' && (
-                <button
-                  type="button"
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
-                  title="Limpar pesquisa"
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
+      <UniversalFilterBar
+        filters={filters}
+        filterDate={filterDate}
+        onSearchChange={setSearchTerm}
+        onDateChange={setFilterDate}
+        onWeekModeChange={setFilterWeekMode}
+        onPrevWeek={handlePrevWeek}
+        onNextWeek={handleNextWeek}
+        onHasObservationsChange={setFilterHasObservations}
+        onManualChange={setFilterManual}
+        onPriorityChange={setFilterPriority}
+        onDocSeriesChange={setFilterDocSeries}
+        onClientChange={setFilterClient}
+        onComercialChange={setFilterComercial}
+        onFamiliesChange={setFilterFamilies}
+        onReferenceChange={setFilterReference}
+        onStatusChange={setFilterStatus}
+        onArchivedChange={setFilterArchived}
+        onResetFilters={handleResetFilters}
+        hasActiveFilters={hasActiveFilters}
+        seriesOptions={seriesOptions}
+        clientOptions={clientOptions}
+        comercialOptions={comercialOptions}
+        familyOptions={familyOptions}
+        referenceOptions={referenceOptions}
+        isCompactDevice={isCompactDevice}
+        isHeaderVisible={isHeaderVisible}
+        showMobileFilters={showMobileFilters}
+        onCloseMobileFilters={() => setShowMobileFilters(false)}
+        searchPlaceholder="Pesquisar Doc, Cliente, Ref, PO..."
+        extraControls={
+          <div className="md:hidden flex items-center gap-1">
+            <button
+              onClick={handleTableExport}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setShowExportConfigModal(true);
+              }}
+              disabled={isExportingTable}
+              className="p-1.5 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:bg-green-400 transition-all shadow-2xs active:scale-95"
+              title="Exportar Tabela Editável • Clique direito para configurar colunas"
+            >
+              {isExportingTable ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+            </button>
 
-            <div className="flex flex-wrap gap-1.5 items-center">
-              {hasActiveFilters && (
-                <button
-                  onClick={handleResetFilters}
-                  className="bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-800 rounded-lg p-1.5 shadow-2xs transition-colors active:scale-95 flex items-center justify-center"
-                  title="Limpar todos os filtros e pesquisa"
-                >
-                  <RotateCcw size={13} />
-                </button>
-              )}
-              
-              {/* Seletor de Semana com modo Só Semana vs Até à Semana */}
-              {!filterDate ? (
-                <button 
-                  onClick={() => setFilterDate(new Date())}
-                  className="flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-semibold"
-                  title="Filtrar por Semana"
-                >
-                   <Calendar size={13} className="text-slate-400" />
-                   <span>Filtrar Semana</span>
-                </button>
-              ) : (
-                <div className="flex flex-wrap sm:flex-nowrap items-center bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-800 rounded-lg shadow-2xs overflow-hidden grow md:grow-0">
-                  <button onClick={handlePrevWeek} className="px-1.5 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-800/50 text-blue-600 dark:text-blue-300 transition-colors" title="Semana anterior">
-                    <ChevronLeft size={14} />
-                  </button>
-                  <div className="px-1.5 flex flex-col items-center justify-center min-w-[85px]">
-                    <span className="text-[9px] font-black uppercase text-blue-500 dark:text-blue-400 leading-none">
-                      Semana {getISOWeek(filterDate)}
-                    </span>
-                    <span className="text-[9px] font-medium text-blue-700 dark:text-blue-200 leading-none mt-0.5">
-                       {(() => {
-                         const {start, end} = getWeekRange(filterDate);
-                         return `${start.getDate()} ${start.toLocaleString('pt-PT', {month: 'short'})} - ${end.getDate()} ${end.toLocaleString('pt-PT', {month: 'short'})}`;
-                       })()}
-                    </span>
-                  </div>
-                  <button onClick={handleNextWeek} className="px-1.5 py-1.5 hover:bg-blue-100 dark:hover:bg-blue-800/50 text-blue-600 dark:text-blue-300 transition-colors" title="Semana seguinte">
-                    <ChevronRight size={14} />
-                  </button>
-                  
-                  {/* Seletor de Modo: Só Semana vs Até à Semana */}
-                  <div className="flex items-center border-l border-blue-200 dark:border-blue-800 px-1 py-0.5 gap-0.5 bg-white/60 dark:bg-slate-900/60">
-                    <button
-                      type="button"
-                      onClick={() => setFilterWeekMode('exact')}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all ${
-                        filterWeekMode === 'exact'
-                          ? 'bg-blue-600 text-white shadow-2xs'
-                          : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40'
-                      }`}
-                      title="Apenas encomendas com entrega na semana selecionada"
-                    >
-                      Só Semana
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFilterWeekMode('cumulative')}
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold transition-all ${
-                        filterWeekMode === 'cumulative'
-                          ? 'bg-blue-600 text-white shadow-2xs'
-                          : 'text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40'
-                      }`}
-                      title="Todas as encomendas anteriores e até à semana selecionada"
-                    >
-                      ≤ Até à Semana
-                    </button>
-                  </div>
+            <button
+              onClick={handleExcelExport}
+              disabled={isExportingExcel}
+              className="p-1.5 bg-slate-600 text-white rounded-md hover:bg-slate-700 disabled:bg-slate-400 transition-all shadow-2xs active:scale-95"
+              title="Exportar Excel"
+            >
+              {isExportingExcel ? <Loader2 size={13} className="animate-spin" /> : <FileSpreadsheet size={13} />}
+            </button>
 
-                  <div className="w-px h-5 bg-blue-200 dark:bg-blue-800 mx-0.5"></div>
-                  <button onClick={() => setFilterDate(null)} className="px-1.5 py-1.5 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-blue-400 dark:text-blue-300 hover:text-rose-500 dark:hover:text-rose-400 transition-colors" title="Remover filtro de semana">
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
-
-              {/* Botão Filtro de Observações */}
+            {user?.permissions?.config === 'write' && (
               <button
-                type="button"
-                onClick={() => setFilterHasObservations(!filterHasObservations)}
-                className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-all text-[11px] font-semibold active:scale-95 cursor-pointer select-none ${
-                  filterHasObservations
-                    ? 'bg-blue-600 text-white border-blue-600 shadow-xs ring-1 ring-blue-400/30'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-                title={filterHasObservations ? "A mostrar apenas encomendas com observações (clique para mostrar todas)" : "Filtrar encomendas onde o campo com observações esteja preenchido"}
+                onClick={handleExport}
+                disabled={isExporting}
+                className="p-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-blue-400 transition-all shadow-2xs active:scale-95"
+                title="Exportar Base de Dados (SQLite)"
               >
-                <Eye size={13} className={filterHasObservations ? "text-white" : "text-blue-500"} />
-                <span>Com Observações</span>
-                {filterHasObservations && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-white ml-0.5 animate-pulse" />
-                )}
+                {isExporting ? <Loader2 size={13} className="animate-spin" /> : <Database size={13} />}
               </button>
-
-              {/* Botão Filtro Conf. Manual (M) */}
-              <button
-                type="button"
-                onClick={() => setFilterManual(!filterManual)}
-                className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-all text-[11px] font-semibold active:scale-95 cursor-pointer select-none ${
-                  filterManual
-                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs ring-1 ring-indigo-400/30'
-                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-                title="Filtrar por Confeção Manual (M)"
-              >
-                <span className={`w-3.5 h-3.5 rounded text-[8px] font-black flex items-center justify-center ${filterManual ? 'bg-white text-indigo-600' : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'}`}>M</span>
-                <span>Conf. Manual</span>
-              </button>
-
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterPriority !== 'All')}`}>
-                <Flag size={13} className={`shrink-0 ${filterPriority !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[105px] w-full md:w-auto"
-                  value={filterPriority}
-                  onChange={(e) => setFilterPriority(e.target.value)}
-                >
-                  {priorityOptions.map(opt => <option key={opt.id} value={opt.id} className="dark:bg-slate-900">{opt.label}</option>)}
-                </select>
-              </div>
-
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterDocSeries !== 'All')}`}>
-                <FileText size={13} className={`shrink-0 ${filterDocSeries !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[75px] w-full md:w-auto"
-                  value={filterDocSeries}
-                  onChange={(e) => setFilterDocSeries(e.target.value)}
-                >
-                  <option value="All" className="dark:bg-slate-900">Todas as Séries</option>
-                  {seriesOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
-                </select>
-              </div>
-
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterComercial !== 'All')}`}>
-                <Users size={13} className={`shrink-0 ${filterComercial !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
-                  value={filterComercial}
-                  onChange={(e) => setFilterComercial(e.target.value)}
-                  disabled={comercialOptions.length === 0 && filterDocSeries === 'All'}
-                >
-                  <option value="All" className="dark:bg-slate-900">Todos os Comerciais</option>
-                  {comercialOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
-                </select>
-              </div>
-
-              <FamilyFilterDropdown
-                options={familyOptions}
-                selectedFamilies={filterFamilies}
-                onChange={setFilterFamilies}
-                size="md"
-              />
-
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterReference !== 'All')}`}>
-                <Tag size={13} className={`shrink-0 ${filterReference !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[110px] max-w-[180px] w-full md:w-auto truncate"
-                  value={filterReference}
-                  onChange={(e) => setFilterReference(e.target.value)}
-                  disabled={referenceOptions.length === 0}
-                >
-                  <option value="All" className="dark:bg-slate-900">Todas as Referências</option>
-                  {referenceOptions.map(opt => <option key={opt} value={opt} className="dark:bg-slate-900">{opt}</option>)}
-                </select>
-              </div>
-
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterStatus !== 'All')}`}>
-                <ListFilter size={13} className={`shrink-0 ${filterStatus !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select 
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[100px] w-full md:w-auto"
-                  value={filterStatus}
-                  onChange={(e) => setFilterStatus(e.target.value)}
-                >
-                  {statusOptions.map(opt => <option key={opt.id} value={opt.id} className="dark:bg-slate-900">{opt.label}</option>)}
-                </select>
-              </div>
-
-              <div className={`flex items-center gap-1.5 border rounded-lg px-2.5 py-1.5 shadow-2xs grow md:grow-0 transition-colors ${getSelectFilterHighlightClasses(filterArchived !== 'active')}`}>
-                <Archive size={13} className={`shrink-0 ${filterArchived !== 'active' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select
-                  className="bg-transparent outline-none text-[11px] font-semibold cursor-pointer min-w-[75px] w-full md:w-auto"
-                  value={filterArchived}
-                  onChange={(e) => setFilterArchived(e.target.value as 'all' | 'active' | 'archived')}
-                >
-                  <option value="active" className="dark:bg-slate-900">Ativas</option>
-                  <option value="archived" className="dark:bg-slate-900">Arquivadas</option>
-                  <option value="all" className="dark:bg-slate-900">Todas</option>
-                </select>
-              </div>
-
-              {/* Botões Mobile */}
-              <div className="md:hidden flex gap-1.5">
-                <button
-                  onClick={handleTableExport}
-                  onContextMenu={(e) => {
-                    e.preventDefault();
-                    setShowExportConfigModal(true);
-                  }}
-                  disabled={isExportingTable}
-                  className="p-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:bg-green-400 transition-all shadow-2xs active:scale-95"
-                  title="Exportar Tabela Editável • Clique direito para configurar colunas"
-                >
-                  {isExportingTable ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
-                </button>
-
-                <button 
-                  onClick={handleExcelExport}
-                  disabled={isExportingExcel}
-                  className="p-1.5 bg-slate-600 text-white rounded-lg hover:bg-slate-700 disabled:bg-slate-400 transition-all shadow-2xs active:scale-95"
-                 title="Exportar Excel"
-                >
-                  {isExportingExcel ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}
-                </button>
-
-                {user?.permissions?.config === 'write' && (
-                    <button 
-                    onClick={handleExport}
-                    disabled={isExporting}
-                    className="p-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-400 transition-all shadow-2xs active:scale-95"
-                    title="Exportar Base de Dados (SQLite)"
-                    >
-                    {isExporting ? <Loader2 size={14} className="animate-spin" /> : <Database size={14} />}
-                    </button>
-                )}
-              </div>
-            </div>
-            
-            {/* Collapse button at the bottom of the filters inside mobile/tablet */}
-            {showMobileFilters && (
-              <div className="xl:hidden flex justify-center mt-3 pt-2 border-t border-slate-200/50 dark:border-slate-850/50">
-                <button
-                  onClick={() => setShowMobileFilters(false)}
-                  className="flex items-center gap-1.5 px-3 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 dark:hover:bg-slate-850 text-slate-500 dark:text-slate-400 font-bold rounded-lg text-[11px] transition-colors shadow-xs"
-                >
-                  <ChevronLeft size={12} className="rotate-90 text-slate-400" />
-                  <span>▲ Ocultar Filtros</span>
-                </button>
-              </div>
             )}
           </div>
+        }
+      />
+
+      {/* Banner de Novos Documentos Adicionados na Importação */}
+      {lastImportNewDocs && newImportedDocGroups.length > 0 && (
+        <div className="shrink-0 bg-emerald-50/90 dark:bg-emerald-950/40 border-b border-emerald-200 dark:border-emerald-800/80 px-3 md:px-6 py-2 flex flex-wrap items-center justify-between gap-2 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="p-1.5 rounded-lg bg-emerald-600 text-white shrink-0 shadow-2xs">
+              <Sparkles size={13} />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-xs font-black text-emerald-900 dark:text-emerald-100">
+                  {newImportedDocGroups.length} {newImportedDocGroups.length === 1 ? 'novo documento adicionado' : 'novos documentos adicionados'}
+                </span>
+                <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">
+                  {newlyAddedOrderLines.length} {newlyAddedOrderLines.length === 1 ? 'linha' : 'linhas'}
+                </span>
+                {lastImportNewDocs.updatedLinesCount > 0 && (
+                  <span className="text-[10.5px] text-emerald-700/80 dark:text-emerald-300/80">
+                    • {lastImportNewDocs.updatedLinesCount} atualizadas
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowNewImportedDocsModal(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
+            >
+              <ExternalLink size={12} />
+              <span>Ver Separadamente ({newImportedDocGroups.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowOnlyNewImportedDocs(prev => !prev)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-bold border transition-colors cursor-pointer ${
+                showOnlyNewImportedDocs
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-2xs'
+                  : 'bg-white dark:bg-slate-900 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100/60 dark:hover:bg-emerald-900/40'
+              }`}
+            >
+              <Filter size={11} />
+              <span>{showOnlyNewImportedDocs ? 'A mostrar só novos' : 'Filtrar só novos na lista'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowOnlyNewImportedDocs(false);
+                setShowNewImportedDocsModal(false);
+                if (onClearNewImportedDocs) onClearNewImportedDocs();
+              }}
+              className="p-1 rounded-md text-emerald-700 dark:text-emerald-300 hover:bg-emerald-200/70 dark:hover:bg-emerald-900/60 transition-colors cursor-pointer"
+              title="Dispensar resumo de novos documentos"
+            >
+              <X size={14} />
+            </button>
+          </div>
         </div>
-      </div>
+      )}
       
       <div 
         className="flex-1 overflow-y-auto w-full relative" 
@@ -2647,6 +2610,151 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         pageLabel="Listagem de Encomendas"
         customExportFn={exportOrdersWithColumns}
       />
+
+      {/* Modal de Novos Documentos Adicionados na Última Importação */}
+      {showNewImportedDocsModal && lastImportNewDocs && newImportedDocGroups.length > 0 && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-6 animate-in fade-in duration-150"
+          onClick={() => setShowNewImportedDocsModal(false)}
+        >
+          <div
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-emerald-50/70 dark:bg-emerald-950/30">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 rounded-xl bg-emerald-600 text-white shrink-0">
+                  <Sparkles size={18} />
+                </div>
+                <div className="min-w-0">
+                  <h3 className="text-sm md:text-base font-black text-slate-800 dark:text-white truncate">
+                    Novos Documentos Adicionados ({newImportedDocGroups.length})
+                  </h3>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    {newlyAddedOrderLines.length} linhas novas
+                    {lastImportNewDocs.source ? ` • Origem: ${lastImportNewDocs.source}` : ''}
+                    {lastImportNewDocs.importedAt
+                      ? ` • ${new Date(lastImportNewDocs.importedAt).toLocaleString('pt-PT')}`
+                      : ''}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const now = new Date();
+                    const stamp = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
+                    exportOrdersToExcel(newlyAddedOrderLines, excelHeaders, `Novos_Documentos_${stamp}.xlsx`);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
+                >
+                  <FileSpreadsheet size={13} />
+                  <span>Exportar Novos (Excel)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowNewImportedDocsModal(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                  title="Fechar"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-4">
+              <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="bg-slate-100 dark:bg-slate-800/80 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <tr>
+                      <th className="px-3 py-2">Documento</th>
+                      <th className="px-3 py-2">Cliente / Comercial</th>
+                      <th className="px-3 py-2">PO / Referências</th>
+                      <th className="px-3 py-2 text-center">Linhas</th>
+                      <th className="px-3 py-2 text-right">Qtd. Pedida</th>
+                      <th className="px-3 py-2 text-center">Entrega</th>
+                      <th className="px-3 py-2 text-right">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {newImportedDocGroups.map(grp => (
+                      <tr key={grp.docKey} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                        <td className="px-3 py-2 font-black text-slate-800 dark:text-white whitespace-nowrap">
+                          {grp.docNr}
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="font-bold text-slate-700 dark:text-slate-200 truncate max-w-[200px]">
+                            {grp.clientName}
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate max-w-[200px]">
+                            {grp.comercial}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="font-medium text-slate-600 dark:text-slate-300 truncate max-w-[180px]">
+                            {grp.po !== '-' ? `PO: ${grp.po}` : '-'}
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate max-w-[180px]">
+                            {grp.references.slice(0, 3).join(', ')}
+                            {grp.references.length > 3 ? ` (+${grp.references.length - 3})` : ''}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[11px]">
+                            {grp.itemsCount}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-right font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap">
+                          {grp.totalQtyRequested.toLocaleString('pt-PT')}
+                        </td>
+                        <td className="px-3 py-2 text-center text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {grp.requestedDate ? formatDate(grp.requestedDate) : '-'}
+                        </td>
+                        <td className="px-3 py-2 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowNewImportedDocsModal(false);
+                              onViewDetails(grp.mainOrder);
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-blue-50 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition-colors cursor-pointer"
+                          >
+                            <span>Abrir</span>
+                            <ExternalLink size={11} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/70 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowOnlyNewImportedDocs(true);
+                  setShowNewImportedDocsModal(false);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
+              >
+                <Filter size={12} />
+                <span>Filtrar Apenas Novos na Listagem</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowNewImportedDocsModal(false)}
+                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 });

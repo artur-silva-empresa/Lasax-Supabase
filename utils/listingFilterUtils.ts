@@ -7,6 +7,7 @@ export type WeekFilterMode = 'exact' | 'cumulative';
 export interface UniversalListingFilters {
   searchTerm: string;
   filterDocSeries: string;
+  filterClient: string;
   filterComercial: string;
   filterReference: string;
   filterFamilies: string[];
@@ -29,6 +30,7 @@ export const FAMILY_FILTER_PRESET: string[] = [
 export const DEFAULT_UNIVERSAL_FILTERS: UniversalListingFilters = {
   searchTerm: '',
   filterDocSeries: 'All',
+  filterClient: 'All',
   filterComercial: 'All',
   filterReference: 'All',
   filterFamilies: [],
@@ -212,6 +214,7 @@ export const hasActiveUniversalFilters = (f: UniversalListingFilters): boolean =
   return (
     f.searchTerm !== '' ||
     f.filterDocSeries !== 'All' ||
+    f.filterClient !== 'All' ||
     f.filterComercial !== 'All' ||
     f.filterReference !== 'All' ||
     (f.filterFamilies && f.filterFamilies.length > 0) ||
@@ -231,6 +234,7 @@ export const countActiveUniversalFilters = (f: UniversalListingFilters): number 
   if (f.filterDate) count++;
   if (f.filterPriority !== 'All') count++;
   if (f.filterDocSeries !== 'All') count++;
+  if (f.filterClient !== 'All') count++;
   if (f.filterComercial !== 'All') count++;
   if (f.filterReference !== 'All') count++;
   if (f.filterFamilies && f.filterFamilies.length > 0) count++;
@@ -275,6 +279,7 @@ export const deserializeUniversalFilters = (raw: unknown): UniversalListingFilte
   return {
     searchTerm: typeof obj.searchTerm === 'string' ? obj.searchTerm : DEFAULT_UNIVERSAL_FILTERS.searchTerm,
     filterDocSeries: typeof obj.filterDocSeries === 'string' ? obj.filterDocSeries : DEFAULT_UNIVERSAL_FILTERS.filterDocSeries,
+    filterClient: typeof obj.filterClient === 'string' ? obj.filterClient : DEFAULT_UNIVERSAL_FILTERS.filterClient,
     filterComercial: typeof obj.filterComercial === 'string' ? obj.filterComercial : DEFAULT_UNIVERSAL_FILTERS.filterComercial,
     filterReference: typeof obj.filterReference === 'string' ? obj.filterReference : DEFAULT_UNIVERSAL_FILTERS.filterReference,
     filterFamilies: parsedFamilies,

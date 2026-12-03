@@ -50,6 +50,7 @@ export interface User {
   name: string;
   permissions: UserPermissions;
   notificationPreferences?: NotificationPreferences;
+  defaultView?: string;
 }
 
 export interface Sector {
@@ -175,6 +176,15 @@ export interface LastErpUploadInfo {
   source?: string;
   uploadedBy?: string;
   recordsCount?: number;
+}
+
+export interface LastImportNewDocsInfo {
+  docKeys: string[];
+  addedLinesCount: number;
+  updatedLinesCount: number;
+  totalDocsAfterImport: number;
+  importedAt: string;
+  source: string;
 }
 
 export interface DashboardKPIs {
