@@ -154,6 +154,59 @@ export const getOrderPositionStage = (order: Order): {
   };
 };
 
+// Calcula quantas peças de uma encomenda estão ATUALMENTE em cada sector (ainda em produção,
+// descontando as peças que já transitaram para os sectores seguintes ou foram faturadas).
+export const getOrderPiecesInSector = (order: Order) => {
+  const req = Math.max(0, order.qtyRequested || 0);
+  const billed = Math.max(0, order.qtyBilled || 0);
+  const open = order.qtyOpen !== undefined ? Math.max(0, order.qtyOpen) : Math.max(0, req - billed);
+
+  if (open <= 0) {
+    return {
+      tecelagem: 0,
+      felpo_cru: 0,
+      tinturaria: 0,
+      confeccao: 0,
+      embalagem: 0,
+      expedicao: 0,
+    };
+  }
+
+  const fQty = Math.max(0, order.felpoCruQty || 0);
+  const tQty = Math.max(0, order.tinturariaQty || 0);
+  const cQty = Math.max(0, (order.confRoupoesQty || 0) + (order.confFelposQty || 0));
+  const eQty = Math.max(0, order.embAcabQty || 0);
+  const sQty = Math.max(0, order.stockCxQty || 0);
+
+  const hasSectorQty = Math.max(fQty, tQty, cQty, eQty, sQty) > 0;
+
+  // Máximo já transitado para fases posteriores (evita dupla contagem mesmo que alguma fase intermédia esteja a 0)
+  const afterExpedicao = billed;
+  const afterEmbalagem = Math.max(sQty, afterExpedicao);
+  const afterConfeccao = Math.max(eQty, afterEmbalagem);
+  const afterTinturaria = Math.max(cQty, afterConfeccao);
+  const afterFelpoCru = Math.max(tQty, afterTinturaria);
+  const afterTecelagem = Math.max(fQty, afterFelpoCru);
+
+  const expedicao = Math.max(0, Math.min(sQty - afterExpedicao, open));
+  const embalagem = Math.max(0, eQty - afterEmbalagem);
+  const confeccao = Math.max(0, cQty - afterConfeccao);
+  const tinturaria = Math.max(0, tQty - afterTinturaria);
+  const felpo_cru = Math.max(0, fQty - afterFelpoCru);
+  const tecelagem = hasSectorQty && afterTecelagem < req
+    ? Math.max(0, Math.min(req - afterTecelagem, open))
+    : 0;
+
+  return {
+    tecelagem,
+    felpo_cru,
+    tinturaria,
+    confeccao,
+    embalagem,
+    expedicao,
+  };
+};
+
 export const OrderPosition: React.FC<OrderPositionProps> = ({
   orders,
   allOrders,
@@ -413,14 +466,18 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       }
 
       if (filterSector !== 'All') {
-        switch (filterSector) {
-          case 'tecelagem': if (!((o.felpoCruQty || 0) > 0 || !!o.dataTec)) return false; break;
-          case 'felpo_cru': if (!((o.felpoCruQty || 0) > 0)) return false; break;
-          case 'tinturaria': if (!((o.tinturariaQty || 0) > 0)) return false; break;
-          case 'confeccao': if (!(((o.confRoupoesQty || 0) + (o.confFelposQty || 0)) > 0)) return false; break;
-          case 'embalagem': if (!((o.embAcabQty || 0) > 0)) return false; break;
-          case 'expedicao': if (!((o.stockCxQty || 0) > 0)) return false; break;
-          case 'open': if (!((o.qtyOpen || 0) > 0 && !(o.felpoCruQty || o.tinturariaQty || o.confRoupoesQty || o.confFelposQty || o.embAcabQty || o.stockCxQty))) return false; break;
+        if (filterSector === 'open') {
+          if (!((o.qtyOpen || 0) > 0 && !(o.felpoCruQty || o.tinturariaQty || o.confRoupoesQty || o.confFelposQty || o.embAcabQty || o.stockCxQty))) return false;
+        } else {
+          const pieces = getOrderPiecesInSector(o);
+          switch (filterSector) {
+            case 'tecelagem': if (pieces.tecelagem <= 0) return false; break;
+            case 'felpo_cru': if (pieces.felpo_cru <= 0) return false; break;
+            case 'tinturaria': if (pieces.tinturaria <= 0) return false; break;
+            case 'confeccao': if (pieces.confeccao <= 0) return false; break;
+            case 'embalagem': if (pieces.embalagem <= 0) return false; break;
+            case 'expedicao': if (pieces.expedicao <= 0) return false; break;
+          }
         }
       }
 
@@ -610,25 +667,21 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       totalBilled += (o.qtyBilled || 0);
       totalOpen += (o.qtyOpen || 0);
 
-      const fQty = o.felpoCruQty || 0;
-      const tQty = o.tinturariaQty || 0;
-      const cQty = (o.confRoupoesQty || 0) + (o.confFelposQty || 0);
-      const eQty = o.embAcabQty || 0;
-      const sQty = o.stockCxQty || 0;
+      const pieces = getOrderPiecesInSector(o);
 
-      tecelagemQty += fQty;
-      felpoCruQty += fQty;
-      tinturariaQty += tQty;
-      confeccaoQty += cQty;
-      embalagemQty += eQty;
-      expedicaoQty += sQty;
+      tecelagemQty += pieces.tecelagem;
+      felpoCruQty += pieces.felpo_cru;
+      tinturariaQty += pieces.tinturaria;
+      confeccaoQty += pieces.confeccao;
+      embalagemQty += pieces.embalagem;
+      expedicaoQty += pieces.expedicao;
 
-      if (fQty > 0 || o.dataTec) sectorOrderCounts.tecelagem++;
-      if (fQty > 0) sectorOrderCounts.felpo_cru++;
-      if (tQty > 0) sectorOrderCounts.tinturaria++;
-      if (cQty > 0) sectorOrderCounts.confeccao++;
-      if (eQty > 0) sectorOrderCounts.embalagem++;
-      if (sQty > 0) sectorOrderCounts.expedicao++;
+      if (pieces.tecelagem > 0) sectorOrderCounts.tecelagem++;
+      if (pieces.felpo_cru > 0) sectorOrderCounts.felpo_cru++;
+      if (pieces.tinturaria > 0) sectorOrderCounts.tinturaria++;
+      if (pieces.confeccao > 0) sectorOrderCounts.confeccao++;
+      if (pieces.embalagem > 0) sectorOrderCounts.embalagem++;
+      if (pieces.expedicao > 0) sectorOrderCounts.expedicao++;
     });
 
     return {
@@ -1207,7 +1260,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                       ? 'bg-blue-50/90 dark:bg-blue-900/30 border-blue-400 dark:border-blue-600 ring-1 ring-blue-400/50' 
                       : 'bg-slate-50/80 dark:bg-slate-900/60 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 border-slate-200/80 dark:border-slate-800'
                   }`}
-                  title={`Filtrar encomendas com peças no sector ${sec.name}`}
+                  title={`Filtrar encomendas com peças atualmente em ${sec.name} (${metric.qty.toLocaleString('pt-PT')} UN em produção)`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1 truncate">
