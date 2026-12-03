@@ -1,5 +1,5 @@
 import { Order, OrderState } from '../types';
-import { getOrderState } from '../services/dataService';
+import { getOrderState, getISOWeek } from '../services/dataService';
 
 export type ArchiveFilterMode = 'active' | 'archived' | 'all';
 export type WeekFilterMode = 'exact' | 'cumulative';
@@ -397,4 +397,103 @@ export const getSelectFilterHighlightClasses = (isActive: boolean): string =>
   isActive
     ? 'bg-blue-50 dark:bg-blue-900/40 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-200 ring-1 ring-blue-400/25'
     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300';
+
+const sanitizeFileNameSegment = (value: string): string =>
+  value
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+export const buildExportFilterTokens = (
+  filters: UniversalListingFilters,
+  globalSearchTerm?: string | null,
+  extraFilterValues?: Array<string | undefined | null>
+): string[] => {
+  const tokens: string[] = [];
+  const seen = new Set<string>();
+
+  const pushToken = (raw?: string | null) => {
+    if (!raw) return;
+    const clean = sanitizeFileNameSegment(raw);
+    if (!clean) return;
+    const norm = clean.toLocaleLowerCase('pt-PT');
+    if (seen.has(norm)) return;
+    seen.add(norm);
+    tokens.push(clean);
+  };
+
+  pushToken(globalSearchTerm);
+  pushToken(filters.searchTerm);
+
+  if (filters.filterClient && filters.filterClient !== 'All') {
+    pushToken(filters.filterClient);
+  }
+  if (filters.filterComercial && filters.filterComercial !== 'All') {
+    pushToken(filters.filterComercial);
+  }
+  if (filters.filterDocSeries && filters.filterDocSeries !== 'All') {
+    pushToken(filters.filterDocSeries);
+  }
+  if (filters.filterReference && filters.filterReference !== 'All') {
+    pushToken(filters.filterReference);
+  }
+  if (filters.filterFamilies && filters.filterFamilies.length > 0) {
+    pushToken(filters.filterFamilies.join(', '));
+  }
+  if (filters.filterStatus && filters.filterStatus !== 'All') {
+    pushToken(filters.filterStatus);
+  }
+  if (filters.filterPriority && filters.filterPriority !== 'All') {
+    if (filters.filterPriority === 'Any') pushToken('Com Prioridade');
+    else if (filters.filterPriority === '0') pushToken('Sem Prioridade');
+    else pushToken(`Prioridade ${filters.filterPriority}`);
+  }
+  if (filters.filterManual) {
+    pushToken('Conf Manual');
+  }
+  if (filters.filterHasObservations) {
+    pushToken('Com Obs');
+  }
+  if (filters.filterDate) {
+    const week = getISOWeek(filters.filterDate);
+    pushToken(filters.filterWeekMode === 'cumulative' ? `Ate Sem ${week}` : `Sem ${week}`);
+  }
+  if (filters.filterArchived && filters.filterArchived !== 'active') {
+    pushToken(filters.filterArchived === 'archived' ? 'Arquivadas' : 'Todas');
+  }
+
+  if (extraFilterValues && extraFilterValues.length > 0) {
+    for (const val of extraFilterValues) {
+      pushToken(val);
+    }
+  }
+
+  return tokens;
+};
+
+export const buildExportFileName = (
+  prefix: string,
+  filters: UniversalListingFilters,
+  globalSearchTerm?: string | null,
+  extraFilterValues?: Array<string | undefined | null>,
+  nowDate: Date = new Date()
+): string => {
+  const safePrefix = sanitizeFileNameSegment(prefix) || 'Exportacao';
+  const day = String(nowDate.getDate()).padStart(2, '0');
+  const month = String(nowDate.getMonth() + 1).padStart(2, '0');
+  const year = nowDate.getFullYear();
+  const dateStr = `${day}-${month}-${year}`;
+  const timeStr = nowDate.toTimeString().split(' ')[0].replace(/:/g, '-');
+
+  const tokens = buildExportFilterTokens(filters, globalSearchTerm, extraFilterValues);
+  let filterPart = tokens.join(' - ');
+  if (filterPart.length > 100) {
+    filterPart = filterPart.slice(0, 97).trimEnd() + '...';
+  }
+
+  return filterPart
+    ? `${safePrefix} - ${filterPart} ${dateStr} ${timeStr}.xlsx`
+    : `${safePrefix} ${dateStr} ${timeStr}.xlsx`;
+};
+
 

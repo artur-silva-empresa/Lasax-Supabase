@@ -41,6 +41,7 @@ import {
   buildFamilyOptions,
   matchesFamilyFilter,
   matchesOrderTextSearch,
+  buildExportFileName,
 } from '../utils/listingFilterUtils';
 import UniversalFilterBar from './UniversalFilterBar';
 import ExportableColumnsModal from './ExportableColumnsModal';
@@ -891,19 +892,11 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   const exportSectorWithColumns = React.useCallback((selectedKeys: string[]) => {
     if (filteredOrders.length === 0) return;
 
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
     const prefix = "Exportacao_" + sector.name;
-
-    const dateStr = `${day}-${month}-${year}`;
-    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
-
-    const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
+    const fileName = buildExportFileName(prefix, filters, globalSearchTerm);
 
     exportCustomColumns(filteredOrders, selectedKeys, fileName);
-  }, [filteredOrders, sector.name]);
+  }, [filteredOrders, sector.name, filters, globalSearchTerm]);
 
   const handleTableExport = async () => {
     if (filteredOrders.length === 0) return;

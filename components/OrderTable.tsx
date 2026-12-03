@@ -48,6 +48,7 @@ import {
   buildFamilyOptions,
   matchesFamilyFilter,
   matchesOrderTextSearch,
+  buildExportFileName,
 } from '../utils/listingFilterUtils';
 import UniversalFilterBar from './UniversalFilterBar';
 import ExportableColumnsModal from './ExportableColumnsModal';
@@ -633,15 +634,13 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
         const isFullList = orders.length === finalFilteredOrders.length;
         const prefix = isFullList ? "Listagem completa" : "Listagem parcial";
-        
-        const now = new Date();
-        const day = String(now.getDate()).padStart(2, '0');
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const year = now.getFullYear();
-        const dateStr = `${day}-${month}-${year}`;
-        const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+        const extraFilters: Array<string | undefined> = [];
+        if (activeFilter === 'LATE') extraFilters.push('Atrasadas');
+        else if (activeFilter === 'WEEK_DELIVERIES') extraFilters.push('Entregas Semana');
+        else if (activeFilter === 'WEEK_COMPLETED') extraFilters.push('Concluidas Semana');
+        if (showOnlyNewImportedDocs) extraFilters.push('Novos Importados');
 
-        const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
+        const fileName = buildExportFileName(prefix, filters, globalSearchTerm, extraFilters);
 
         exportOrdersToExcel(finalFilteredOrders, excelHeaders, fileName);
         setExcelExportSuccess(true);
@@ -659,18 +658,16 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
     const isFullList = orders.length === finalFilteredOrders.length;
     const prefix = isFullList ? "Tabela completa" : "Tabela parcial";
+    const extraFilters: Array<string | undefined> = [];
+    if (activeFilter === 'LATE') extraFilters.push('Atrasadas');
+    else if (activeFilter === 'WEEK_DELIVERIES') extraFilters.push('Entregas Semana');
+    else if (activeFilter === 'WEEK_COMPLETED') extraFilters.push('Concluidas Semana');
+    if (showOnlyNewImportedDocs) extraFilters.push('Novos Importados');
 
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
-    const dateStr = `${day}-${month}-${year}`;
-    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
-
-    const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
+    const fileName = buildExportFileName(prefix, filters, globalSearchTerm, extraFilters);
 
     exportCustomColumns(finalFilteredOrders, selectedKeys, fileName);
-  }, [finalFilteredOrders, orders.length]);
+  }, [finalFilteredOrders, orders.length, filters, globalSearchTerm, activeFilter, showOnlyNewImportedDocs]);
 
   const handleTableExport = async () => {
     if (finalFilteredOrders.length === 0) return;

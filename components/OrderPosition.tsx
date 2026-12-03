@@ -53,6 +53,7 @@ import {
   getSearchIconHighlightClass,
   getSelectFilterHighlightClasses,
   matchesOrderTextSearch,
+  buildExportFileName,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
 import ExportableColumnsModal from './ExportableColumnsModal';
@@ -989,9 +990,18 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     ws2['!cols'] = [{ wch: 25 }, { wch: 18 }, { wch: 22 }, { wch: 16 }];
     XLSX.utils.book_append_sheet(workbook, ws2, 'Resumo Sectores');
 
-    const now = new Date();
-    const dateStr = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
-    const filename = `Posicao_Encomendas_${dateStr}.xlsx`;
+    const extraSectorFilter =
+      filterSector !== 'All'
+        ? filterSector === 'open'
+          ? 'Em Aberto'
+          : SECTORS.find(s => s.id === filterSector)?.name || filterSector
+        : undefined;
+    const filename = buildExportFileName(
+      'Posicao_Encomendas',
+      filters,
+      globalSearchTerm,
+      [extraSectorFilter]
+    );
     XLSX.writeFile(workbook, filename);
   };
 
@@ -1002,15 +1012,19 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
     const isFullList = orders.length === ordersToExport.length;
     const prefix = isFullList ? 'Posicao_Tabela_Completa' : 'Posicao_Tabela_Parcial';
+    const extraSectorFilter =
+      filterSector !== 'All'
+        ? filterSector === 'open'
+          ? 'Em Aberto'
+          : SECTORS.find(s => s.id === filterSector)?.name || filterSector
+        : undefined;
 
-    const now = new Date();
-    const day = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const year = now.getFullYear();
-    const dateStr = `${day}-${month}-${year}`;
-    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
-
-    const fileName = `${prefix} ${dateStr} ${timeStr}.xlsx`;
+    const fileName = buildExportFileName(
+      prefix,
+      filters,
+      globalSearchTerm,
+      [extraSectorFilter]
+    );
 
     exportCustomColumns(ordersToExport, selectedKeys, fileName);
   };
