@@ -15,7 +15,6 @@ import {
   ChevronDown,
   ChevronRight,
   AlertTriangle,
-  Calendar,
   Target,
   Zap,
   Search,
@@ -53,11 +52,9 @@ interface LayoutProps {
   onViewDetails: (order: Order) => void;
   globalSearchTerm?: string;
   onGlobalSearch?: (term: string) => void;
-  globalDateRange?: { start: string; end: string } | null;
-  onGlobalDateRangeChange?: (range: { start: string; end: string } | null) => void;
 }
 
-const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, onImportClick, alertCount, user, onLogout, orders, onViewDetails, globalSearchTerm, onGlobalSearch, globalDateRange, onGlobalDateRangeChange }) => {
+const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, onImportClick, alertCount, user, onLogout, orders, onViewDetails, globalSearchTerm, onGlobalSearch }) => {
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(window.innerWidth > 1024);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   const [isSectorsOpen, setIsSectorsOpen] = React.useState(false);
@@ -372,13 +369,14 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
   }, [globalSearchTerm]);
 
   React.useEffect(() => {
+    if (localSearchTerm === (globalSearchTerm || '')) return;
     const handler = setTimeout(() => {
       if (onGlobalSearch) {
         onGlobalSearch(localSearchTerm);
       }
     }, 300);
     return () => clearTimeout(handler);
-  }, [localSearchTerm, onGlobalSearch]);
+  }, [localSearchTerm, globalSearchTerm, onGlobalSearch]);
 
   const getViewOrderIndex = (view: string): number => {
     if (view === 'dashboard') return 0;
@@ -889,7 +887,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
             </div>
           </div>
 
-          {/* Global Search Bar & Global Date Filter*/}
+          {/* Global Search Bar */}
           <div className="flex-1 max-w-xl mx-3 hidden md:flex items-center gap-3">
             <div className="relative flex-1 group">
                 <Search size={14} className={`absolute left-2.5 top-1/2 -translate-y-1/2 transition-colors ${
@@ -925,55 +923,6 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                   </button>
                 )}
             </div>
-            {onGlobalDateRangeChange && (
-            <div className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 transition-all border ${
-              globalDateRange?.start || globalDateRange?.end
-                ? 'bg-blue-50 dark:bg-blue-900/40 border-blue-300 dark:border-blue-700 ring-1 ring-blue-400/25'
-                : 'bg-slate-100 dark:bg-slate-800 border-transparent focus-within:ring-1 focus-within:ring-blue-500'
-            }`}>
-                <Calendar size={13} className={globalDateRange?.start || globalDateRange?.end ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'} />
-                <div className="flex items-center gap-1 text-[11px]">
-                    <input
-                        type="date"
-                        value={globalDateRange?.start || ''}
-                        onChange={(e) => {
-                            const newStart = e.target.value;
-                            if (!newStart && !globalDateRange?.end) {
-                                onGlobalDateRangeChange(null);
-                            } else {
-                                onGlobalDateRangeChange({ start: newStart, end: globalDateRange?.end || '' });
-                            }
-                        }}
-                        className="bg-transparent border-none outline-none text-slate-700 dark:text-slate-200 w-24 text-[11px] cursor-pointer"
-                        title="Data de Início"
-                    />
-                    <span className="text-slate-400 dark:text-slate-500 text-[10px] font-medium">até</span>
-                    <input
-                        type="date"
-                        value={globalDateRange?.end || ''}
-                        onChange={(e) => {
-                            const newEnd = e.target.value;
-                            if (!newEnd && !globalDateRange?.start) {
-                                onGlobalDateRangeChange(null);
-                            } else {
-                                onGlobalDateRangeChange({ start: globalDateRange?.start || '', end: newEnd });
-                            }
-                        }}
-                        className="bg-transparent border-none outline-none text-slate-700 dark:text-slate-200 w-24 text-[11px] cursor-pointer"
-                        title="Data de Fim"
-                    />
-                    {globalDateRange && (
-                        <button 
-                            onClick={() => onGlobalDateRangeChange(null)}
-                            className="p-0.5 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-full text-slate-400 hover:text-rose-500 transition-colors ml-0.5"
-                            title="Limpar Datas"
-                        >
-                            <X size={12} />
-                        </button>
-                    )}
-                </div>
-            </div>
-            )}
           </div>
 
           <div className="flex items-center gap-1.5 md:gap-2.5 relative">

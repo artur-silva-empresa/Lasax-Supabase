@@ -15,6 +15,7 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
+  matchesOrderTextSearch,
 } from '../utils/listingFilterUtils';
 import UniversalFilterBar from './UniversalFilterBar';
 import { 
@@ -210,28 +211,19 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
     }
 
     return scopedOrders.filter(o => {
-      const globalSearch = (globalSearchTerm || '').toLowerCase().trim();
-      if (globalSearch) {
-          const requestedDateStr = formatDate(o.requestedDate);
-          const predictedDateStr = Object.values(o.sectorPredictedDates || {}).filter(Boolean).map(d => formatDate(d as Date)).join(' ');
-          const classStr = Object.values(o.sectorStopReasons || {}).filter(Boolean).join(' ');
-          const obsStr = Object.values(o.sectorObservations || {}).filter(Boolean).join(' ');
+      const globalSearch = (globalSearchTerm || '').trim();
+      const search = deferredSearch.trim();
+      const extraSearchTexts =
+        globalSearch || search
+          ? [
+              formatDate(o.requestedDate),
+              ...Object.values(o.sectorPredictedDates || {}).filter(Boolean).map(d => formatDate(d as Date)),
+              ...Object.values(o.sectorStopReasons || {}),
+              ...Object.values(o.sectorObservations || {}),
+            ]
+          : undefined;
 
-          return (o.docNr || '').toLowerCase().includes(globalSearch) ||
-                 (o.itemNr !== undefined && o.itemNr.toString().includes(globalSearch)) ||
-                 (o.po || '').toLowerCase().includes(globalSearch) ||
-                 (o.comercial || '').toLowerCase().includes(globalSearch) ||
-                 (o.reference || '').toLowerCase().includes(globalSearch) ||
-                 (o.clientName || '').toLowerCase().includes(globalSearch) ||
-                 (o.colorDesc || '').toLowerCase().includes(globalSearch) ||
-                 (o.family || '').toLowerCase().includes(globalSearch) ||
-                 (o.sizeDesc || '').toLowerCase().includes(globalSearch) ||
-                 requestedDateStr.includes(globalSearch) ||
-                 predictedDateStr.includes(globalSearch) ||
-                 classStr.toLowerCase().includes(globalSearch) ||
-                 obsStr.toLowerCase().includes(globalSearch);
-      }
-
+      const matchesGlobalSearch = matchesOrderTextSearch(o, globalSearch, extraSearchTexts);
       const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
       const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
       const matchesClient = filterClient === 'All' || o.clientName === filterClient;
@@ -255,25 +247,16 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
         matchesObservations = hasOrderAnyObservation(o) || (!!o.docNr && docNrsWithObservations.has(o.docNr.trim()));
       }
 
-      const search = deferredSearch.toLowerCase().trim();
-      const matchesSearch = !search || 
-                            (o.docNr || '').toLowerCase().includes(search) || 
-                            (o.po || '').toLowerCase().includes(search) ||
-                            (o.comercial || '').toLowerCase().includes(search) ||
-                            (o.reference || '').toLowerCase().includes(search) ||
-                            (o.clientName || '').toLowerCase().includes(search) ||
-                            (o.colorDesc || '').toLowerCase().includes(search) ||
-                            (o.family || '').toLowerCase().includes(search) ||
-                            (o.sizeDesc || '').toLowerCase().includes(search);
+      const matchesSearch = matchesOrderTextSearch(o, search, extraSearchTexts);
       
-      return matchesDocSeries && matchesComercial && matchesClient && matchesFamilies && matchesReference && matchesStatus && matchesFlags && matchesDate && matchesObservations && matchesSearch;
+      return matchesDocSeries && matchesComercial && matchesClient && matchesFamilies && matchesReference && matchesStatus && matchesFlags && matchesDate && matchesObservations && matchesGlobalSearch && matchesSearch;
     });
   }, [scopedOrders, deferredSearch, filterStatus, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, docNrsWithObservations, globalSearchTerm]);
 
   // Reset pagination on filter change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
 
   // Helper para obter a data específica do setor
   const getSectorDate = (order: Order, sectorId: string): Date | null => {

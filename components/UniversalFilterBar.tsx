@@ -96,7 +96,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
   onCloseMobileFilters,
   extraControls,
   weekExactTooltip = 'Apenas encomendas com entrega na semana selecionada',
-  searchPlaceholder = 'Pesquisar Doc, Cliente, Ref, PO...',
+  searchPlaceholder = 'Pesquisar Doc, Cliente, Ref, Cor, PO...',
 }) => {
   const {
     searchTerm,

@@ -47,6 +47,7 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
+  matchesOrderTextSearch,
 } from '../utils/listingFilterUtils';
 import UniversalFilterBar from './UniversalFilterBar';
 import ExportableColumnsModal from './ExportableColumnsModal';
@@ -549,48 +550,32 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         (!!o.docNr && docNrsWithObservations.has(o.docNr.trim()));
 
       // Filtro arquivado já garantido por scopedOrders a nível de documento
-      const globalSearch = (globalSearchTerm || '').toLowerCase().trim();
-      if (globalSearch) {
-          const requestedDateStr = formatDate(o.requestedDate);
-          const predictedDateStr = Object.values(o.sectorPredictedDates || {}).filter(Boolean).map(d => formatDate(d as Date)).join(' ');
-          const classStr = Object.values(o.sectorStopReasons || {}).filter(Boolean).join(' ');
-          const obsStr = Object.values(o.sectorObservations || {}).filter(Boolean).join(' ');
+      const globalSearch = (globalSearchTerm || '').trim();
+      const search = deferredSearch.trim();
+      const extraSearchTexts =
+        globalSearch || search
+          ? [
+              formatDate(o.requestedDate),
+              ...Object.values(o.sectorPredictedDates || {}).filter(Boolean).map(d => formatDate(d as Date)),
+              ...Object.values(o.sectorStopReasons || {}),
+              ...Object.values(o.sectorObservations || {}),
+            ]
+          : undefined;
 
-          return (o.docNr || '').toLowerCase().includes(globalSearch) ||
-                 (o.itemNr !== undefined && o.itemNr.toString().includes(globalSearch)) ||
-                 (o.po || '').toLowerCase().includes(globalSearch) ||
-                 (o.reference || '').toLowerCase().includes(globalSearch) ||
-                 (o.comercial || '').toLowerCase().includes(globalSearch) ||
-                 (o.clientName || '').toLowerCase().includes(globalSearch) ||
-                 (o.family || '').toLowerCase().includes(globalSearch) ||
-                 (o.sizeDesc || '').toLowerCase().includes(globalSearch) ||
-                 requestedDateStr.includes(globalSearch) ||
-                 predictedDateStr.includes(globalSearch) ||
-                 classStr.toLowerCase().includes(globalSearch) ||
-                 obsStr.toLowerCase().includes(globalSearch);
-      }
-
-      const search = deferredSearch.toLowerCase().trim();
-      const matchesSearch = !search || 
-                            (o.docNr || '').toLowerCase().includes(search) || 
-                            (o.po || '').toLowerCase().includes(search) ||
-                            (o.reference || '').toLowerCase().includes(search) ||
-                            (o.comercial || '').toLowerCase().includes(search) ||
-                            (o.clientName || '').toLowerCase().includes(search) ||
-                            (o.family || '').toLowerCase().includes(search) ||
-                            (o.sizeDesc || '').toLowerCase().includes(search);
+      const matchesGlobalSearch = matchesOrderTextSearch(o, globalSearch, extraSearchTexts);
+      const matchesSearch = matchesOrderTextSearch(o, search, extraSearchTexts);
       
-      return matchesDocSeries && matchesClient && matchesComercial && matchesFamilies && matchesReference && matchesStatus && matchesSearch && matchesObservations && matchesWeek && matchesFlags;
+      return matchesDocSeries && matchesClient && matchesComercial && matchesFamilies && matchesReference && matchesStatus && matchesGlobalSearch && matchesSearch && matchesObservations && matchesWeek && matchesFlags;
     });
   }, [scopedOrders, deferredSearch, globalSearchTerm, filterStatus, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterHasObservations, docNrsWithObservations, hasObservations, filterDate, filterWeekMode, filterPriority, filterManual, activeFilter, showOnlyNewImportedDocs, newImportedDocKeySet]);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
 
   React.useEffect(() => {
     setSelectedOrderIds(new Set());
-  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
 
   const handleResetFilters = () => {
     resetFilters();

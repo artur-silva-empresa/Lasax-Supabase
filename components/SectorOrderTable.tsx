@@ -40,6 +40,7 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
+  matchesOrderTextSearch,
 } from '../utils/listingFilterUtils';
 import UniversalFilterBar from './UniversalFilterBar';
 import ExportableColumnsModal from './ExportableColumnsModal';
@@ -403,7 +404,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
 
   const filteredOrders = React.useMemo(() => {
     let weekStart: Date, weekEnd: Date;
@@ -438,38 +439,20 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         matchesObservations = hasSectorObservations(o) || (!!o.docNr && docNrsWithSectorObservations.has(o.docNr.trim()));
       }
 
-      const globalSearch = (globalSearchTerm || '').toLowerCase().trim();
-      if (globalSearch) {
-          const exitDateStr = formatDate(getSectorDate(o));
-          const predictedDateStr = formatDate(o.sectorPredictedDates?.[sector.id]);
-          const classStr = o.sectorStopReasons?.[sector.id] || '';
-          const obsStr = o.sectorObservations?.[sector.id] || '';
+      const globalSearch = (globalSearchTerm || '').trim();
+      const search = deferredSearch.trim();
+      const extraSearchTexts =
+        globalSearch || search
+          ? [
+              formatDate(getSectorDate(o)),
+              formatDate(o.sectorPredictedDates?.[sector.id]),
+              o.sectorStopReasons?.[sector.id],
+              o.sectorObservations?.[sector.id],
+            ]
+          : undefined;
 
-          return (o.docNr || '').toLowerCase().includes(globalSearch) ||
-                 (o.itemNr !== undefined && o.itemNr.toString().includes(globalSearch)) ||
-                 (o.po || '').toLowerCase().includes(globalSearch) ||
-                 (o.comercial || '').toLowerCase().includes(globalSearch) ||
-                 (o.clientName || '').toLowerCase().includes(globalSearch) ||
-                 (o.reference || '').toLowerCase().includes(globalSearch) ||
-                 (o.colorDesc || '').toLowerCase().includes(globalSearch) ||
-                 (o.family || '').toLowerCase().includes(globalSearch) ||
-                 (o.sizeDesc || '').toLowerCase().includes(globalSearch) ||
-                 exitDateStr.includes(globalSearch) ||
-                 predictedDateStr.includes(globalSearch) ||
-                 classStr.toLowerCase().includes(globalSearch) ||
-                 obsStr.toLowerCase().includes(globalSearch);
-      }
-
-      const search = deferredSearch.toLowerCase().trim();
-      const matchesSearch = !search || 
-        (o.docNr || '').toLowerCase().includes(search) || 
-        (o.po || '').toLowerCase().includes(search) ||
-        (o.comercial || '').toLowerCase().includes(search) ||
-        (o.clientName || '').toLowerCase().includes(search) ||
-        (o.reference || '').toLowerCase().includes(search) ||
-        (o.colorDesc || '').toLowerCase().includes(search) ||
-        (o.family || '').toLowerCase().includes(search) ||
-        (o.sizeDesc || '').toLowerCase().includes(search);
+      const matchesGlobalSearch = matchesOrderTextSearch(o, globalSearch, extraSearchTexts);
+      const matchesSearch = matchesOrderTextSearch(o, search, extraSearchTexts);
 
       return matchesDocSeries && 
              matchesClient &&
@@ -480,6 +463,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
              matchesFlags && 
              matchesDate &&
              matchesObservations &&
+             matchesGlobalSearch &&
              matchesSearch;
     });
   }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);

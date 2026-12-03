@@ -52,6 +52,7 @@ import {
   getSearchHighlightClasses,
   getSearchIconHighlightClass,
   getSelectFilterHighlightClasses,
+  matchesOrderTextSearch,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
 import ExportableColumnsModal from './ExportableColumnsModal';
@@ -349,7 +350,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterSector, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterSector, filterDate, filterWeekMode, filterArchived]);
 
   // Funções de Navegação de Semana
   const handlePrevWeek = () => {
@@ -427,24 +428,22 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       weekEnd = range.end;
     }
 
-    const globalSearch = (globalSearchTerm || '').toLowerCase().trim();
-    const search = deferredSearch.toLowerCase().trim();
+    const globalSearch = (globalSearchTerm || '').trim();
+    const search = deferredSearch.trim();
 
     return scopedOrders.filter(o => {
-      if (globalSearch) {
-        return (
-          (o.docNr && o.docNr.toLowerCase().includes(globalSearch)) ||
-          (o.itemNr !== undefined && o.itemNr.toString().includes(globalSearch)) ||
-          (o.clientName && o.clientName.toLowerCase().includes(globalSearch)) ||
-          (o.articleCode && o.articleCode.toLowerCase().includes(globalSearch)) ||
-          (o.reference && o.reference.toLowerCase().includes(globalSearch)) ||
-          (o.po && o.po.toLowerCase().includes(globalSearch)) ||
-          (o.colorDesc && o.colorDesc.toLowerCase().includes(globalSearch)) ||
-          (o.family && o.family.toLowerCase().includes(globalSearch)) ||
-          (o.sizeDesc && o.sizeDesc.toLowerCase().includes(globalSearch)) ||
-          (o.comercial && o.comercial.toLowerCase().includes(globalSearch))
-        );
-      }
+      const extraSearchTexts =
+        globalSearch || search
+          ? [
+              formatDate(o.requestedDate),
+              formatDate(o.generalPredictedDate),
+              ...Object.values(o.sectorPredictedDates || {}).filter(Boolean).map(d => formatDate(d as Date)),
+              ...Object.values(o.sectorStopReasons || {}),
+              ...Object.values(o.sectorObservations || {}),
+            ]
+          : undefined;
+
+      if (!matchesOrderTextSearch(o, globalSearch, extraSearchTexts)) return false;
 
       if (filterDocSeries !== 'All' && getOrderSeriesValue(o) !== filterDocSeries) return false;
       if (filterClient !== 'All' && o.clientName !== filterClient) return false;
@@ -485,19 +484,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         }
       }
 
-      if (search !== '') {
-        const matchesSearch =
-          (o.docNr && o.docNr.toLowerCase().includes(search)) ||
-          (o.clientName && o.clientName.toLowerCase().includes(search)) ||
-          (o.articleCode && o.articleCode.toLowerCase().includes(search)) ||
-          (o.reference && o.reference.toLowerCase().includes(search)) ||
-          (o.po && o.po.toLowerCase().includes(search)) ||
-          (o.colorDesc && o.colorDesc.toLowerCase().includes(search)) ||
-          (o.family && o.family.toLowerCase().includes(search)) ||
-          (o.sizeDesc && o.sizeDesc.toLowerCase().includes(search)) ||
-          (o.comercial && o.comercial.toLowerCase().includes(search));
-        if (!matchesSearch) return false;
-      }
+      if (!matchesOrderTextSearch(o, search, extraSearchTexts)) return false;
 
       return true;
     });

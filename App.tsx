@@ -57,8 +57,6 @@ const App: React.FC = () => {
   
   // Global search state
   const [globalSearchTerm, setGlobalSearchTerm] = React.useState('');
-  // Global filter date range for all views
-  const [globalDateRange, setGlobalDateRange] = React.useState<{ start: string; end: string } | null>(null);
   // Universal listing filters persisted in localStorage across Listagem de Encomendas, Sectores, Posição de Encomendas e Timeline
   const {
     filters: universalFilters,
@@ -1279,31 +1277,10 @@ const App: React.FC = () => {
       setActiveView(view);
   };
 
-  const globalFilteredOrders = React.useMemo(() => {
-     if (globalSearchTerm && globalSearchTerm.trim().length > 0) return orders;
-     if (!globalDateRange?.start || !globalDateRange?.end) return orders;
-     
-     const start = new Date(globalDateRange.start);
-     start.setHours(0, 0, 0, 0);
-     const end = new Date(globalDateRange.end);
-     end.setHours(23, 59, 59, 999);
-
-     return orders.filter(o => {
-         const dateToCheck = o.requestedDate || o.dataEnt || o.issueDate;
-         if (!dateToCheck) return false;
-         const d = new Date(dateToCheck);
-         return d >= start && d <= end;
-     });
-  }, [orders, globalDateRange, globalSearchTerm]);
-
   const archivedDocNrs = React.useMemo(() => getArchivedDocNrSet(orders), [orders]);
   const nonArchivedOrders = React.useMemo(
     () => orders.filter(o => !isOrderDocumentArchived(o, archivedDocNrs)),
     [orders, archivedDocNrs]
-  );
-  const nonArchivedGlobalFilteredOrders = React.useMemo(
-    () => globalFilteredOrders.filter(o => !isOrderDocumentArchived(o, archivedDocNrs)),
-    [globalFilteredOrders, archivedDocNrs]
   );
 
   const renderContent = () => {
@@ -1336,7 +1313,7 @@ const App: React.FC = () => {
                 <div className="flex-1 overflow-hidden">
                     <SectorOrderTable 
                         key={sector.id}
-                        orders={globalFilteredOrders} 
+                        orders={orders} 
                         allOrders={orders}
                         sector={sector!}
                         onViewDetails={handleViewDetails} 
@@ -1363,7 +1340,7 @@ const App: React.FC = () => {
         }
         return (
           <Dashboard
-            orders={nonArchivedGlobalFilteredOrders}
+            orders={nonArchivedOrders}
             users={users}
             onNavigateToOrders={handleNavigateToOrders}
             onViewDetails={handleViewDetails}
@@ -1377,7 +1354,7 @@ const App: React.FC = () => {
             if (fallback !== 'orders') { setActiveView(fallback); return null; }
         }
         return <OrderTable 
-          orders={globalFilteredOrders} 
+          orders={orders} 
           allOrders={orders}
           onViewDetails={handleViewDetails} 
           excelHeaders={excelHeaders} 
@@ -1402,7 +1379,7 @@ const App: React.FC = () => {
         }
         return (
           <OrderPosition 
-            orders={globalFilteredOrders} 
+            orders={orders} 
             allOrders={orders}
             onViewDetails={handleViewDetails} 
             globalSearchTerm={globalSearchTerm}
@@ -1419,7 +1396,7 @@ const App: React.FC = () => {
         }
         return (
           <OrderTimeline
-            orders={globalFilteredOrders}
+            orders={orders}
             allOrders={orders}
             onViewDetails={handleViewDetails}
             globalSearchTerm={globalSearchTerm}
@@ -1452,7 +1429,7 @@ const App: React.FC = () => {
             onDeleteUser={handleDeleteUser}
             stopReasonsHierarchy={stopReasons}
             onUpdateStopReasonsHierarchy={handleUpdateStopReasonsHierarchy}
-            orders={globalFilteredOrders}
+            orders={orders}
             activeTab={resolvedTabConfig as any}
             onTabChange={(t) => setActiveView(`config-${t}`)}
             shortcuts={shortcuts}
@@ -1465,7 +1442,7 @@ const App: React.FC = () => {
         if (currentUser?.role !== 'admin') return null;
         return (
           <BottleneckAnalysis
-            orders={nonArchivedGlobalFilteredOrders}
+            orders={nonArchivedOrders}
             capacities={capacities}
             onNavigateToCapacities={() => setActiveView('production-capacity')}
           />
@@ -1518,7 +1495,7 @@ const App: React.FC = () => {
       default:
         return (
           <Dashboard
-            orders={nonArchivedGlobalFilteredOrders}
+            orders={nonArchivedOrders}
             users={users}
             onNavigateToOrders={handleNavigateToOrders}
             onViewDetails={handleViewDetails}
@@ -1573,15 +1550,23 @@ const App: React.FC = () => {
     return activeCount;
   }, [nonArchivedOrders, activeView, dismissedNotifMap]);
 
-  // Se não estiver logado, mostra apenas o Login
-  const handleGlobalSearch = (term: string) => {
+  // Pesquisa global do cabeçalho (trabalha em conjunto com os Filtros e Pesquisa de cada página)
+  const handleGlobalSearch = React.useCallback((term: string) => {
     setGlobalSearchTerm(term);
     if (term) {
-      if (activeView !== 'orders' && !activeView.startsWith('sector-')) {
-        handleSetActiveView('orders');
-      }
+      setActiveView(prev => {
+        const isListingView =
+          prev === 'orders' ||
+          prev === 'order-position' ||
+          prev === 'timeline' ||
+          prev.startsWith('sector-');
+        if (isListingView) return prev;
+        setActiveDashboardFilter(null);
+        setSelectedOrderId(null);
+        return 'orders';
+      });
     }
-  };
+  }, []);
 
   if (!currentUser) {
     const doLogin = async (user: User) => {
@@ -1667,12 +1652,10 @@ const App: React.FC = () => {
         alertCount={alertCount}
         user={currentUser}
         onLogout={handleLogout}
-        orders={nonArchivedGlobalFilteredOrders}
+        orders={nonArchivedOrders}
         onViewDetails={handleViewDetails}
         globalSearchTerm={globalSearchTerm}
         onGlobalSearch={handleGlobalSearch}
-        globalDateRange={globalDateRange}
-        onGlobalDateRangeChange={setGlobalDateRange}
       >
         {renderContent()}
       </Layout>

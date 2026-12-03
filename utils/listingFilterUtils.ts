@@ -180,6 +180,43 @@ export const matchesPriorityAndManual = (
   return matchesPriority && matchesManual;
 };
 
+export const matchesOrderTextSearch = (
+  order: Order,
+  query?: string | null,
+  extraTexts?: Array<unknown>
+): boolean => {
+  const q = (query || '').toLowerCase().trim();
+  if (!q) return true;
+
+  if (
+    (order.docNr || '').toLowerCase().includes(q) ||
+    (order.itemNr !== undefined && order.itemNr !== null && order.itemNr.toString().includes(q)) ||
+    (order.po || '').toLowerCase().includes(q) ||
+    (order.articleCode || '').toLowerCase().includes(q) ||
+    (order.reference || '').toLowerCase().includes(q) ||
+    (order.comercial || '').toLowerCase().includes(q) ||
+    (order.clientName || '').toLowerCase().includes(q) ||
+    (order.colorCode || '').toLowerCase().includes(q) ||
+    (order.colorDesc || '').toLowerCase().includes(q) ||
+    (order.family || '').toLowerCase().includes(q) ||
+    (order.sizeDesc || '').toLowerCase().includes(q) ||
+    (order.generalClassification || '').toLowerCase().includes(q) ||
+    (order.generalObservation || '').toLowerCase().includes(q)
+  ) {
+    return true;
+  }
+
+  if (extraTexts && extraTexts.length > 0) {
+    for (const txt of extraTexts) {
+      if (typeof txt === 'string' && txt.toLowerCase().includes(q)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+};
+
 export const hasOrderAnyObservation = (order: Order): boolean => {
   if (order.generalObservation && order.generalObservation.trim() !== '') return true;
   if (order.generalClassification && order.generalClassification.trim() !== '') return true;
