@@ -594,15 +594,23 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const hasGlobalSearch = Boolean(globalSearchTerm && globalSearchTerm.trim() !== '');
   const hasActiveFilters = hasActiveUniversalFilters(filters) || hasGlobalSearch || showOnlyNewImportedDocs;
 
+  const ordersToExport = React.useMemo(() => {
+    if (selectedOrderIds.size > 0) {
+      const selected = finalFilteredOrders.filter(o => selectedOrderIds.has(o.id));
+      if (selected.length > 0) return selected;
+    }
+    return finalFilteredOrders;
+  }, [finalFilteredOrders, selectedOrderIds]);
+
   const handleExport = async () => {
-    if (finalFilteredOrders.length === 0) return;
+    if (ordersToExport.length === 0) return;
     setIsExporting(true);
     setExportSuccess(false);
     try {
       const exportHandle = await getDirectoryHandle('export');
       await new Promise(resolve => setTimeout(resolve, 100));
 
-      const isFullList = orders.length === finalFilteredOrders.length;
+      const isFullList = orders.length === ordersToExport.length;
       const prefix = isFullList ? "Listagem completa" : "Listagem parcial";
       
       const now = new Date();
@@ -614,7 +622,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
       
       const fileName = `${prefix} - ${dateStr} - ${timeStr}.sqlite`;
 
-      await exportOrdersToSQLite(finalFilteredOrders, excelHeaders, exportHandle, fileName);
+      await exportOrdersToSQLite(ordersToExport, excelHeaders, exportHandle, fileName);
       setExportSuccess(true);
       setTimeout(() => setExportSuccess(false), 3000);
     } catch (error) {
@@ -626,13 +634,13 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   };
 
   const handleExcelExport = async () => {
-    if (finalFilteredOrders.length === 0) return;
+    if (ordersToExport.length === 0) return;
     setIsExportingExcel(true);
     setExcelExportSuccess(false);
     try {
         await new Promise(resolve => setTimeout(resolve, 100));
 
-        const isFullList = orders.length === finalFilteredOrders.length;
+        const isFullList = orders.length === ordersToExport.length;
         const prefix = isFullList ? "Listagem completa" : "Listagem parcial";
         const extraFilters: Array<string | undefined> = [];
         if (activeFilter === 'LATE') extraFilters.push('Atrasadas');
@@ -642,7 +650,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
         const fileName = buildExportFileName(prefix, filters, globalSearchTerm, extraFilters);
 
-        exportOrdersToExcel(finalFilteredOrders, excelHeaders, fileName);
+        exportOrdersToExcel(ordersToExport, excelHeaders, fileName);
         setExcelExportSuccess(true);
         setTimeout(() => setExcelExportSuccess(false), 3000);
     } catch (error) {
@@ -654,9 +662,9 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   };
 
   const exportOrdersWithColumns = React.useCallback((selectedKeys: string[]) => {
-    if (finalFilteredOrders.length === 0) return;
+    if (ordersToExport.length === 0) return;
 
-    const isFullList = orders.length === finalFilteredOrders.length;
+    const isFullList = orders.length === ordersToExport.length;
     const prefix = isFullList ? "Tabela completa" : "Tabela parcial";
     const extraFilters: Array<string | undefined> = [];
     if (activeFilter === 'LATE') extraFilters.push('Atrasadas');
@@ -666,11 +674,11 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
     const fileName = buildExportFileName(prefix, filters, globalSearchTerm, extraFilters);
 
-    exportCustomColumns(finalFilteredOrders, selectedKeys, fileName);
-  }, [finalFilteredOrders, orders.length, filters, globalSearchTerm, activeFilter, showOnlyNewImportedDocs]);
+    exportCustomColumns(ordersToExport, selectedKeys, fileName);
+  }, [ordersToExport, orders.length, filters, globalSearchTerm, activeFilter, showOnlyNewImportedDocs]);
 
   const handleTableExport = async () => {
-    if (finalFilteredOrders.length === 0) return;
+    if (ordersToExport.length === 0) return;
     setIsExportingTable(true);
     setTableExportSuccess(false);
     try {
@@ -1027,6 +1035,16 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     setSelectedOrderIds(newSelected);
   };
 
+  const handleToggleItemSelect = (itemId: string, e?: React.MouseEvent | React.ChangeEvent) => {
+    if (e) e.stopPropagation();
+    setSelectedOrderIds(prev => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  };
+
   // List of distinct docKeys + item IDs of selected orders (cross-page selection via full orders list)
   const selectedDocTargets = React.useMemo(() => {
     const pool = allOrders || orders;
@@ -1222,7 +1240,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                  ) : (
                     <>
                         <Download size={13} />
-                        <span>Exportar Tabela Editável</span>
+                        <span>Exportar Tabela Editável{selectedOrderIds.size > 0 ? ` (${ordersToExport.length})` : ''}</span>
                     </>
                  )}
               </button>
@@ -1249,7 +1267,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                  ) : (
                     <>
                         <FileSpreadsheet size={13} />
-                        <span>Exportar Excel</span>
+                        <span>Exportar Excel{selectedOrderIds.size > 0 ? ` (${ordersToExport.length})` : ''}</span>
                     </>
                  )}
               </button>
@@ -1893,7 +1911,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                             <table className="w-full text-left text-[10px] bg-white dark:bg-slate-950 rounded border border-slate-200 dark:border-slate-800 shadow-2xs table-fixed">
                               <thead className="bg-slate-100/90 dark:bg-slate-900/90 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
                                 <tr>
-                                  <th className="px-2 py-1 w-[40px] text-center">Item</th>
+                                  <th className={`px-2 py-1 ${user?.permissions?.orders === 'write' ? 'w-[58px]' : 'w-[40px]'} text-center`}>Item</th>
                                   <th className="px-2.5 py-1 w-[26%]">Referência & Descrição</th>
                                   <th className="px-2 py-1 w-[12%]">Cor</th>
                                   <th className="px-2 py-1 w-[12%]">Medida</th>
@@ -1917,6 +1935,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                     : group.items;
                                   return displayItems.map((item, idx) => {
                                     const isItemArchived = group.isArchived || isOrderDocumentArchived(item, archivedDocNrs);
+                                    const isItemSelected = selectedOrderIds.has(item.id);
                                     return (
                                     <tr
                                       key={item.id}
@@ -1924,10 +1943,22 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                         e.stopPropagation();
                                         onViewDetails(item);
                                       }}
-                                      className={`hover:bg-blue-50/70 dark:hover:bg-slate-900 cursor-pointer transition-colors ${isItemArchived ? 'opacity-60 bg-slate-50/80 dark:bg-slate-900/50' : ''}`}
+                                      className={`hover:bg-blue-50/70 dark:hover:bg-slate-900 cursor-pointer transition-colors ${isItemArchived ? 'opacity-60 bg-slate-50/80 dark:bg-slate-900/50' : ''} ${isItemSelected ? 'bg-blue-50/50 dark:bg-blue-950/30' : ''}`}
                                     >
                                     <td className="px-2 py-1 text-center font-bold text-slate-400 text-[9.5px]">
-                                      #{item.itemNr || idx + 1}
+                                      <div className="flex items-center justify-center gap-1">
+                                        {user?.permissions?.orders === 'write' && (
+                                          <input
+                                            type="checkbox"
+                                            checked={isItemSelected}
+                                            onClick={(e) => e.stopPropagation()}
+                                            onChange={(e) => handleToggleItemSelect(item.id, e)}
+                                            className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3 h-3 bg-white dark:bg-slate-800"
+                                            title="Selecionar este item"
+                                          />
+                                        )}
+                                        <span>#{item.itemNr || idx + 1}</span>
+                                      </div>
                                     </td>
                                     <td className="px-2.5 py-1 font-semibold text-slate-900 dark:text-slate-100">
                                       <div className="flex items-center gap-1.5 min-w-0">
@@ -2588,7 +2619,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
       <ExportableColumnsModal
         isOpen={showExportConfigModal}
         onClose={() => setShowExportConfigModal(false)}
-        orders={finalFilteredOrders}
+        orders={ordersToExport}
         pageKey="orders"
         pageLabel="Listagem de Encomendas"
         customExportFn={exportOrdersWithColumns}

@@ -624,14 +624,30 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     });
   }, [visibleItemOrders, sortField, sortAsc]);
 
-  // Encomendas ativas para o cálculo de métricas e exportação:
-  // Se houver seleção manual pelo utilizador, foca nessas encomendas; caso contrário, utiliza todas as encomendas filtradas.
+  // Encomendas selecionadas que também correspondem aos filtros atuais
+  const selectedFilteredOrders = useMemo(() => {
+    if (selectedOrderIds.size === 0) return [];
+    return filteredOrders.filter(o => selectedOrderIds.has(o.id));
+  }, [filteredOrders, selectedOrderIds]);
+
+  // Encomendas ativas para o cálculo de métricas do fluxo produtivo:
+  // Se houver seleção dentro dos filtros ativos, foca nessas linhas; caso contrário, utiliza todas as linhas filtradas.
   const activeFocusOrders = useMemo(() => {
-    if (selectedOrderIds.size > 0) {
-      return scopedOrders.filter(o => selectedOrderIds.has(o.id));
+    if (selectedFilteredOrders.length > 0) {
+      return viewMode === 'item' ? sortedOrders : selectedFilteredOrders;
     }
     return filteredOrders;
-  }, [scopedOrders, selectedOrderIds, filteredOrders]);
+  }, [selectedFilteredOrders, viewMode, sortedOrders, filteredOrders]);
+
+  // Encomendas efetivas para exportação:
+  // No modo "Por Linha / Artigo", exporta estritamente as linhas visíveis definidas como selecionadas;
+  // No modo "Por Documento", exporta as linhas selecionadas dentro dos filtros (ou todas as filtradas, se nenhuma estiver selecionada).
+  const ordersToExport = useMemo(() => {
+    if (viewMode === 'item') {
+      return sortedOrders;
+    }
+    return selectedFilteredOrders.length > 0 ? selectedFilteredOrders : filteredOrders;
+  }, [viewMode, sortedOrders, selectedFilteredOrders, filteredOrders]);
 
   // Resumo do pipeline de setores para as encomendas em foco
   const pipelineMetrics = useMemo(() => {
@@ -797,7 +813,6 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
   // Exportação para Excel
   const handleExportToExcel = () => {
-    const ordersToExport = activeFocusOrders;
     if (ordersToExport.length === 0) return;
 
     const ts = (d: Date | null | undefined): string => {
@@ -970,7 +985,6 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
   // Exportação de Tabela Editável (Colunas Personalizadas)
   const exportPositionWithColumns = (selectedKeys: string[]) => {
-    const ordersToExport = activeFocusOrders;
     if (ordersToExport.length === 0) return;
 
     const isFullList = orders.length === ordersToExport.length;
@@ -993,7 +1007,6 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   };
 
   const handleTableExport = async () => {
-    const ordersToExport = activeFocusOrders;
     if (ordersToExport.length === 0 || isExportingTable) return;
     setIsExportingTable(true);
     setTableExportSuccess(false);
@@ -1099,7 +1112,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                 className={`px-2.5 py-1 rounded transition-colors ${viewMode === 'item' ? 'bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-2xs font-bold' : 'text-slate-500 hover:text-slate-900 dark:hover:text-slate-200'}`}
                 title="Apresenta apenas as linhas das encomendas selecionadas (oculta não selecionadas)"
               >
-                Por Linha / Artigo {selectedOrderIds.size > 0 ? `(${selectedOrderIds.size})` : ''}
+                Por Linha / Artigo {selectedFilteredOrders.length > 0 ? `(${selectedFilteredOrders.length})` : ''}
               </button>
             </div>
 
@@ -1115,13 +1128,13 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                 <span>{isAllFilteredSelected ? 'Desmarcar' : 'Selecionar Visíveis'}</span>
               </button>
 
-              {selectedOrderIds.size > 0 && (
+              {selectedFilteredOrders.length > 0 && (
                 <button
                   type="button"
                   onClick={clearSelection}
                   className="px-2 py-1 rounded border border-rose-200 dark:border-rose-900 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 hover:bg-rose-100 font-medium transition-colors"
                 >
-                  Limpar ({selectedOrderIds.size})
+                  Limpar ({selectedFilteredOrders.length})
                 </button>
               )}
             </div>
@@ -1134,10 +1147,10 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                 e.preventDefault();
                 setShowExportConfigModal(true);
               }}
-              disabled={isExportingTable}
-              aria-disabled={isExportingTable || activeFocusOrders.length === 0}
+              disabled={isExportingTable || ordersToExport.length === 0}
+              aria-disabled={isExportingTable || ordersToExport.length === 0}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs text-white shadow-xs transition-all active:scale-95 ${
-                activeFocusOrders.length === 0
+                ordersToExport.length === 0
                   ? 'opacity-50 cursor-not-allowed bg-green-600'
                   : tableExportSuccess
                     ? 'cursor-pointer bg-emerald-600 hover:bg-emerald-700'
@@ -1159,7 +1172,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                 <>
                   <Download size={14} />
                   <span>
-                    Exportar Tabela Editável {selectedOrderIds.size > 0 ? `(${selectedOrderIds.size})` : `(${filteredOrders.length})`}
+                    Exportar Tabela Editável ({ordersToExport.length})
                   </span>
                 </>
               )}
@@ -1169,12 +1182,17 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
             <button
               type="button"
               onClick={handleExportToExcel}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white shadow-xs transition-all cursor-pointer"
+              disabled={ordersToExport.length === 0}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs text-white shadow-xs transition-all active:scale-95 ${
+                ordersToExport.length === 0
+                  ? 'opacity-50 cursor-not-allowed bg-emerald-600'
+                  : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer'
+              }`}
               title="Exportar listagem completa com posição de peças e setores para Excel"
             >
               <FileSpreadsheet size={14} />
               <span>
-                Exportar Excel {selectedOrderIds.size > 0 ? `(${selectedOrderIds.size})` : `(${filteredOrders.length})`}
+                Exportar Excel ({ordersToExport.length})
               </span>
             </button>
           </div>
@@ -1191,9 +1209,9 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <span>Posição das Peças no Fluxo Produtivo</span>
-              {selectedOrderIds.size > 0 ? (
+              {selectedFilteredOrders.length > 0 ? (
                 <span className="text-[9px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-1.5 py-0.2 rounded border border-blue-200/80">
-                  {selectedOrderIds.size} encomendas selecionadas
+                  {selectedFilteredOrders.length} {selectedFilteredOrders.length === 1 ? 'encomenda selecionada' : 'encomendas selecionadas'}
                 </span>
               ) : (
                 <span className="text-[9px] font-normal text-slate-400">
@@ -1573,6 +1591,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                               <table className="w-full text-left text-[9.5px]">
                                 <thead className="bg-slate-100/90 dark:bg-slate-900/90 text-[8.5px] font-bold uppercase text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
                                   <tr>
+                                    <th className="px-2 py-1 w-[28px] text-center">Sel.</th>
                                     <th className="px-2 py-1 w-[30px] text-center">Item</th>
                                     <th className="px-2 py-1">Referência & Descrição</th>
                                     <th className="px-2 py-1">Cor</th>
@@ -1599,9 +1618,18 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                                     return (
                                       <tr 
                                         key={item.id} 
-                                        className={`hover:bg-blue-50/40 dark:hover:bg-slate-900 cursor-pointer ${isItemArchived ? 'opacity-60 bg-slate-50/80 dark:bg-slate-900/50 ' : ''}${isItemSelected ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''}`}
+                                        className={`hover:bg-blue-50/40 dark:hover:bg-slate-900 cursor-pointer ${isItemArchived ? 'opacity-60 bg-slate-50/80 dark:bg-slate-900/50 ' : ''}${isItemSelected ? 'bg-blue-50/60 dark:bg-blue-950/30' : ''}`}
                                         onClick={() => handleToggleOrderItem(item.id)}
                                       >
+                                        <td className="px-2 py-1 text-center" onClick={(e) => e.stopPropagation()}>
+                                          <input
+                                            type="checkbox"
+                                            checked={isItemSelected}
+                                            onChange={() => handleToggleOrderItem(item.id)}
+                                            className="rounded text-blue-600 cursor-pointer"
+                                            title="Selecionar este item"
+                                          />
+                                        </td>
                                         <td className="px-2 py-1 text-center font-mono font-bold text-slate-400">
                                           #{item.itemNr || 1}
                                         </td>
@@ -1946,7 +1974,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       <ExportableColumnsModal
         isOpen={showExportConfigModal}
         onClose={() => setShowExportConfigModal(false)}
-        orders={activeFocusOrders}
+        orders={ordersToExport}
         pageKey="order-position"
         pageLabel="Posição de Encomendas"
         customExportFn={exportPositionWithColumns}
