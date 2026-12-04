@@ -492,8 +492,8 @@ export const buildExportFileName = (
   }
 
   return filterPart
-    ? `${safePrefix} - ${filterPart} ${dateStr} ${timeStr}.xlsx`
-    : `${safePrefix} ${dateStr} ${timeStr}.xlsx`;
+    ? `${safePrefix} - ${filterPart} - ${dateStr} - ${timeStr}.xlsx`
+    : `${safePrefix} - ${dateStr} - ${timeStr}.xlsx`;
 };
 
 

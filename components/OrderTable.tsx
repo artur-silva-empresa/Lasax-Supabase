@@ -612,7 +612,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
       const dateStr = `${day}-${month}-${year}`;
       const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
       
-      const fileName = `${prefix} ${dateStr} ${timeStr}.sqlite`;
+      const fileName = `${prefix} - ${dateStr} - ${timeStr}.sqlite`;
 
       await exportOrdersToSQLite(finalFilteredOrders, excelHeaders, exportHandle, fileName);
       setExportSuccess(true);
@@ -2628,8 +2628,9 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                   type="button"
                   onClick={() => {
                     const now = new Date();
-                    const stamp = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
-                    exportOrdersToExcel(newlyAddedOrderLines, excelHeaders, `Novos_Documentos_${stamp}.xlsx`);
+                    const dateStr = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
+                    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+                    exportOrdersToExcel(newlyAddedOrderLines, excelHeaders, `Novos_Documentos - ${dateStr} - ${timeStr}.xlsx`);
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
                 >

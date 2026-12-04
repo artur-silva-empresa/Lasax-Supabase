@@ -15,6 +15,7 @@ interface UseUniversalFiltersOptions {
   onExternalUpdate?: (patch: Partial<UniversalListingFilters>) => void;
   onExternalReset?: () => void;
   storageKey?: string;
+  clearOnMount?: boolean;
 }
 
 export function usePersistentUniversalFilters(options: UseUniversalFiltersOptions = {}) {
@@ -23,15 +24,19 @@ export function usePersistentUniversalFilters(options: UseUniversalFiltersOption
     onExternalUpdate,
     onExternalReset,
     storageKey = UNIVERSAL_FILTERS_STORAGE_KEY,
+    clearOnMount = false,
   } = options;
 
   const instanceIdRef = React.useRef<string>(
     `uf_${Math.random().toString(36).slice(2)}_${Date.now()}`
   );
 
-  const [storedFilters, setStoredFilters] = React.useState<UniversalListingFilters>(() =>
-    loadUniversalFiltersFromStorage(storageKey)
-  );
+  const [storedFilters, setStoredFilters] = React.useState<UniversalListingFilters>(() => {
+    if (clearOnMount) {
+      return clearUniversalFiltersFromStorage(storageKey);
+    }
+    return loadUniversalFiltersFromStorage(storageKey);
+  });
 
   const isControlled = Boolean(externalFilters);
   const filters = externalFilters || storedFilters;

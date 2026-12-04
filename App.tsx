@@ -57,16 +57,26 @@ const App: React.FC = () => {
   
   // Global search state
   const [globalSearchTerm, setGlobalSearchTerm] = React.useState('');
-  // Universal listing filters persisted in localStorage across Listagem de Encomendas, Sectores, Posição de Encomendas e Timeline
+  // Universal listing filters: limpos sempre que se abre a aplicação, mantendo-se ao navegar entre vistas durante a sessão
   const {
     filters: universalFilters,
     updateFilters: updateUniversalFilters,
     resetFilters: resetUniversalFilters,
-  } = usePersistentUniversalFilters();
+  } = usePersistentUniversalFilters({ clearOnMount: true });
+
+  React.useEffect(() => {
+    try {
+      localStorage.removeItem('texflow_capacity_family_filters');
+    } catch {}
+  }, []);
 
   const handleResetAllFilters = React.useCallback(() => {
     resetUniversalFilters();
     setGlobalSearchTerm('');
+    setActiveDashboardFilter(null);
+    try {
+      localStorage.removeItem('texflow_capacity_family_filters');
+    } catch {}
   }, [resetUniversalFilters]);
   
   // PWA Installation support
@@ -129,11 +139,12 @@ const App: React.FC = () => {
       console.error("Erro ao encerrar sessão no Supabase:", err);
     }
     setCurrentUser(null);
+    handleResetAllFilters();
     try {
       sessionStorage.removeItem('texflow_current_user');
       localStorage.removeItem('texflow_current_user');
     } catch {}
-  }, []);
+  }, [handleResetAllFilters]);
 
   // Temporizador Global de Inatividade (30 Minutos) para terminais partilhados no chão de fábrica
   React.useEffect(() => {
@@ -1589,6 +1600,7 @@ const App: React.FC = () => {
         initialView = getFirstAvailableView(user);
       }
 
+      handleResetAllFilters();
       setCurrentUser(user);
       setActiveView(initialView);
     };

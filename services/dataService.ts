@@ -1674,7 +1674,8 @@ export const exportOrdersToExcel = (orders: Order[], headers: Record<string, str
 
     const now = new Date();
     const dateStr = `${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}`;
-    const fileName = customFileName || `Prod_Lasa_Export_${dateStr}.xlsx`;
+    const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
+    const fileName = customFileName || `Prod_Lasa_Export - ${dateStr} - ${timeStr}.xlsx`;
     XLSX.writeFile(workbook, fileName);
 };
 
@@ -1927,7 +1928,7 @@ export const exportCustomColumns = (
   const dateStr = `${day}-${month}-${year}`;
   const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
 
-  const fileName = customFileName || `Prod_Lasa_Personalizado_${dateStr}_${timeStr}.xlsx`;
+  const fileName = customFileName || `Prod_Lasa_Personalizado - ${dateStr} - ${timeStr}.xlsx`;
   XLSX.writeFile(workbook, fileName);
 };
 
