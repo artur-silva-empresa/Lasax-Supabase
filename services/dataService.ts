@@ -4,6 +4,7 @@ import initSqlJs from 'sql.js';
 import { supabase, supabaseAuthAdmin, isSupabaseConfigured } from '../src/services/supabase';
 import { Order, OrderState, SectorState, DashboardKPIs, User, UserRole, PermissionLevel, SectorAlertTolerances, ProductionCapacity, LastErpUploadInfo } from '../types';
 import { parseExcelDate, formatDate } from '../utils/formatters';
+import { createStyledWorkbook, createStyledWorksheetFromJson, appendStyledSheet, writeStyledWorkbookFile } from '../utils/excelExportUtils';
 export { formatDate };
 import { SECTORS } from '../constants';
 import {
@@ -1661,22 +1662,15 @@ export const exportOrdersToExcel = (orders: Order[], headers: Record<string, str
 
     const sheetData = orders.map(buildRow);
 
-    const workbook = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(sheetData);
-    // Largura automática: datas=12, JSON=30, resto=18
-    const colWidths = Object.keys(sheetData[0]).map(k => {
-        if (k.startsWith('sector') || k === 'reference' || k === 'clientName' || k === 'generalObservation') return { wch: 30 };
-        if (k.includes('Date') || k.includes('date') || k.includes('Date') || k === 'issueDate' || k === 'requestedDate' || k === 'dataEnt' || k === 'archivedAt' || k === 'generalPredictedDate' || k === 'originalRequestedDate') return { wch: 14 };
-        return { wch: 18 };
-    });
-    ws['!cols'] = colWidths;
-    XLSX.utils.book_append_sheet(workbook, ws, 'Dados_BD');
+    const workbook = createStyledWorkbook();
+    const ws = createStyledWorksheetFromJson(sheetData, { maxColWidth: 48 });
+    appendStyledSheet(workbook, ws, 'Dados_BD');
 
     const now = new Date();
     const dateStr = `${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}`;
     const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
     const fileName = customFileName || `Prod_Lasa_Export - ${dateStr} - ${timeStr}.xlsx`;
-    XLSX.writeFile(workbook, fileName);
+    writeStyledWorkbookFile(workbook, fileName);
 };
 
 // --- DEFINIÇÃO GLOBAL DE TODAS AS COLUNAS DISPONÍVEIS PARA EXPORTAÇÃO ---
@@ -1916,10 +1910,9 @@ export const exportCustomColumns = (
     return row;
   });
 
-  const workbook = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(sheetData);
-  ws['!cols'] = Array(colDefs.length).fill({ wch: 22 });
-  XLSX.utils.book_append_sheet(workbook, ws, 'Exportação');
+  const workbook = createStyledWorkbook();
+  const ws = createStyledWorksheetFromJson(sheetData, { maxColWidth: 50 });
+  appendStyledSheet(workbook, ws, 'Exportação');
 
   const now = new Date();
   const day = String(now.getDate()).padStart(2, '0');
@@ -1929,7 +1922,7 @@ export const exportCustomColumns = (
   const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
 
   const fileName = customFileName || `Prod_Lasa_Personalizado - ${dateStr} - ${timeStr}.xlsx`;
-  XLSX.writeFile(workbook, fileName);
+  writeStyledWorkbookFile(workbook, fileName);
 };
 
 const CAPACITIES_STORAGE_KEY = 'prod_lasa_production_capacities';

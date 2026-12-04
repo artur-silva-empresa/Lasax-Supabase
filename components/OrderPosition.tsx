@@ -23,7 +23,7 @@ import {
   Loader2,
   Check
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
+import { createStyledWorkbook, createStyledWorksheetFromJson, appendStyledSheet, writeStyledWorkbookFile } from '../utils/excelExportUtils';
 import { Order, OrderState, User } from '../types';
 import { SECTORS } from '../constants';
 import { formatDate } from '../utils/formatters';
@@ -902,49 +902,13 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
     rows.push(summaryRow);
 
-    const workbook = XLSX.utils.book_new();
-    const ws1 = XLSX.utils.json_to_sheet(rows);
-
-    // Ajustar larguras
-    ws1['!cols'] = [
-      { wch: 8 },  // Série
-      { wch: 16 }, // Doc
-      { wch: 6 },  // Item
-      { wch: 26 }, // Cliente
-      { wch: 16 }, // Comercial
-      { wch: 14 }, // PO
-      { wch: 14 }, // Artigo
-      { wch: 20 }, // Ref
-      { wch: 18 }, // Cor
-      { wch: 14 }, // Tamanho
-      { wch: 12 }, // Família
-      { wch: 12 }, // Qtd Pedida
-      { wch: 12 }, // Facturada
-      { wch: 12 }, // Aberto
-      { wch: 22 }, // Posição Atual
-      { wch: 12 }, // % Concluído
-      { wch: 14 }, // Tec Qtd
-      { wch: 12 }, // Tec Data
-      { wch: 14 }, // Cru Qtd
-      { wch: 12 }, // Cru Data
-      { wch: 14 }, // Tint Qtd
-      { wch: 12 }, // Tint Data
-      { wch: 14 }, // Conf Qtd
-      { wch: 12 }, // Conf Data
-      { wch: 14 }, // Emb Qtd
-      { wch: 12 }, // Emb Data
-      { wch: 16 }, // Stock Qtd
-      { wch: 12 }, // Stock Data
-      { wch: 14 }, // Entrega
-      { wch: 14 }, // Prevista
-      { wch: 14 }, // Semana
-      { wch: 24 }, // Classificação
-      { wch: 28 }, // Observações
-      { wch: 14 }, // Estado
-      { wch: 10 }, // Prioridade
-    ];
-
-    XLSX.utils.book_append_sheet(workbook, ws1, 'Posição Peças');
+    const workbook = createStyledWorkbook();
+    const ws1 = createStyledWorksheetFromJson(rows, {
+      maxColWidth: 48,
+      excludeLastRowFromFilter: true,
+      boldLastRow: true,
+    });
+    appendStyledSheet(workbook, ws1, 'Posição Peças');
 
     // 2. Folha de Resumo por Setor
     const sectorSummary = [
@@ -986,9 +950,8 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       },
     ];
 
-    const ws2 = XLSX.utils.json_to_sheet(sectorSummary);
-    ws2['!cols'] = [{ wch: 25 }, { wch: 18 }, { wch: 22 }, { wch: 16 }];
-    XLSX.utils.book_append_sheet(workbook, ws2, 'Resumo Sectores');
+    const ws2 = createStyledWorksheetFromJson(sectorSummary, { maxColWidth: 40 });
+    appendStyledSheet(workbook, ws2, 'Resumo Sectores');
 
     const extraSectorFilter =
       filterSector !== 'All'
@@ -1002,7 +965,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       globalSearchTerm,
       [extraSectorFilter]
     );
-    XLSX.writeFile(workbook, filename);
+    writeStyledWorkbookFile(workbook, filename);
   };
 
   // Exportação de Tabela Editável (Colunas Personalizadas)
