@@ -1305,10 +1305,10 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
         {/* Mobile/Tablet Header Row */}
         <div className="xl:hidden flex justify-between items-center py-2 px-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
-          <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Filtros & Pesquisa</span>
+          <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filtros & Pesquisa</span>
           <button
             onClick={toggleMobileFilters}
-            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs ${
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[10.5px] ${
               showMobileFilters 
                 ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-600 dark:border-blue-600' 
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
@@ -1321,7 +1321,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               const count = countActiveUniversalFilters(filters) + (hasGlobalSearch ? 1 : 0) + (showOnlyNewImportedDocs ? 1 : 0);
               if (count > 0) {
                 return (
-                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-black ${
                     showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
                   }`}>
                     {count}
@@ -1411,7 +1411,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-black text-emerald-900 dark:text-emerald-100">
+                <span className="text-[10.5px] font-black text-emerald-900 dark:text-emerald-100">
                   {newImportedDocGroups.length} {newImportedDocGroups.length === 1 ? 'novo documento adicionado' : 'novos documentos adicionados'}
                 </span>
                 <span className="text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-900/60 px-2 py-0.5 rounded-full">
@@ -1487,7 +1487,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                     />
                   </th>
                 )}
-                <th className={`px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap ${user?.permissions?.orders === 'write' ? 'w-[13%]' : 'w-[14%]'}`}>
+                <th className={`px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap ${user?.permissions?.orders === 'write' ? 'w-[14%]' : 'w-[15%]'}`}>
                     <div className="flex items-center gap-1">
                         <span>Doc / PO</span>
                         <div className="flex items-center gap-0.5">
@@ -1498,7 +1498,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                     e.stopPropagation();
                                     handleSort('priority');
                                 }}
-                                className={`px-1 py-0.5 rounded flex items-center gap-0.5 text-[7.5px] font-black transition-all hover:scale-105 active:scale-95 cursor-pointer ${
+                                className={`px-1 py-0.5 rounded flex items-center gap-0.5 text-[8px] font-black transition-all hover:scale-105 active:scale-95 cursor-pointer ${
                                     sortField === 'priority'
                                         ? 'bg-amber-500 text-white shadow-2xs ring-1 ring-amber-400/50'
                                         : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-300 dark:hover:bg-slate-700'
@@ -1532,7 +1532,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                             {/* Header M Filter */}
                             <button
                                 onClick={() => setFilterManual(!filterManual)}
-                                className={`w-3 h-3 rounded flex items-center justify-center text-[7.5px] font-bold transition-all hover:scale-110 active:scale-95 ${filterManual ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-300 dark:bg-slate-700 text-white dark:text-slate-300 opacity-40 hover:opacity-100'}`}
+                                className={`w-4 h-4 rounded flex items-center justify-center text-[8px] font-bold transition-all hover:scale-110 active:scale-95 ${filterManual ? 'bg-indigo-600 text-white shadow-xs' : 'bg-slate-300 dark:bg-slate-700 text-white dark:text-slate-300 opacity-40 hover:opacity-100'}`}
                                 title="Filtrar por Confeção Manual"
                             >
                                 M
@@ -1546,13 +1546,13 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         sortField === 'client'
                             ? 'text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30 font-black'
                             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'
-                    } ${user?.permissions?.orders === 'write' ? 'w-[32%]' : 'w-[34%]'}`}
+                    } ${user?.permissions?.orders === 'write' ? 'w-[29%]' : 'w-[31%]'}`}
                     title="Clique para ordenar por Cliente (A-Z / Z-A)"
                 >
                     <div className="flex items-center gap-1.5">
                         <span>Cliente (Comercial) / Ref + Cor</span>
                         {sortField === 'client' ? (
-                            <span className="inline-flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-black bg-blue-100/80 dark:bg-blue-900/40 px-1 py-0.2 rounded text-[7.5px]">
+                            <span className="inline-flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-black bg-blue-100/80 dark:bg-blue-900/40 px-1 py-0.2 rounded text-[8px]">
                                 {sortDirection === 'asc' ? <ArrowUp size={8.5} /> : <ArrowDown size={8.5} />}
                                 <span>{sortDirection === 'asc' ? 'A-Z' : 'Z-A'}</span>
                             </span>
@@ -1561,7 +1561,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         )}
                     </div>
                 </th>
-                <th className={`px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap ${user?.permissions?.orders === 'write' ? 'w-[8%]' : 'w-[9%]'}`}>Linhas</th>
+                <th className={`px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap ${user?.permissions?.orders === 'write' ? 'w-[10%]' : 'w-[11%]'}`}>Linhas</th>
                 <th 
                     onClick={() => handleSort('date')}
                     className={`px-2 py-1.5 text-[8.5px] font-bold uppercase tracking-wider whitespace-nowrap w-[14%] text-left cursor-pointer select-none transition-colors group ${
@@ -1574,7 +1574,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                     <div className="flex items-center gap-1.5">
                         <span>Qtd. Pedida / Entrega</span>
                         {sortField === 'date' ? (
-                            <span className="inline-flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-black bg-blue-100/80 dark:bg-blue-900/40 px-1 py-0.2 rounded text-[7.5px]">
+                            <span className="inline-flex items-center gap-0.5 text-blue-600 dark:text-blue-400 font-black bg-blue-100/80 dark:bg-blue-900/40 px-1 py-0.2 rounded text-[8px]">
                                 {sortDirection === 'asc' ? <ArrowUp size={8.5} /> : <ArrowDown size={8.5} />}
                                 <span>{sortDirection === 'asc' ? 'Mais Antiga' : 'Mais Recente'}</span>
                             </span>
@@ -1600,7 +1600,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                 </th>
                 <th className="px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-[14%]">Classificação</th>
                 <th className="px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-[11%]">Estado</th>
-                <th className="px-1.5 py-1.5 w-[40px] text-center sticky right-0 bg-slate-100 dark:bg-slate-900 z-10 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-1.5 py-1.5 w-[48px] text-center sticky right-0 bg-slate-100 dark:bg-slate-900 z-10 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   <div className="flex items-center justify-center gap-0.5">
                     {user?.role === 'admin' && onArchiveOrder && (
                       <span className="hidden xl:inline text-[8.5px] text-slate-500 dark:text-slate-400 font-bold uppercase transition-colors">Ações</span>
@@ -1697,18 +1697,18 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                   onClick={(e) => e.stopPropagation()}
                                   className="absolute top-6 left-0 bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 rounded-xl p-2 z-50 flex flex-col gap-1 min-w-[140px] animate-in fade-in zoom-in-95"
                                 >
-                                  <p className="text-[8.5px] font-bold text-slate-400 dark:text-slate-500 uppercase px-2 mb-1">Definir Prioridade</p>
-                                  <button onClick={() => handleSetPriority(group.docNr, 1)} className="flex items-center gap-2 px-2 py-1.5 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg text-xs font-bold text-red-900 dark:text-red-400">
+                                  <p className="text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase px-2 mb-1">Definir Prioridade</p>
+                                  <button onClick={() => handleSetPriority(group.docNr, 1)} className="flex items-center gap-2 px-2 py-1.5 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg text-[10.5px] font-bold text-red-900 dark:text-red-400">
                                     <Flag size={12} className="fill-red-900 dark:fill-red-400"/> Alta
                                   </button>
-                                  <button onClick={() => handleSetPriority(group.docNr, 2)} className="flex items-center gap-2 px-2 py-1.5 hover:bg-orange-50 dark:hover:bg-orange-900/30 rounded-lg text-xs font-bold text-orange-600 dark:text-orange-400">
+                                  <button onClick={() => handleSetPriority(group.docNr, 2)} className="flex items-center gap-2 px-2 py-1.5 hover:bg-orange-50 dark:hover:bg-orange-900/30 rounded-lg text-[10.5px] font-bold text-orange-600 dark:text-orange-400">
                                     <Flag size={12} className="fill-orange-500 dark:fill-orange-400"/> Média
                                   </button>
-                                  <button onClick={() => handleSetPriority(group.docNr, 3)} className="flex items-center gap-2 px-2 py-1.5 hover:bg-yellow-50 dark:hover:bg-yellow-900/30 rounded-lg text-xs font-bold text-yellow-500 dark:text-yellow-400">
+                                  <button onClick={() => handleSetPriority(group.docNr, 3)} className="flex items-center gap-2 px-2 py-1.5 hover:bg-yellow-50 dark:hover:bg-yellow-900/30 rounded-lg text-[10.5px] font-bold text-yellow-500 dark:text-yellow-400">
                                     <Flag size={12} className="fill-yellow-400 dark:fill-yellow-400"/> Baixa
                                   </button>
                                   <div className="h-px bg-slate-100 dark:bg-slate-700 my-0.5"></div>
-                                  <button onClick={() => handleSetPriority(group.docNr, 0)} className="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400">
+                                  <button onClick={() => handleSetPriority(group.docNr, 0)} className="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-lg text-[10.5px] font-medium text-slate-500 dark:text-slate-400">
                                     <Flag size={12} className="text-slate-300 dark:text-slate-600"/> Remover
                                   </button>
                                 </div>
@@ -1718,7 +1718,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                             {/* Manual Confection 'M' Flag */}
                             <button
                               onClick={(e) => handleManualClick(e, group.docNr, group.isManual)}
-                              className={`w-3.5 h-3.5 rounded text-[7.5px] font-bold flex items-center justify-center border transition-all ${user?.permissions?.orders === 'write' ? 'hover:scale-110 active:scale-95 cursor-pointer' : 'cursor-default'} ${group.isManual ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 border-slate-100 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600 hover:text-slate-400 dark:hover:text-slate-500'}`}
+                              className={`w-4 h-4 rounded text-[8px] font-bold flex items-center justify-center border transition-all ${user?.permissions?.orders === 'write' ? 'hover:scale-110 active:scale-95 cursor-pointer' : 'cursor-default'} ${group.isManual ? 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' : 'bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 border-slate-100 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-600 hover:text-slate-400 dark:hover:text-slate-500'}`}
                               title={user?.permissions?.orders === 'write' ? "Alternar Confeção Manual" : "Confeção Manual"}
                             >
                               M
@@ -1731,7 +1731,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                 {group.docNr ? <HighlightText text={group.docNr} highlight={highlights} /> : '-'}
                               </span>
                               {group.isArchived && (
-                                <span className="px-1 py-0.2 rounded text-[7.5px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                   Arquivada
                                 </span>
                               )}
@@ -1770,7 +1770,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                 e.preventDefault();
                                 onViewDetails(group.mainOrder);
                               }}
-                              className="text-[10px] text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer text-left flex items-center gap-0.5"
+                              className="text-[10.5px] text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer text-left flex items-center gap-0.5"
                               title="Ver detalhes da encomenda"
                             >
                               <span>Ver Detalhes</span>
@@ -1785,7 +1785,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                   e.preventDefault();
                                   toggleExpandDocNr(group.docNr);
                                 }}
-                                className="text-[10px] text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer text-left"
+                                className="text-[10.5px] text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer text-left"
                                 title={isExpanded ? "Ocultar linhas" : "Ver todas as linhas"}
                               >
                                 {isExpanded ? '▲ Ocultar linhas' : '▼ Ver linhas'}
@@ -1809,7 +1809,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                       </td>
                       <td className="px-2 py-1.5 align-top font-mono tabular-nums">
                         <span className="text-[10.5px] font-semibold text-slate-900 dark:text-slate-100 block">
-                          {group.totalQtyRequested.toLocaleString('pt-PT')} <span className="text-[8.5px] text-slate-400 dark:text-slate-500 font-normal">UN</span>
+                          {group.totalQtyRequested.toLocaleString('pt-PT')} <span className="text-[8.5px] text-slate-500 dark:text-slate-400 font-normal">UN</span>
                         </span>
                         <span className="text-[9.5px] text-slate-500 dark:text-slate-400 font-normal block">
                           Aberto: {group.totalQtyOpen.toLocaleString('pt-PT')}
@@ -1818,7 +1818,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                           <Calendar size={9} className="text-slate-400" /> {formatDate(group.requestedDate)}
                           {(group.generalPredictedDate || group.mainOrder.generalPredictedDate) && (
                             <span 
-                              className="px-1 py-0.2 rounded text-[7.5px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+                              className="px-1 py-0.2 rounded text-[8px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
                               title={`Data sobreposta pelo Planeamento (Data Original: ${formatDate(group.originalRequestedDate || group.mainOrder.originalRequestedDate)})`}
                             >
                               Prev. Geral
@@ -1844,7 +1844,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                               <span className="truncate">{group.generalClassification || group.mainOrder.generalClassification || group.mainOrder.sectorStopReasons?.['planeamento']}</span>
                             </span>
                           ) : (
-                            <span className="text-[8.5px] text-slate-400 dark:text-slate-500 italic">
+                            <span className="text-[8.5px] text-slate-500 dark:text-slate-400 italic">
                               Sem classificação
                             </span>
                           )}
@@ -1869,7 +1869,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                       <td className="px-2 py-1.5 align-middle text-center">
                         {getStatusBadge(group.mainOrder)}
                       </td>
-                      <td className="px-1.5 py-1.5 align-middle text-center w-[40px]" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-1.5 py-1.5 align-middle text-center w-[48px]" onClick={(e) => e.stopPropagation()}>
                         {user?.role === 'admin' && onArchiveOrder ? (
                           <button
                             onClick={(e) => {
@@ -1903,25 +1903,25 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                 <Layers size={10} className="text-blue-500" />
                                 Itens da Encomenda {group.docNr} ({group.items.length} {group.items.length === 1 ? 'item' : 'itens'})
                               </span>
-                              <span className="text-[9.5px] text-slate-400 dark:text-slate-500">
+                              <span className="text-[9.5px] text-slate-500 dark:text-slate-400">
                                 Clique numa linha para ver detalhes completos e setores
                               </span>
                             </div>
 
-                            <table className="w-full text-left text-[10px] bg-white dark:bg-slate-950 rounded border border-slate-200 dark:border-slate-800 shadow-2xs table-fixed">
+                            <table className="w-full text-left text-[10.5px] bg-white dark:bg-slate-950 rounded border border-slate-200 dark:border-slate-800 shadow-2xs table-fixed">
                               <thead className="bg-slate-100/90 dark:bg-slate-900/90 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
                                 <tr>
-                                  <th className={`px-2 py-1 ${user?.permissions?.orders === 'write' ? 'w-[58px]' : 'w-[40px]'} text-center`}>Item</th>
-                                  <th className="px-2.5 py-1 w-[26%]">Referência & Descrição</th>
+                                  <th className={`px-2 py-1 ${user?.permissions?.orders === 'write' ? 'w-[66px]' : 'w-[46px]'} text-center`}>Item</th>
+                                  <th className="px-2.5 py-1 w-[25%]">Referência & Descrição</th>
                                   <th className="px-2 py-1 w-[12%]">Cor</th>
                                   <th className="px-2 py-1 w-[12%]">Medida</th>
                                   <th className="px-2 py-1 w-[10%]">Família</th>
                                   <th className="px-2 py-1 text-right w-[10%]">Qtd. Pedida</th>
                                   <th className="px-2 py-1 text-right w-[9%]">Em Aberto</th>
                                   <th className="px-2 py-1 text-center w-[9%]">Entrega</th>
-                                  <th className="px-1 py-1 text-center w-[35px]">Obs.</th>
+                                  <th className="px-1 py-1 text-center w-[44px]">Obs.</th>
                                   <th className="px-2 py-1 text-center w-[10%]">Estado</th>
-                                  <th className="px-2 py-1 text-center w-[75px]">Ação</th>
+                                  <th className="px-2 py-1 text-center w-[84px]">Ação</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -1966,7 +1966,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                           {item.reference ? <HighlightText text={item.reference} highlight={highlights} /> : '-'}
                                         </span>
                                         {isItemArchived && (
-                                          <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                          <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                             Arquivada
                                           </span>
                                         )}
@@ -2105,9 +2105,9 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         <div 
                           ref={menuRef}
                           onClick={(e) => e.stopPropagation()}
-                          className="absolute top-5 left-0 bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 rounded-xl p-1.5 z-50 flex flex-col gap-0.5 min-w-[130px] animate-in fade-in zoom-in-95 text-xs"
+                          className="absolute top-5 left-0 bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 rounded-xl p-1.5 z-50 flex flex-col gap-0.5 min-w-[130px] animate-in fade-in zoom-in-95 text-[10.5px]"
                         >
-                          <p className="text-[8px] font-black text-slate-400 dark:text-slate-500 uppercase px-2 mb-0.5">Prioridade</p>
+                          <p className="text-[8.5px] font-black text-slate-500 dark:text-slate-400 uppercase px-2 mb-0.5">Prioridade</p>
                           <button onClick={() => handleSetPriority(group.docNr, 1)} className="flex items-center gap-1.5 px-2 py-1 hover:bg-red-50 dark:hover:bg-red-900/30 rounded text-[11px] font-bold text-red-700 dark:text-red-400">
                             <Flag size={11} className="fill-red-700 dark:fill-red-400"/> Alta
                           </button>
@@ -2125,7 +2125,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                       )}
 
                       {group.isManual && (
-                        <div className="w-3 h-3 rounded bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[7px] font-black flex items-center justify-center border border-indigo-200 dark:border-indigo-800" title="Confeção Manual">M</div>
+                        <div className="w-4 h-4 rounded bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[8px] font-black flex items-center justify-center border border-indigo-200 dark:border-indigo-800" title="Confeção Manual">M</div>
                       )}
                     </div>
 
@@ -2142,7 +2142,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                       }}
                       className="select-none flex items-center gap-1 min-w-0 group/doc cursor-pointer"
                     >
-                      <h3 className="font-black text-slate-800 dark:text-white text-xs leading-none tracking-tight group-hover/doc:text-blue-600 transition-colors">
+                      <h3 className="font-black text-slate-800 dark:text-white text-[10.5px] leading-none tracking-tight group-hover/doc:text-blue-600 transition-colors">
                         {group.docNr ? <HighlightText text={group.docNr} highlight={highlights} /> : '-'}
                       </h3>
                       
@@ -2161,7 +2161,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                     </div>
 
                     {group.isArchived && (
-                      <span className="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                      <span className="px-1.5 py-0.2 rounded text-[8.5px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                         Arquivada
                       </span>
                     )}
@@ -2223,7 +2223,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                       <span className="truncate">{group.generalClassification || group.mainOrder.generalClassification || group.mainOrder.sectorStopReasons?.['planeamento']}</span>
                     </span>
                   ) : (
-                    <span className="text-[8.5px] text-slate-400 dark:text-slate-500 italic">
+                    <span className="text-[8.5px] text-slate-500 dark:text-slate-400 italic">
                       Sem classificação
                     </span>
                   )}
@@ -2249,7 +2249,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-bold text-slate-900 dark:text-slate-100 truncate leading-tight">
                       {group.clientName ? <HighlightText text={group.clientName.toUpperCase()} highlight={highlights} /> : '-'}
-                      {group.comercial && <span className="ml-1 text-[10px] text-blue-500 font-semibold italic">({<HighlightText text={group.comercial.toUpperCase()} highlight={highlights} />})</span>}
+                      {group.comercial && <span className="ml-1 text-[10.5px] text-blue-500 font-semibold italic">({<HighlightText text={group.comercial.toUpperCase()} highlight={highlights} />})</span>}
                     </p>
                     {group.po && (
                       <p className="text-[9px] text-slate-400 font-medium truncate">
@@ -2260,14 +2260,14 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
                   <div className="text-right shrink-0">
                     <span className="text-[11px] font-black text-slate-900 dark:text-slate-100">
-                      {group.totalQtyRequested.toLocaleString('pt-PT')} <span className="text-[8px] font-normal text-slate-400">UN</span>
+                      {group.totalQtyRequested.toLocaleString('pt-PT')} <span className="text-[8.5px] font-normal text-slate-400">UN</span>
                     </span>
-                    <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold flex items-center justify-end gap-1 leading-none mt-0.5">
+                    <p className="text-[10.5px] text-slate-500 dark:text-slate-400 font-bold flex items-center justify-end gap-1 leading-none mt-0.5">
                       <Calendar size={10} className="text-slate-400" />
                       {formatDate(group.requestedDate)}
                       {(group.generalPredictedDate || group.mainOrder.generalPredictedDate) && (
                         <span 
-                          className="px-1 py-0.2 rounded text-[7.5px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
+                          className="px-1 py-0.2 rounded text-[8px] font-bold bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800"
                           title={`Data sobreposta pelo Planeamento (Data Original: ${formatDate(group.originalRequestedDate || group.mainOrder.originalRequestedDate)})`}
                         >
                           Prev. Geral
@@ -2279,7 +2279,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
                 {/* Linha 3: Resumo quando Colapsado */}
                 {!isExpanded && (
-                  <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500">
+                  <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10.5px] text-slate-500">
                     <span className="truncate flex items-center gap-1.5 flex-1 min-w-0 pr-2">
                       <Layers size={11} className="text-blue-500 shrink-0" />
                       <span className="truncate">{group.referenceSummary}</span>
@@ -2360,11 +2360,11 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                               <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
                                 {item.reference ? <HighlightText text={item.reference} highlight={highlights} /> : '-'}
                               </span>
-                              <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                              <span className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                                 {item.colorDesc ? <HighlightText text={item.colorDesc} highlight={highlights} /> : ''}
                               </span>
                               {isItemArchived && (
-                                <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                   Arquivada
                                 </span>
                               )}
@@ -2374,7 +2374,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                             </span>
                           </div>
 
-                          <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                          <div className="flex items-center justify-between text-[10.5px] text-slate-500 dark:text-slate-400">
                             <span className="truncate">
                               {item.sizeDesc || item.size || '-'} {item.family ? `• ${item.family}` : ''}
                             </span>
@@ -2405,7 +2405,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
             );
           })}
           {paginatedGroups.length === 0 && (
-             <div className="p-8 text-center text-slate-400 font-medium text-xs">Nenhum resultado encontrado.</div>
+             <div className="p-8 text-center text-slate-400 font-medium text-[10.5px]">Nenhum resultado encontrado.</div>
           )}
         </div>
       </div>
@@ -2454,7 +2454,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
       {/* Floating Bulk Actions Bar */}
       {selectedOrderIds.size > 0 && (
         <div className="fixed bottom-20 md:bottom-6 inset-x-0 z-[45] flex justify-center px-3 pointer-events-none">
-          <div className="pointer-events-auto w-full sm:w-[92%] md:w-auto max-w-4xl bg-slate-900 border border-slate-800 shadow-2xl rounded-2xl flex flex-col md:flex-row items-center gap-4 py-3.5 pb-4 md:pb-3.5 px-5 text-white floating-bar-enter font-sans text-xs">
+          <div className="pointer-events-auto w-full sm:w-[92%] md:w-auto max-w-4xl bg-slate-900 border border-slate-800 shadow-2xl rounded-2xl flex flex-col md:flex-row items-center gap-4 py-3.5 pb-4 md:pb-3.5 px-5 text-white floating-bar-enter font-sans text-[10.5px]">
           {/* Left item: Selection Info */}
           <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
             <div className="flex items-center gap-2">
@@ -2463,7 +2463,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               </div>
               <span className="font-bold text-slate-200">Selecionadas</span>
               <span className="text-slate-500 hidden md:inline">|</span>
-              <span className="text-slate-400 text-[10px] uppercase font-bold">({selectedDocNrs.length} Docs)</span>
+              <span className="text-slate-400 text-[10.5px] uppercase font-bold">({selectedDocNrs.length} Docs)</span>
             </div>
             
             <button 
@@ -2485,7 +2485,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
                 <Flag size={14} className="text-slate-400" />
                 <select
-                  className="bg-transparent outline-none text-xs font-bold text-slate-200 cursor-pointer"
+                  className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer"
                   value=""
                   onChange={(e) => {
                     if (e.target.value !== "") {
@@ -2508,7 +2508,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
                 <Tag size={14} className="text-slate-400" />
                 <select
-                  className="bg-transparent outline-none text-xs font-bold text-slate-200 cursor-pointer max-w-[140px]"
+                  className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer max-w-[140px]"
                   value=""
                   onChange={(e) => {
                     if (e.target.value !== "") {
@@ -2529,9 +2529,9 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
             {/* Manual Confection M Toggle */}
             {onUpdateManual && (
               <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
-                <span className="text-xs font-black text-indigo-400">M</span>
+                <span className="text-[10.5px] font-black text-indigo-400">M</span>
                 <select
-                  className="bg-transparent outline-none text-xs font-bold text-slate-200 cursor-pointer"
+                  className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer"
                   value=""
                   onChange={(e) => {
                     if (e.target.value !== "") {
@@ -2552,7 +2552,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               <div className="flex items-center gap-2 border-l border-slate-800 md:pl-2">
                 <button
                   onClick={() => setBulkArchiveConfirm(true)}
-                  className="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600 border border-amber-500/30 hover:border-amber-500 text-amber-300 hover:text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
+                  className="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600 border border-amber-500/30 hover:border-amber-500 text-amber-300 hover:text-white rounded-xl text-[10.5px] font-bold flex items-center gap-1.5 transition-all"
                   title="Arquivar encomendas selecionadas"
                 >
                   <Archive size={14} />
@@ -2560,7 +2560,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                 </button>
                 <button
                   onClick={() => setBulkUnarchiveConfirm(true)}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all"
+                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-[10.5px] font-bold flex items-center gap-1.5 transition-all"
                   title="Desarquivar encomendas selecionadas"
                 >
                   <ArchiveRestore size={14} />
@@ -2663,7 +2663,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                     const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
                     exportOrdersToExcel(newlyAddedOrderLines, excelHeaders, `Novos_Documentos - ${dateStr} - ${timeStr}.xlsx`);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
                 >
                   <FileSpreadsheet size={13} />
                   <span>Exportar Novos (Excel)</span>
@@ -2681,8 +2681,8 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
             <div className="flex-1 overflow-auto p-4">
               <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-                <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-slate-100 dark:bg-slate-800/80 text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <table className="w-full text-left border-collapse text-[10.5px]">
+                  <thead className="bg-slate-100 dark:bg-slate-800/80 text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                     <tr>
                       <th className="px-3 py-2">Documento</th>
                       <th className="px-3 py-2">Cliente / Comercial</th>
@@ -2703,7 +2703,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                           <div className="font-bold text-slate-700 dark:text-slate-200 truncate max-w-[200px]">
                             {grp.clientName}
                           </div>
-                          <div className="text-[10px] text-slate-400 truncate max-w-[200px]">
+                          <div className="text-[10.5px] text-slate-400 truncate max-w-[200px]">
                             {grp.comercial}
                           </div>
                         </td>
@@ -2711,7 +2711,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                           <div className="font-medium text-slate-600 dark:text-slate-300 truncate max-w-[180px]">
                             {grp.po !== '-' ? `PO: ${grp.po}` : '-'}
                           </div>
-                          <div className="text-[10px] text-slate-400 truncate max-w-[180px]">
+                          <div className="text-[10.5px] text-slate-400 truncate max-w-[180px]">
                             {grp.references.slice(0, 3).join(', ')}
                             {grp.references.length > 3 ? ` (+${grp.references.length - 3})` : ''}
                           </div>
@@ -2754,7 +2754,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                   setShowOnlyNewImportedDocs(true);
                   setShowNewImportedDocsModal(false);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
               >
                 <Filter size={12} />
                 <span>Filtrar Apenas Novos na Listagem</span>
@@ -2762,7 +2762,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               <button
                 type="button"
                 onClick={() => setShowNewImportedDocsModal(false)}
-                className="px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                className="px-4 py-1.5 rounded-lg text-[10.5px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               >
                 Fechar
               </button>

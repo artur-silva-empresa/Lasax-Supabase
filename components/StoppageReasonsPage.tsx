@@ -99,7 +99,7 @@ const StoppageReasonsPage: React.FC = () => {
             <h3 className="text-sm font-bold text-blue-600 dark:text-blue-400 mb-3 uppercase tracking-wider">Novo Motivo</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
               <div>
-                <label className="block text-xs font-medium text-slate-500 mb-1">Tipo de Motivo</label>
+                <label className="block text-[10.5px] font-medium text-slate-500 mb-1">Tipo de Motivo</label>
                 <input 
                   type="text" 
                   value={newType}
@@ -109,7 +109,7 @@ const StoppageReasonsPage: React.FC = () => {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium text-slate-500 mb-1">Motivo</label>
+                <label className="block text-[10.5px] font-medium text-slate-500 mb-1">Motivo</label>
                 <input 
                   type="text" 
                   value={newReason}
@@ -143,7 +143,7 @@ const StoppageReasonsPage: React.FC = () => {
             <div key={type} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
               <div className="bg-slate-50 dark:bg-slate-800/50 px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
                 <h3 className="font-bold text-slate-700 dark:text-slate-200 text-sm uppercase tracking-wide">{type}</h3>
-                <span className="text-xs font-medium text-slate-400 bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-full">{typeReasons.length} motivos</span>
+                <span className="text-[10.5px] font-medium text-slate-400 bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded-full">{typeReasons.length} motivos</span>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800">
                 {typeReasons.map((reason) => (

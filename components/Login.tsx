@@ -292,11 +292,11 @@ const Login: React.FC<LoginProps> = ({ onLogin, lockoutUntil: externalLockoutUnt
           {/* BANNER DE BLOQUEIO TEMPORÁRIO ANTI-FORÇA BRUTA (5 tentativas com falha) */}
           {lockoutRemaining > 0 && (
             <div className="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 text-center space-y-2 animate-in fade-in zoom-in-95 duration-200 shadow-sm">
-              <div className="flex items-center justify-center gap-2 text-rose-700 font-black text-xs uppercase tracking-wider">
+              <div className="flex items-center justify-center gap-2 text-rose-700 font-black text-[10.5px] uppercase tracking-wider">
                 <ShieldAlert size={18} className="text-rose-600 animate-pulse" />
                 <span>Bloqueio Temporário Anti-Força Bruta</span>
               </div>
-              <p className="text-xs text-rose-800 font-medium leading-relaxed">
+              <p className="text-[10.5px] text-rose-800 font-medium leading-relaxed">
                 Registadas <strong>{failedAttempts} tentativas incorretas consecutivas</strong>. Por razões de segurança, a autenticação foi bloqueada.
               </p>
               <div className="pt-1">
@@ -314,7 +314,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, lockoutUntil: externalLockoutUnt
           )}
 
           <div className="space-y-2">
-            <label className="text-xs font-black uppercase text-slate-400 tracking-wider ml-1">Utilizador</label>
+            <label className="text-[10.5px] font-black uppercase text-slate-400 tracking-wider ml-1">Utilizador</label>
             <div className="relative">
                 <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                 <input 
@@ -332,7 +332,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, lockoutUntil: externalLockoutUnt
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className={`text-xs font-black uppercase tracking-wider ml-1 transition-colors ${failedAttempts >= 2 ? 'text-amber-700 flex items-center gap-1.5' : 'text-slate-400'}`}>
+              <label className={`text-[10.5px] font-black uppercase tracking-wider ml-1 transition-colors ${failedAttempts >= 2 ? 'text-amber-700 flex items-center gap-1.5' : 'text-slate-400'}`}>
                 Palavra-passe
                 {failedAttempts >= 2 && (
                   <span className="normal-case font-bold text-[11px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md border border-amber-300 animate-pulse">
@@ -377,23 +377,23 @@ const Login: React.FC<LoginProps> = ({ onLogin, lockoutUntil: externalLockoutUnt
           {failedAttempts >= 2 && (
             <div className={`bg-amber-50/80 border-2 border-amber-200 rounded-2xl p-4 space-y-3 animate-in fade-in zoom-in-95 duration-200 ${lockoutRemaining > 0 ? 'opacity-50 pointer-events-none' : ''}`}>
               <div className="flex items-center justify-between border-b border-amber-200 pb-2">
-                <div className="flex items-center gap-2 text-amber-800 font-extrabold text-xs tracking-wider uppercase">
+                <div className="flex items-center gap-2 text-amber-800 font-extrabold text-[10.5px] tracking-wider uppercase">
                   <ShieldAlert size={16} className="text-amber-600" />
                   <span>Verificação de Segurança Humana</span>
                 </div>
-                <span className="text-[10px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded-full">
+                <span className="text-[10.5px] bg-amber-200 text-amber-900 font-bold px-2 py-0.5 rounded-full">
                   Tentativa {failedAttempts} / 5
                 </span>
               </div>
 
-              <p className="text-xs text-amber-900 font-medium leading-relaxed">
+              <p className="text-[10.5px] text-amber-900 font-medium leading-relaxed">
                 Registadas <strong>{failedAttempts} tentativas com erro</strong>. Resolva o desafio reCAPTCHA para prosseguir:
               </p>
 
               {!captchaVerified ? (
                 <div className="bg-white border border-amber-200 rounded-xl p-3 shadow-inner space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
+                    <label className="text-[10.5px] font-bold text-slate-700 flex items-center gap-2">
                       <ShieldCheck size={16} className="text-blue-600" />
                       Quanto é <span className="text-blue-600 font-black text-sm">{numA} + {numB}</span> ?
                     </label>
@@ -427,20 +427,20 @@ const Login: React.FC<LoginProps> = ({ onLogin, lockoutUntil: externalLockoutUnt
                       type="button"
                       onClick={handleVerifyCaptchaChallenge}
                       disabled={isVerifyingCaptcha || lockoutRemaining > 0}
-                      className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition-colors shrink-0 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="bg-amber-600 hover:bg-amber-700 text-white font-bold text-[10.5px] px-4 py-2 rounded-lg transition-colors shrink-0 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {isVerifyingCaptcha ? <Loader2 size={14} className="animate-spin" /> : 'Confirmar'}
                     </button>
                   </div>
 
                   {captchaError && (
-                    <p className="text-xs font-bold text-rose-600 flex items-center gap-1">
+                    <p className="text-[10.5px] font-bold text-rose-600 flex items-center gap-1">
                       <AlertCircle size={12} /> {captchaError}
                     </p>
                   )}
 
                   {/* Badge de Estilo reCAPTCHA v3 */}
-                  <div className="pt-1 flex items-center justify-between text-[10px] text-slate-400 border-t border-slate-100">
+                  <div className="pt-1 flex items-center justify-between text-[10.5px] text-slate-400 border-t border-slate-100">
                     <span className="flex items-center gap-1 font-semibold text-slate-500">
                       <ShieldCheck size={12} className="text-emerald-500" /> reCAPTCHA v3 Protegido
                     </span>
@@ -448,7 +448,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, lockoutUntil: externalLockoutUnt
                   </div>
                 </div>
               ) : (
-                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-2 text-emerald-800 text-xs font-bold animate-in fade-in">
+                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex items-center gap-2 text-emerald-800 text-[10.5px] font-bold animate-in fade-in">
                   <CheckCircle2 size={18} className="text-emerald-600 shrink-0" />
                   <span>Verificação Humana Concluída! Pode submeter o login.</span>
                 </div>
@@ -472,7 +472,7 @@ const Login: React.FC<LoginProps> = ({ onLogin, lockoutUntil: externalLockoutUnt
         </form>
         
         <div className="bg-slate-50 p-4 text-center border-t border-slate-100">
-            <p className="text-[10px] text-slate-400 font-medium">© 2026 Prod. Lasa. Todos os direitos reservados.</p>
+            <p className="text-[10.5px] text-slate-400 font-medium">© 2026 Prod. Lasa. Todos os direitos reservados.</p>
         </div>
       </div>
     </div>

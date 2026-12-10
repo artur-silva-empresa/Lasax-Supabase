@@ -434,6 +434,9 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
     }
     if (user?.permissions?.orders !== 'none') {
         items.push({ id: 'orders', label: 'Encomendas', icon: Package });
+    }
+    const orderPosPerm = user?.permissions?.orderPosition ?? user?.permissions?.orders;
+    if (orderPosPerm && orderPosPerm !== 'none') {
         items.push({ id: 'order-position', label: 'Posição Encomendas', icon: Boxes });
     }
     if (user?.permissions?.timeline !== 'none') {

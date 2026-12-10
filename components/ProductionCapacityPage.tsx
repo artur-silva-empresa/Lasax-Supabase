@@ -210,7 +210,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10.5px] font-bold border transition-all ${
               justSaved
                 ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                 : 'bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
@@ -222,7 +222,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
               <button
                 type="button"
                 onClick={onNavigateToBottleneck}
-                className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-blue-400 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-xs transition-colors"
+                className="flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-blue-400 text-slate-700 dark:text-slate-200 rounded-xl font-bold text-[10.5px] transition-colors"
               >
                 <Target size={14} className="text-rose-500" />
                 Ver Ocupação & Gargalos
@@ -254,7 +254,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
           <button
             type="button"
             onClick={toggleMobileFilters}
-            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[10.5px] font-bold ${
               showMobileFilters
                 ? 'bg-blue-600 text-white border-blue-600'
                 : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -279,7 +279,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
           }`}
         >
           <div className={`${FILTER_BOX_SURFACE_CLASS} px-3 py-2 transition-colors`}>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
               <div className="relative flex-1 min-w-[180px] max-w-xs">
                 <Search size={13} className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(search.trim() !== '')}`} />
                 <input
@@ -331,7 +331,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                     setFilterFamilies([]);
                     if (onClearGlobalSearch) onClearGlobalSearch();
                   }}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 rounded-md border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 rounded-md border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
                   title="Limpar filtros ativos"
                 >
                   <X size={11} />
@@ -370,7 +370,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
               <div className="p-6 space-y-4 overflow-y-auto max-h-[70vh]">
                 {/* Sector */}
                 <div>
-                  <label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block">Secção *</label>
+                  <label className="text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block">Secção *</label>
                   <select
                     value={form.sectorId}
                     onChange={e => setForm(f => ({ ...f, sectorId: e.target.value }))}
@@ -381,8 +381,8 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                 </div>
 
                 <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 space-y-3">
-                  <p className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Filtros de Artigo (opcional)</p>
-                  <p className="text-xs text-slate-400 dark:text-slate-500">Deixa em branco para aplicar como padrão geral da secção.</p>
+                  <p className="text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Filtros de Artigo (opcional)</p>
+                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400">Deixa em branco para aplicar como padrão geral da secção.</p>
 
                   <div className="grid grid-cols-2 gap-3">
                     {[
@@ -392,7 +392,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                       { key: 'colorCode', label: 'Código de Cor', placeholder: 'ex: 001' },
                     ].map(({ key, label, placeholder }) => (
                       <div key={key}>
-                        <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">{label}</label>
+                        <label className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mb-1 block">{label}</label>
                         <input
                           type="text"
                           list={`cap-suggest-${key}`}
@@ -410,7 +410,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                     ))}
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Tamanho</label>
+                    <label className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mb-1 block">Tamanho</label>
                     <input
                       type="text"
                       list="cap-suggest-size"
@@ -429,7 +429,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block">Peças / Hora *</label>
+                    <label className="text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block">Peças / Hora *</label>
                     <input
                       type="number"
                       min="0"
@@ -441,7 +441,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block">Horas / Dia</label>
+                    <label className="text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block">Horas / Dia</label>
                     <input
                       type="number"
                       min="1"
@@ -451,18 +451,18 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                       onChange={e => setForm(f => ({ ...f, hoursPerDay: parseInt(e.target.value) || DEFAULT_HOURS }))}
                       className="w-full px-3 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
-                    <p className="text-[10px] text-slate-400 mt-1">Padrão: 24h (3 turnos)</p>
+                    <p className="text-[10.5px] text-slate-400 mt-1">Padrão: 24h (3 turnos)</p>
                   </div>
                 </div>
 
                 {form.piecesPerHour > 0 && (
-                  <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-3 text-xs text-blue-700 dark:text-blue-300">
+                  <div className="bg-blue-50 dark:bg-blue-900/20 rounded-xl p-3 text-[10.5px] text-blue-700 dark:text-blue-300">
                     <strong>Capacidade diária:</strong> {(form.piecesPerHour * (form.hoursPerDay || DEFAULT_HOURS)).toLocaleString('pt-PT')} peças/dia
                   </div>
                 )}
 
                 <div>
-                  <label className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block">Etiqueta (opcional)</label>
+                  <label className="text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-1.5 block">Etiqueta (opcional)</label>
                   <input
                     type="text"
                     placeholder={generateLabel(form) || 'Nome descritivo desta regra'}
@@ -500,13 +500,13 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                 <Zap size={24} />
               </div>
               <p className="font-bold text-slate-600 dark:text-slate-400 mb-1">Nenhuma regra de capacidade</p>
-              <p className="text-sm text-slate-400 dark:text-slate-500">Clica em "Nova Regra" para começar a definir capacidades.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Clica em "Nova Regra" para começar a definir capacidades.</p>
             </div>
           ) : (
             <>
               {/* Desktop Table */}
               <div className="compact-desktop-only overflow-x-hidden">
-                <table className="w-full text-xs table-fixed">
+                <table className="w-full text-[10.5px] table-fixed">
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
                       <th className="text-left px-3 py-2 text-[8.5px] font-bold text-slate-500 uppercase tracking-wider w-[18%]">Secção</th>
@@ -554,12 +554,12 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                             )}
                           </td>
                           <td className="px-3 py-2 text-right font-mono tabular-nums">
-                            <span className="font-semibold text-slate-800 dark:text-white text-xs">{cap.piecesPerHour.toLocaleString('pt-PT')}</span>
+                            <span className="font-semibold text-slate-800 dark:text-white text-[10.5px]">{cap.piecesPerHour.toLocaleString('pt-PT')}</span>
                           </td>
                           <td className="px-3 py-2 text-right font-mono tabular-nums">
-                            <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-xs">{dailyCap.toLocaleString('pt-PT')}</span>
+                            <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-[10.5px]">{dailyCap.toLocaleString('pt-PT')}</span>
                           </td>
-                          <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-xs font-mono">{cap.hoursPerDay}h</td>
+                          <td className="px-3 py-2 text-right text-slate-500 dark:text-slate-400 text-[10.5px] font-mono">{cap.hoursPerDay}h</td>
                           <td className="px-2 py-2">
                             <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity justify-end">
                               <button
@@ -605,7 +605,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                         <div className="flex items-center gap-1.5 min-w-0">
                           {SectorIcon && <SectorIcon size={13} className="text-blue-500 shrink-0" />}
                           <span className="font-bold text-[11px] text-slate-800 dark:text-slate-100 truncate">{sector?.name}</span>
-                          <span className="text-[10px] text-slate-400 truncate">• {cap.label}</span>
+                          <span className="text-[10.5px] text-slate-400 truncate">• {cap.label}</span>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
                           <button
@@ -636,7 +636,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                         <span className="text-[9px] text-slate-400 font-semibold italic">Padrão Geral</span>
                       )}
 
-                      <div className="flex items-center justify-between text-[10px] pt-1 border-t border-slate-200/50 dark:border-slate-800/60">
+                      <div className="flex items-center justify-between text-[10.5px] pt-1 border-t border-slate-200/50 dark:border-slate-800/60">
                         <span className="text-slate-500 dark:text-slate-400">
                           Ritmo: <strong className="text-slate-800 dark:text-slate-200">{cap.piecesPerHour.toLocaleString('pt-PT')} pcs/h</strong>
                         </span>
@@ -652,7 +652,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
           )}
         </div>
 
-        <p className="text-xs text-slate-400 text-center">
+        <p className="text-[10.5px] text-slate-400 text-center">
           {items.length} regra{items.length !== 1 ? 's' : ''} de capacidade guardada{items.length !== 1 ? 's' : ''} persistentemente.
         </p>
       </div>

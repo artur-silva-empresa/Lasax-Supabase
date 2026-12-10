@@ -212,7 +212,7 @@ const StopReasons: React.FC<StopReasonsProps> = ({ hierarchy, onUpdateHierarchy,
                         type="text"
                         value={editReasonText}
                         onChange={(e) => setEditReasonText(e.target.value)}
-                        className="flex-1 bg-slate-50 dark:bg-slate-800 border-none text-xs font-bold outline-none dark:text-white"
+                        className="flex-1 bg-slate-50 dark:bg-slate-800 border-none text-[10.5px] font-bold outline-none dark:text-white"
                       />
                       <button onClick={() => handleUpdateReason(groupIndex, index)} className="text-emerald-600"><Check size={14}/></button>
                       <button onClick={() => setEditingReason(null)} className="text-rose-600"><X size={14}/></button>
@@ -223,7 +223,7 @@ const StopReasons: React.FC<StopReasonsProps> = ({ hierarchy, onUpdateHierarchy,
                         <div className="mt-0.5 shrink-0 text-slate-300 group-hover:text-blue-500 transition-colors">
                           <ChevronRight size={14} />
                         </div>
-                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300 leading-tight truncate" title={reason}>{reason}</span>
+                        <span className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300 leading-tight truncate" title={reason}>{reason}</span>
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
                         <button 
@@ -252,7 +252,7 @@ const StopReasons: React.FC<StopReasonsProps> = ({ hierarchy, onUpdateHierarchy,
                     placeholder="Novo motivo..."
                     value={newReasonText}
                     onChange={(e) => setNewReasonText(e.target.value)}
-                    className="flex-1 bg-transparent border-none text-xs font-bold outline-none dark:text-white"
+                    className="flex-1 bg-transparent border-none text-[10.5px] font-bold outline-none dark:text-white"
                     onKeyDown={(e) => e.key === 'Enter' && handleAddReason(groupIndex)}
                   />
                   <button onClick={() => handleAddReason(groupIndex)} className="text-blue-600"><Check size={16}/></button>
@@ -265,7 +265,7 @@ const StopReasons: React.FC<StopReasonsProps> = ({ hierarchy, onUpdateHierarchy,
       </div>
 
       <div className="mt-8 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl max-w-5xl">
-        <p className="text-xs text-amber-700 dark:text-amber-400 font-medium">
+        <p className="text-[10.5px] text-amber-700 dark:text-amber-400 font-medium">
           <strong>Nota:</strong> Estas alterações são guardadas localmente e refletidas imediatamente em todas as listagens de encomendas.
         </p>
       </div>

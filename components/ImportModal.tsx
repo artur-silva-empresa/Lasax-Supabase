@@ -144,7 +144,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
         <div className="p-6 border-b border-slate-100 flex justify-between items-center bg-slate-50 shrink-0">
           <div>
             <h2 className="text-xl font-bold text-slate-800">Sincronização de Dados</h2>
-            <p className="text-xs text-slate-500 font-medium">Fusão de Base de Dados SQLite com Excel Externo</p>
+            <p className="text-[10.5px] text-slate-500 font-medium">Fusão de Base de Dados SQLite com Excel Externo</p>
           </div>
           <button onClick={onClose} className="p-2 hover:bg-slate-200 rounded-full text-slate-400 transition-colors">
             <X size={20} />
@@ -172,10 +172,10 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
                             </div>
                             <h3 className="font-bold text-slate-800 text-sm">Base de Dados (SQLite)</h3>
                         </div>
-                        <p className="text-xs text-slate-500 mb-4 flex-1 leading-tight">Carregue o ficheiro .sqlite para manter histórico.</p>
+                        <p className="text-[10.5px] text-slate-500 mb-4 flex-1 leading-tight">Carregue o ficheiro .sqlite para manter histórico.</p>
                         
                         <label className="block mt-auto">
-                            <div className={`cursor-pointer py-3 px-4 rounded-xl border text-center text-xs font-bold uppercase tracking-wider transition-all ${fileBase ? 'bg-white border-emerald-200 text-emerald-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}>
+                            <div className={`cursor-pointer py-3 px-4 rounded-xl border text-center text-[10.5px] font-bold uppercase tracking-wider transition-all ${fileBase ? 'bg-white border-emerald-200 text-emerald-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}>
                             {fileBase ? <span className="flex items-center justify-center gap-2"><FileCheck size={14}/> {fileBase.name}</span> : 'Selecionar .sqlite'}
                             </div>
                             <input type="file" className="hidden" accept=".sqlite,.db" onChange={(e) => handleFileChange(e, 'base')} />
@@ -190,10 +190,10 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
                             </div>
                             <h3 className="font-bold text-slate-800 text-sm">Novos Dados (Excel)</h3>
                         </div>
-                        <p className="text-xs text-slate-500 mb-4 flex-1 leading-tight">Ficheiro .xlsx com novas encomendas.</p>
+                        <p className="text-[10.5px] text-slate-500 mb-4 flex-1 leading-tight">Ficheiro .xlsx com novas encomendas.</p>
                         
                         <label className="block mt-auto">
-                            <div className={`cursor-pointer py-3 px-4 rounded-xl border text-center text-xs font-bold uppercase tracking-wider transition-all ${fileNew ? 'bg-white border-blue-200 text-blue-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}>
+                            <div className={`cursor-pointer py-3 px-4 rounded-xl border text-center text-[10.5px] font-bold uppercase tracking-wider transition-all ${fileNew ? 'bg-white border-blue-200 text-blue-600' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}`}>
                             {fileNew ? <span className="flex items-center justify-center gap-2"><FileCheck size={14}/> {fileNew.name}</span> : 'Selecionar .xlsx'}
                             </div>
                             <input type="file" className="hidden" accept=".xlsx,.xls" onChange={(e) => handleFileChange(e, 'new')} />
@@ -207,14 +207,14 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
                 <div className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-slate-200 pt-6 lg:pt-0 lg:pl-6 flex flex-col">
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="font-bold text-slate-700 text-sm flex items-center gap-2"><FolderOpen size={16}/> Pasta Rápida</h3>
-                        <button onClick={requestFolderAccess} className="text-[10px] uppercase font-bold text-blue-600 hover:underline">Atualizar</button>
+                        <button onClick={requestFolderAccess} className="text-[10.5px] uppercase font-bold text-blue-600 hover:underline">Atualizar</button>
                     </div>
                     
                     <div className="flex-1 bg-slate-50 rounded-xl border border-slate-200 p-2 overflow-y-auto max-h-[200px] lg:max-h-[300px]">
                         {folderFiles.length === 0 ? (
                             <div className="h-full flex flex-col items-center justify-center text-slate-400 p-4 text-center min-h-[100px]">
-                                <p className="text-xs">Nenhum ficheiro compatível encontrado ou acesso pendente.</p>
-                                <button onClick={requestFolderAccess} className="mt-2 text-xs text-blue-500 font-bold">Permitir Acesso</button>
+                                <p className="text-[10.5px]">Nenhum ficheiro compatível encontrado ou acesso pendente.</p>
+                                <button onClick={requestFolderAccess} className="mt-2 text-[10.5px] text-blue-500 font-bold">Permitir Acesso</button>
                             </div>
                         ) : (
                             <div className="space-y-1">
@@ -226,7 +226,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
                                     >
                                         <div className="flex items-start gap-2">
                                             {f.name.endsWith('.sqlite') ? <Database size={14} className="mt-0.5 text-emerald-500"/> : <FileSpreadsheet size={14} className="mt-0.5 text-blue-500"/>}
-                                            <span className="text-xs font-medium text-slate-600 group-hover:text-slate-900 break-all leading-tight">{f.name}</span>
+                                            <span className="text-[10.5px] font-medium text-slate-600 group-hover:text-slate-900 break-all leading-tight">{f.name}</span>
                                         </div>
                                     </button>
                                 ))}
@@ -241,7 +241,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
           <div className="mt-6 bg-amber-50 border border-amber-100 p-4 rounded-xl flex gap-3">
              <Merge size={24} className="text-amber-600 shrink-0" />
              <div>
-                <h4 className="text-amber-800 text-xs font-bold uppercase tracking-wider mb-1">Nota de Fusão & Preservação</h4>
+                <h4 className="text-amber-800 text-[10.5px] font-bold uppercase tracking-wider mb-1">Nota de Fusão & Preservação</h4>
                 <p className="text-[11px] text-amber-700 leading-relaxed">
                   O sistema cruza os dados usando o <strong>Nr. Documento e Item</strong>. As observações, prioridades, planeamento e o <strong>estado de encomendas arquivadas são rigorosamente preservados</strong>.
                 </p>
@@ -252,14 +252,14 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
         <div className="p-6 border-t border-slate-100 flex gap-3 justify-end bg-slate-50 shrink-0">
           <button 
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-white transition-colors text-xs uppercase tracking-widest"
+            className="px-6 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-white transition-colors text-[10.5px] uppercase tracking-widest"
           >
             Cancelar
           </button>
           <button 
             onClick={handleSubmit}
             disabled={(!fileBase && !fileNew) || isProcessing}
-            className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-8 py-2.5 rounded-xl font-bold transition-all shadow-lg shadow-emerald-600/20 text-xs uppercase tracking-widest flex items-center gap-2"
+            className="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white px-8 py-2.5 rounded-xl font-bold transition-all shadow-lg shadow-emerald-600/20 text-[10.5px] uppercase tracking-widest flex items-center gap-2"
           >
             {isProcessing ? (
               <>

@@ -215,17 +215,17 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
                 Encomendas em Atraso por Sector (Controlo 48h)
               </h3>
               {totals.totalCritical48h > 0 ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white shadow-xs">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black bg-rose-600 text-white shadow-xs">
                   <Flame size={10} />
                   {totals.totalCritical48h} {totals.totalCritical48h === 1 ? 'crítica > 48h' : 'críticas > 48h'}
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
                   Sem atrasos &gt; 48h
                 </span>
               )}
               {totals.totalDelayed > 0 && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {totals.totalDelayed} total em atraso
                 </span>
               )}
@@ -356,7 +356,7 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
                   >
                     {sec.totalDelayedDocs}
                   </span>
-                  <span className="text-[10px] text-slate-500 dark:text-slate-400 ml-1 font-semibold">
+                  <span className="text-[10.5px] text-slate-500 dark:text-slate-400 ml-1 font-semibold">
                     {sec.totalDelayedDocs === 1 ? 'atraso' : 'atrasos'}
                   </span>
                 </div>
@@ -385,7 +385,7 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
       {/* Highlighted Delayed Orders List */}
       <div className="mt-4">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+          <div className="flex items-center gap-2 text-[10.5px] font-bold text-slate-700 dark:text-slate-200">
             <span>
               {activeSectorSummary
                 ? `Encomendas em atraso — ${activeSectorSummary.sectorName}`
@@ -395,13 +395,13 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedSectorId('all')}
-                className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                className="text-[10.5px] font-bold text-blue-600 dark:text-blue-400 hover:underline"
               >
                 Ver todos os sectores
               </button>
             )}
           </div>
-          <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+          <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400">
             {displayedOrders.length} {displayedOrders.length === 1 ? 'documento' : 'documentos'}
           </span>
         </div>
@@ -409,7 +409,7 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
         {paginatedOrders.length === 0 ? (
           <div className="py-8 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 flex flex-col items-center justify-center text-center">
             <CheckCircle2 size={28} className="text-emerald-500 mb-1.5" />
-            <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+            <p className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
               {showOnly48h
                 ? 'Nenhuma encomenda com atraso superior a 48 horas'
                 : 'Todas as encomendas estão dentro do prazo neste sector'}
@@ -428,22 +428,22 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
               >
                 <div className="flex flex-wrap items-center gap-2 min-w-0">
                   {item.exceeds48h ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black bg-rose-600 text-white shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-black bg-rose-600 text-white shrink-0">
                       <AlertTriangle size={10} />
                       CRÍTICO &gt; 48H ({item.hoursLate}h / {item.daysLate}d)
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black bg-amber-500 text-white shrink-0">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-black bg-amber-500 text-white shrink-0">
                       <Clock size={10} />
                       ATRASO {item.hoursLate}h ({item.daysLate}d)
                     </span>
                   )}
 
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shrink-0">
+                  <span className="px-2 py-0.5 rounded text-[10.5px] font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shrink-0">
                     {item.sectorName}
                   </span>
 
-                  <span className="text-xs font-black text-slate-800 dark:text-slate-100 shrink-0">
+                  <span className="text-[10.5px] font-black text-slate-800 dark:text-slate-100 shrink-0">
                     {item.docSeries ? `${item.docSeries}/${item.docNr}` : item.docNr}
                   </span>
 
@@ -452,13 +452,13 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
                   </span>
 
                   {item.reference && (
-                    <span className="text-[10px] text-slate-400 dark:text-slate-500 truncate max-w-[140px]">
+                    <span className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate max-w-[140px]">
                       ({item.reference})
                     </span>
                   )}
 
                   {item.stopReason && (
-                    <span className="text-[10px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-100/80 dark:bg-rose-900/40 px-1.5 py-0.5 rounded truncate max-w-[180px]">
+                    <span className="text-[10.5px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-100/80 dark:bg-rose-900/40 px-1.5 py-0.5 rounded truncate max-w-[180px]">
                       {item.stopReason}
                     </span>
                   )}
@@ -466,7 +466,7 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
 
                 <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                   <div className="text-right">
-                    <div className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold">
+                    <div className="text-[10.5px] text-slate-500 dark:text-slate-400 font-semibold">
                       Prazo previsto
                     </div>
                     <div className="text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
@@ -499,7 +499,7 @@ export const SectorDelaysHighlight: React.FC<SectorDelaysHighlightProps> = ({
 
         {displayedOrders.length > ITEMS_PER_PAGE && (
           <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-200/60 dark:border-slate-800 text-[11px]">
-            <div className="text-slate-400 dark:text-slate-500">
+            <div className="text-slate-500 dark:text-slate-400">
               A mostrar {(page - 1) * ITEMS_PER_PAGE + 1} a {Math.min(page * ITEMS_PER_PAGE, displayedOrders.length)} de {displayedOrders.length}
             </div>
             <div className="flex items-center gap-1">

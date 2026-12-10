@@ -253,7 +253,7 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
                 <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm tracking-tight">
                   Desempenho de Prazos por Sector
                 </h3>
-                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+                <span className={`text-[10.5px] font-black px-2 py-0.5 rounded-full border ${
                   globalOnTimeAvg >= 85
                     ? 'bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                     : globalOnTimeAvg >= 70
@@ -263,14 +263,14 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
                   Média Global: {globalOnTimeAvg}% Pontual
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 Taxa de cumprimento de prazos e tempo médio de atraso apurado por sector fabril.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-slate-500 self-start sm:self-auto">
+        <div className="flex items-center gap-2 text-[10.5px] text-slate-500 dark:text-slate-400 self-start sm:self-auto">
           <span className="flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span> ≥85%
           </span>
@@ -315,7 +315,7 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
                     <div className="p-1.5 rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/60 dark:border-slate-700/60 shadow-2xs shrink-0">
                       <Icon size={14} />
                     </div>
-                    <span className="font-black text-xs text-slate-800 dark:text-slate-100 truncate">
+                    <span className="font-black text-[10.5px] text-slate-800 dark:text-slate-100 truncate">
                       {sector.name}
                     </span>
                   </div>
@@ -341,10 +341,10 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
                 {/* Primary Metric: % On-Time */}
                 <div className="mt-1">
                   <div className="flex items-baseline justify-between mb-1">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                       No Prazo
                     </span>
-                    <span className={`text-[10px] font-black px-1.5 py-0.2 rounded border ${badgeBg}`}>
+                    <span className={`text-[10.5px] font-black px-1.5 py-0.2 rounded border ${badgeBg}`}>
                       {sector.onTimePercentage}%
                     </span>
                   </div>
@@ -360,7 +360,7 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
 
                 {/* Secondary Metric: Tempo Médio de Atraso */}
                 <div className="bg-white dark:bg-slate-800/80 rounded-lg p-2 border border-slate-200/60 dark:border-slate-700/60 mb-2">
-                  <div className="flex items-center justify-between text-[10px]">
+                  <div className="flex items-center justify-between text-[10.5px]">
                     <span className="text-slate-500 dark:text-slate-400 flex items-center gap-1">
                       <Clock size={11} className="text-slate-400" />
                       Atraso Médio:
@@ -375,7 +375,7 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
                   </div>
 
                   {sector.avgDelayDays > 0 && sector.maxDelayDays > sector.avgDelayDays && (
-                    <div className="flex items-center justify-between text-[9px] text-slate-400 dark:text-slate-500 mt-0.5 pt-0.5 border-t border-slate-100 dark:border-slate-700/50">
+                    <div className="flex items-center justify-between text-[9px] text-slate-500 dark:text-slate-400 mt-0.5 pt-0.5 border-t border-slate-100 dark:border-slate-700/50">
                       <span>Atraso Máximo:</span>
                       <span className="font-semibold text-rose-500">{sector.maxDelayDays} dias</span>
                     </div>

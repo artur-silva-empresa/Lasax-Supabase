@@ -20,6 +20,7 @@ export type PermissionLevel = 'none' | 'read' | 'write';
 export interface UserPermissions {
   dashboard: PermissionLevel;
   orders: PermissionLevel;
+  orderPosition?: PermissionLevel;
   timeline: PermissionLevel;
   config: PermissionLevel;
   stopReasons: PermissionLevel;

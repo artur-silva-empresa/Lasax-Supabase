@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { FolderInput, FolderOutput, Save, FolderOpen, AlertCircle, CheckCircle, Moon, Sun, Trash2, Users, ShieldCheck, UserPlus, Key, Eye, EyeOff, User as UserIcon, Settings as SettingsIcon, Package, Clock, Layers, ChevronRight, X, AlertTriangle, Keyboard, Plus, Minus, RotateCcw, Database, Activity, RefreshCw, Bell, Calendar, Sliders, Volume2, Check, Send, Waves, Droplets, Scissors, Truck, ShieldAlert, Home } from 'lucide-react';
+import { FolderInput, FolderOutput, Save, FolderOpen, AlertCircle, CheckCircle, Moon, Sun, Trash2, Users, ShieldCheck, UserPlus, Key, Eye, EyeOff, User as UserIcon, Settings as SettingsIcon, Package, Boxes, Clock, Layers, ChevronRight, X, AlertTriangle, Keyboard, Plus, Minus, RotateCcw, Database, Activity, RefreshCw, Bell, Calendar, Sliders, Volume2, Check, Send, Waves, Droplets, Scissors, Truck, ShieldAlert, Home } from 'lucide-react';
 import { saveDirectoryHandle, getDirectoryHandle, verifyPermission, hashPassword, getSectorAlertTolerances, saveSectorAlertTolerances, DEFAULT_SECTOR_ALERT_TOLERANCES, getDefaultStartView, saveDefaultStartView } from '../services/dataService';
 import { notificationService, NotificationPreferences, DEFAULT_NOTIFICATION_PREFERENCES } from '../services/notificationService';
 import { User, PermissionLevel, UserPermissions, Order, SectorAlertTolerances } from '../types';
@@ -343,6 +343,7 @@ const Settings: React.FC<SettingsProps> = ({
     permissions: {
         dashboard: 'none',
         orders: 'read',
+        orderPosition: 'read',
         timeline: 'read',
         config: 'none',
         stopReasons: 'none',
@@ -362,6 +363,7 @@ const Settings: React.FC<SettingsProps> = ({
   const AVAILABLE_VIEWS = React.useMemo(() => [
     { id: 'dashboard', name: 'Dashboard', category: 'Principal' },
     { id: 'orders', name: 'Encomendas', category: 'Principal' },
+    { id: 'order-position', name: 'Posição de Encomendas', category: 'Principal' },
     { id: 'timeline', name: 'Timeline', category: 'Principal' },
     { id: 'bottleneck', name: 'Análise de Gargalos', category: 'Controlo de Produção' },
     { id: 'production-capacity', name: 'Capacidades de Produção', category: 'Controlo de Produção' },
@@ -1792,6 +1794,7 @@ const Settings: React.FC<SettingsProps> = ({
                             permissions: {
                                 dashboard: 'none',
                                 orders: 'read',
+                                orderPosition: 'read',
                                 timeline: 'read',
                                 config: 'none',
                                 stopReasons: 'none',
@@ -1840,7 +1843,10 @@ const Settings: React.FC<SettingsProps> = ({
                                         name: user.name,
                                         password: user.password || '',
                                         role: user.role,
-                                        permissions: user.permissions
+                                        permissions: {
+                                            ...user.permissions,
+                                            orderPosition: user.permissions?.orderPosition ?? user.permissions?.orders ?? 'none'
+                                        }
                                     });
                                     setIsUserFormOpen(true);
                                 }}
@@ -1980,6 +1986,7 @@ const Settings: React.FC<SettingsProps> = ({
                                     {[
                                         { id: 'dashboard', label: 'Dashboard', icon: Package },
                                         { id: 'orders', label: 'Encomendas', icon: Package },
+                                        { id: 'orderPosition', label: 'Posição de Encomendas', icon: Boxes },
                                         { id: 'timeline', label: 'Timeline', icon: Clock },
                                         { id: 'config', label: 'Configurações', icon: SettingsIcon },
                                     ].map(page => (
@@ -2000,7 +2007,9 @@ const Settings: React.FC<SettingsProps> = ({
                                                             }
                                                         })}
                                                         className={`px-2 py-1 rounded-md text-[9px] font-black uppercase transition-all ${
-                                                            formData.permissions[page.id as keyof Omit<UserPermissions, 'sectors'>] === level
+                                                            (page.id === 'orderPosition'
+                                                                ? (formData.permissions.orderPosition ?? formData.permissions.orders ?? 'none')
+                                                                : formData.permissions[page.id as keyof Omit<UserPermissions, 'sectors'>]) === level
                                                             ? (level === 'none' ? 'bg-rose-100 text-rose-600' : level === 'read' ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600')
                                                             : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'
                                                         }`}

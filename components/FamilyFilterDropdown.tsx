@@ -140,7 +140,7 @@ export const FamilyFilterDropdown: React.FC<FamilyFilterDropdownProps> = ({
     size === 'sm'
       ? 'rounded-md px-2 py-1 text-[10.5px] font-medium gap-1'
       : size === 'lg'
-      ? 'rounded-xl px-2.5 py-1.5 text-xs font-bold shadow-sm gap-1.5 grow md:grow-0'
+      ? 'rounded-xl px-2.5 py-1.5 text-[10.5px] font-bold shadow-sm gap-1.5 grow md:grow-0'
       : 'rounded-lg px-2.5 py-1.5 text-[11px] font-semibold shadow-2xs gap-1.5 grow md:grow-0';
 
   const triggerLabel =
@@ -218,14 +218,14 @@ export const FamilyFilterDropdown: React.FC<FamilyFilterDropdownProps> = ({
             {/* Header + Botão Predefinição 1-Clique */}
             <div className="p-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Família (Múltipla Seleção)
                 </span>
                 {hasSelection && (
                   <button
                     type="button"
                     onClick={() => onChange([])}
-                    className="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
+                    className="text-[10.5px] font-bold text-rose-600 dark:text-rose-400 hover:underline cursor-pointer"
                   >
                     Limpar ({selectedFamilies.length})
                   </button>
@@ -297,7 +297,7 @@ export const FamilyFilterDropdown: React.FC<FamilyFilterDropdownProps> = ({
             {/* Lista de Checkboxes */}
             <div className="max-h-56 overflow-y-auto p-1.5 space-y-0.5 custom-scrollbar">
               {filteredOptions.length === 0 ? (
-                <div className="py-4 text-center text-[11px] text-slate-400 dark:text-slate-500">
+                <div className="py-4 text-center text-[11px] text-slate-500 dark:text-slate-400">
                   Nenhuma família encontrada
                 </div>
               ) : (

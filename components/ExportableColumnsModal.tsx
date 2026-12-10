@@ -61,7 +61,7 @@ const ExportableColumnsModal: React.FC<ExportableColumnsModalProps> = ({
                   {pageLabel}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                 Configuração independente de colunas disponíveis e ordem de exportação para esta página
               </p>
             </div>

@@ -126,7 +126,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
       }`}
     >
       <div className={`${FILTER_ZONE_SURFACE_CLASS} px-3 md:px-6 py-2 transition-colors`}>
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
           {/* Caixa de Pesquisa */}
           <div className="relative flex-1 min-w-[180px] max-w-xs">
             <Search
@@ -272,7 +272,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
             title="Filtrar por Confeção Manual (M)"
           >
             <span
-              className={`w-3.5 h-3.5 rounded text-[8px] font-black flex items-center justify-center ${
+              className={`w-4 h-4 rounded text-[8.5px] font-black flex items-center justify-center ${
                 filterManual
                   ? 'bg-white text-indigo-600'
                   : 'bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300'
@@ -491,7 +491,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 rounded-md border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 rounded-md border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
               title="Limpar todos os filtros ativos"
             >
               <RotateCcw size={11} />

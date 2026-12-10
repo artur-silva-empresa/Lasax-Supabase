@@ -226,6 +226,11 @@ export const loadUsersFromDB = async (): Promise<User[]> => {
                 if (stored) prefs = JSON.parse(stored);
             } catch (_) {}
         }
+        const rawPerms = u.permissions || {};
+        const normalizedPerms = {
+            ...rawPerms,
+            orderPosition: rawPerms.orderPosition ?? rawPerms.orders ?? 'none',
+        };
         return {
             id: u.id,
             username: u.username,
@@ -233,7 +238,7 @@ export const loadUsersFromDB = async (): Promise<User[]> => {
             passwordHash: u.password_hash,
             role: u.role,
             name: u.name,
-            permissions: u.permissions,
+            permissions: normalizedPerms,
             notificationPreferences: prefs
         };
     });
@@ -257,6 +262,7 @@ export const initializeDefaultUsers = async () => {
         const adminPerms: any = {
             dashboard: 'write',
             orders: 'write',
+            orderPosition: 'write',
             timeline: 'write',
             config: 'write',
             stopReasons: 'write',
@@ -267,6 +273,7 @@ export const initializeDefaultUsers = async () => {
         const viewerPerms: any = {
             dashboard: 'none',
             orders: 'read',
+            orderPosition: 'read',
             timeline: 'read',
             config: 'none',
             stopReasons: 'none',

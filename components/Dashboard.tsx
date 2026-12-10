@@ -374,16 +374,16 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
             <div className={`p-1.5 rounded-lg shrink-0 ${
               lastErpUpload
                 ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
             }`}>
               <Database size={14} />
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 Último Upload ERP
               </span>
               {lastErpUpload ? (
-                <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums mt-0.5">
+                <div className="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-700 dark:text-slate-200 tabular-nums mt-0.5">
                   <Clock size={11} className="text-slate-400 dark:text-slate-500 shrink-0" />
                   <span>
                     {lastErpUpload.timestamp.toLocaleDateString('pt-PT', {
@@ -399,7 +399,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                   </span>
                 </div>
               ) : (
-                <span className="text-xs font-semibold text-slate-400 dark:text-slate-500 mt-0.5">
+                <span className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
                   Sem registo
                 </span>
               )}
@@ -470,15 +470,15 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
         {/* Charts Grid Row 1 */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
           <div className="lg:col-span-2 bg-white dark:bg-slate-900 p-4 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col transition-colors">
-            <h3 className="font-black text-slate-700 dark:text-slate-200 text-xs uppercase tracking-widest mb-1">Carga por Sector (Em Falta)</h3>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 mb-3">Total de encomendas para execução em cada secção nas próximas 4 semanas (Documentos Únicos).</p>
+            <h3 className="font-black text-slate-700 dark:text-slate-200 text-[10.5px] uppercase tracking-widest mb-1">Carga por Sector (Em Falta)</h3>
+            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mb-3">Total de encomendas para execução em cada secção nas próximas 4 semanas (Documentos Únicos).</p>
             <div className="w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-slate-50 dark:bg-slate-800/50">
-                    <th className="px-2.5 py-2 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">Sector</th>
+                    <th className="px-2.5 py-2 text-[10.5px] font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">Sector</th>
                     {weeklyLoadData.columns.map((col, i) => (
-                      <th key={i} className="px-2 py-2 text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-center">
+                      <th key={i} className="px-2 py-2 text-[10.5px] font-bold text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-center">
                         {col.label}
                       </th>
                     ))}
@@ -491,22 +491,22 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                         {row.name}
                       </td>
                       <td className="px-1.5 py-2 text-center">
-                        <span className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 py-0.5 px-1.5 rounded text-[10px] font-bold">
+                        <span className="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300 py-0.5 px-1.5 rounded text-[10.5px] font-bold">
                            {row.w0}
                         </span>
                       </td>
                       <td className="px-1.5 py-2 text-center">
-                        <span className="bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300 py-0.5 px-1.5 rounded text-[10px] font-bold">
+                        <span className="bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-300 py-0.5 px-1.5 rounded text-[10.5px] font-bold">
                            {row.w1}
                         </span>
                       </td>
                       <td className="px-1.5 py-2 text-center">
-                        <span className="bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 py-0.5 px-1.5 rounded text-[10px] font-bold">
+                        <span className="bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300 py-0.5 px-1.5 rounded text-[10.5px] font-bold">
                            {row.w2}
                         </span>
                       </td>
                       <td className="px-1.5 py-2 text-center">
-                        <span className="bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300 py-0.5 px-1.5 rounded text-[10px] font-bold">
+                        <span className="bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-300 py-0.5 px-1.5 rounded text-[10.5px] font-bold">
                            {row.w3}
                         </span>
                       </td>
@@ -520,10 +520,10 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
           {/* On-Time Delivery vs Delay Pie Chart */}
           <div className="bg-white dark:bg-slate-900 p-4 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col transition-colors">
             <div className="flex items-center justify-between mb-1">
-              <h3 className="font-black text-slate-700 dark:text-slate-200 text-xs uppercase tracking-widest">
+              <h3 className="font-black text-slate-700 dark:text-slate-200 text-[10.5px] uppercase tracking-widest">
                 On-Time Delivery vs Delay
               </h3>
-              <span className={`text-[10px] font-black px-2 py-0.5 rounded-full border ${
+              <span className={`text-[10.5px] font-black px-2 py-0.5 rounded-full border ${
                 onTimeVsDelayData.onTimePct >= 80
                   ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                   : onTimeVsDelayData.onTimePct >= 60
@@ -533,7 +533,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                 {onTimeVsDelayData.onTimePct}% No Prazo
               </span>
             </div>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 mb-2">
+            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mb-2">
               Rácio de pontualidade na entrega de encomendas com base nas datas pedidas.
             </p>
 
@@ -555,8 +555,8 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                     ))}
                   </Pie>
                   <Tooltip 
-                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9' }} 
-                    itemStyle={{ color: '#e2e8f0', fontSize: '11px' }}
+                    contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9', fontFamily: 'Inter, sans-serif' }} 
+                    itemStyle={{ color: '#e2e8f0', fontSize: '10.5px', fontFamily: 'Inter, sans-serif' }}
                     formatter={(value: number, name: string) => [
                       `${value.toLocaleString('pt-PT')} Documentos (${((value / (onTimeVsDelayData.totalDocs || 1)) * 100).toFixed(1)}%)`,
                       name
@@ -567,7 +567,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                     height={36} 
                     iconType="circle" 
                     iconSize={8} 
-                    wrapperStyle={{fontSize: '11px', fontWeight: 'bold', color: '#94a3b8'}}
+                    wrapperStyle={{fontSize: '10.5px', fontWeight: 600, color: '#64748b', fontFamily: 'Inter, sans-serif'}}
                   />
                 </PieChart>
               </ResponsiveContainer>
@@ -577,7 +577,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                 <span className="text-xl font-black text-slate-800 dark:text-white leading-none block">
                   {onTimeVsDelayData.onTimePct}%
                 </span>
-                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   Pontual
                 </span>
               </div>
@@ -586,7 +586,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
             {/* Quick summary footer */}
             <div className="grid grid-cols-2 gap-2 pt-2 mt-1 border-t border-slate-100 dark:border-slate-800 text-[11px]">
               <div className="flex items-center justify-between px-2 py-1 rounded-lg bg-emerald-50/60 dark:bg-emerald-950/20 text-emerald-700 dark:text-emerald-300 border border-emerald-100 dark:border-emerald-900/40">
-                <span className="font-semibold text-[10px]">No Prazo:</span>
+                <span className="font-semibold text-[10.5px]">No Prazo:</span>
                 <span className="font-black">{onTimeVsDelayData.onTimeCount} docs</span>
               </div>
               <div 
@@ -594,7 +594,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                 className={`flex items-center justify-between px-2 py-1 rounded-lg bg-rose-50/60 dark:bg-rose-950/20 text-rose-700 dark:text-rose-300 border border-rose-100 dark:border-rose-900/40 ${onNavigateToOrders ? 'cursor-pointer hover:bg-rose-100 dark:hover:bg-rose-900/40' : ''}`}
                 title={onNavigateToOrders ? "Filtrar encomendas atrasadas" : undefined}
               >
-                <span className="font-semibold text-[10px]">Em Atraso:</span>
+                <span className="font-semibold text-[10.5px]">Em Atraso:</span>
                 <span className="font-black">{onTimeVsDelayData.delayedCount} docs</span>
               </div>
             </div>
@@ -608,21 +608,21 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-black text-slate-700 dark:text-slate-200 text-xs uppercase tracking-widest">
+                  <h3 className="font-black text-slate-700 dark:text-slate-200 text-[10.5px] uppercase tracking-widest">
                     Production Volume by Sector
                   </h3>
-                  <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10px] font-black px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
+                  <span className="bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300 text-[10.5px] font-black px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-800">
                     Peças (UN)
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
                   Volume de produção acumulado e pendente por sector fabril.
                 </p>
               </div>
               <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
                 <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                  <span className="text-[10px] text-slate-400 uppercase font-black">Total Produzido:</span>
-                  <span className="text-blue-600 dark:text-blue-400 font-black text-xs">
+                  <span className="text-[10.5px] text-slate-400 uppercase font-black">Total Produzido:</span>
+                  <span className="text-blue-600 dark:text-blue-400 font-black text-[10.5px]">
                     {totalProducedAllSectors.toLocaleString('pt-PT')} UN
                   </span>
                 </div>
@@ -637,12 +637,12 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                     dataKey="name" 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fill: '#64748b', fontSize: 11, fontWeight: 700 }} 
+                    tick={{ fill: '#475569', fontSize: 10.5, fontWeight: 600, fontFamily: 'Inter, sans-serif' }} 
                   />
                   <YAxis 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fill: '#64748b', fontSize: 10 }}
+                    tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'Inter, sans-serif' }}
                     tickFormatter={(val: number) => {
                       if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`;
                       if (val >= 1000) return `${(val / 1000).toFixed(0)}k`;
@@ -656,7 +656,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                         const data = payload[0].payload;
                         const pct = data.total > 0 ? ((data.produced / data.total) * 100).toFixed(1) : '0';
                         return (
-                          <div className="bg-slate-900/95 backdrop-blur-sm border border-slate-700/80 p-3 rounded-xl shadow-xl text-white text-xs">
+                          <div className="bg-slate-900/95 backdrop-blur-sm border border-slate-700/80 p-3 rounded-xl shadow-xl text-white text-[10.5px]">
                             <p className="font-bold text-slate-200 mb-1.5 flex items-center justify-between gap-3">
                               <span>{data.name}</span>
                               <span className="text-[9px] bg-blue-500/30 text-blue-300 px-1.5 py-0.5 rounded font-black border border-blue-400/30">
@@ -694,7 +694,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                     height={30} 
                     iconType="circle" 
                     iconSize={8} 
-                    wrapperStyle={{ fontSize: '11px', fontWeight: 'bold', color: '#94a3b8' }} 
+                    wrapperStyle={{ fontSize: '10.5px', fontWeight: 600, color: '#64748b', fontFamily: 'Inter, sans-serif' }} 
                   />
                   <Bar 
                     dataKey="produced" 
@@ -727,21 +727,21 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-black text-slate-700 dark:text-slate-200 text-xs uppercase tracking-widest">
+                  <h3 className="font-black text-slate-700 dark:text-slate-200 text-[10.5px] uppercase tracking-widest">
                     Encomendas Concluídas por Semana
                   </h3>
-                  <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[10px] font-black px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
+                  <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-black px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
                     Último Mês
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5">
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
                   Fluxo de produção e expedição nas últimas 4 semanas de laboração (documentos concluídos).
                 </p>
               </div>
               <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
                 <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                  <span className="text-[10px] text-slate-400 uppercase font-black">Total Mês:</span>
-                  <span className="text-emerald-600 dark:text-emerald-400 font-black text-xs">{totalCompletedLastMonth} Docs</span>
+                  <span className="text-[10.5px] text-slate-400 uppercase font-black">Total Mês:</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 font-black text-[10.5px]">{totalCompletedLastMonth} Docs</span>
                 </div>
               </div>
             </div>
@@ -764,13 +764,13 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                     dataKey="label" 
                     axisLine={false} 
                     tickLine={false} 
-                    tick={{ fill: '#64748b', fontSize: 11, fontWeight: 700 }} 
+                    tick={{ fill: '#475569', fontSize: 10.5, fontWeight: 600, fontFamily: 'Inter, sans-serif' }} 
                   />
                   <YAxis 
                     axisLine={false} 
                     tickLine={false} 
                     allowDecimals={false}
-                    tick={{ fill: '#64748b', fontSize: 11 }} 
+                    tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'Inter, sans-serif' }} 
                   />
                   <Tooltip 
                     cursor={{ fill: 'rgba(255,255,255,0.05)' }}
@@ -778,7 +778,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                       if (active && payload && payload.length) {
                         const data = payload[0].payload;
                         return (
-                          <div className="bg-slate-900/95 backdrop-blur-sm border border-slate-700/80 p-3 rounded-xl shadow-xl text-white text-xs">
+                          <div className="bg-slate-900/95 backdrop-blur-sm border border-slate-700/80 p-3 rounded-xl shadow-xl text-white text-[10.5px]">
                             <p className="font-bold text-slate-200 mb-1.5 flex items-center justify-between gap-3">
                               <span>{data.semana}</span>
                               {data.isCurrentWeek && (
@@ -828,14 +828,14 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
           {/* Taxa de Conclusão por Sector (Barras Verticais) */}
           <div className="bg-white dark:bg-slate-900 p-4 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col transition-colors">
-            <h3 className="font-black text-slate-700 dark:text-slate-200 text-xs uppercase tracking-widest mb-1">Taxa de Conclusão por Sector</h3>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 mb-4">Percentagem de peças concluídas face ao total encomendado em cada secção.</p>
+            <h3 className="font-black text-slate-700 dark:text-slate-200 text-[10.5px] uppercase tracking-widest mb-1">Taxa de Conclusão por Sector</h3>
+            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mb-4">Percentagem de peças concluídas face ao total encomendado em cada secção.</p>
             <div className="h-[250px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={sectorCompletionData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#334155" opacity={0.2} />
-                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 11, fontWeight: 600}} />
-                  <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 11}} domain={[0, 100]} tickFormatter={(val) => `${val}%`} />
+                  <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#475569', fontSize: 10.5, fontWeight: 600, fontFamily: 'Inter, sans-serif'}} />
+                  <YAxis axisLine={false} tickLine={false} tick={{fill: '#64748b', fontSize: 10, fontFamily: 'Inter, sans-serif'}} domain={[0, 100]} tickFormatter={(val) => `${val}%`} />
                   <Tooltip 
                     cursor={{fill: 'rgba(255,255,255,0.05)'}}
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9' }} 
@@ -855,8 +855,8 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
 
           {/* Distribuição Geral por Estado */}
           <div className="bg-white dark:bg-slate-900 p-4 md:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col transition-colors">
-            <h3 className="font-black text-slate-700 dark:text-slate-200 text-xs uppercase tracking-widest mb-1">Distribuição Geral por Estado</h3>
-            <p className="text-[10px] text-slate-400 dark:text-slate-500 mb-4">Proporção de linhas em produção, concluídas e em atraso.</p>
+            <h3 className="font-black text-slate-700 dark:text-slate-200 text-[10.5px] uppercase tracking-widest mb-1">Distribuição Geral por Estado</h3>
+            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mb-4">Proporção de linhas em produção, concluídas e em atraso.</p>
             <div className="h-[250px] w-full flex flex-col items-center justify-center">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -875,7 +875,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                     ))}
                   </Pie>
                   <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9' }} />
-                  <Legend verticalAlign="bottom" height={36} iconType="circle" iconSize={8} wrapperStyle={{fontSize: '10px', fontWeight: 'bold', color: '#94a3b8'}}/>
+                  <Legend verticalAlign="bottom" height={36} iconType="circle" iconSize={8} wrapperStyle={{fontSize: '10.5px', fontWeight: 600, color: '#64748b', fontFamily: 'Inter, sans-serif'}}/>
                 </PieChart>
               </ResponsiveContainer>
             </div>
@@ -904,8 +904,8 @@ const KPICard = ({ title, value, subtitle, icon, color, onClick, isClickable }: 
       </div>
       <div>
         <h2 className="text-2xl md:text-3xl font-black leading-none mb-1 dark:text-white">{typeof value === 'number' ? value.toLocaleString('pt-PT') : value}</h2>
-        <p className="text-[10px] md:text-xs font-black uppercase tracking-widest opacity-90">{title}</p>
-        {subtitle && <p className="text-[10px] opacity-70 mt-1 font-medium">{subtitle}</p>}
+        <p className="text-[10.5px] font-black uppercase tracking-widest opacity-90">{title}</p>
+        {subtitle && <p className="text-[10.5px] opacity-70 mt-1 font-medium">{subtitle}</p>}
       </div>
     </div>
   );

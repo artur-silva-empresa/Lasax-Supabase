@@ -249,6 +249,7 @@ const App: React.FC = () => {
           
           if (targetView === 'dashboard' && perms.dashboard !== 'none') hasAccess = true;
           else if (targetView === 'orders' && perms.orders !== 'none') hasAccess = true;
+          else if (targetView === 'order-position' && (perms.orderPosition ?? perms.orders) !== 'none') hasAccess = true;
           else if (targetView === 'timeline' && perms.timeline !== 'none') hasAccess = true;
           else if (targetView === 'bottleneck' && currentUser.role === 'admin') hasAccess = true;
           else if (targetView === 'production-capacity' && currentUser.role === 'admin') hasAccess = true;
@@ -1255,7 +1256,11 @@ const App: React.FC = () => {
     if (!user || !user.permissions) return false;
     const perms = user.permissions;
     if (viewId === 'dashboard') return Boolean(perms.dashboard && perms.dashboard !== 'none');
-    if (viewId === 'orders' || viewId === 'order-position') return Boolean(perms.orders && perms.orders !== 'none');
+    if (viewId === 'orders') return Boolean(perms.orders && perms.orders !== 'none');
+    if (viewId === 'order-position') {
+      const posPerm = perms.orderPosition ?? perms.orders;
+      return Boolean(posPerm && posPerm !== 'none');
+    }
     if (viewId === 'timeline') return Boolean(perms.timeline && perms.timeline !== 'none');
     if (viewId === 'bottleneck' || viewId === 'production-capacity') return user.role === 'admin';
     if (viewId.startsWith('config')) {
@@ -1275,6 +1280,8 @@ const App: React.FC = () => {
     const perms = user.permissions;
     if (perms.dashboard && perms.dashboard !== 'none') return 'dashboard';
     if (perms.orders && perms.orders !== 'none') return 'orders';
+    const posPerm = perms.orderPosition ?? perms.orders;
+    if (posPerm && posPerm !== 'none') return 'order-position';
     if (perms.timeline && perms.timeline !== 'none') return 'timeline';
 
     const sectors = perms.sectors || {};
@@ -1388,8 +1395,9 @@ const App: React.FC = () => {
           lastImportNewDocs={lastImportNewDocs}
           onClearNewImportedDocs={() => updateLastImportNewDocs(null)}
         />;
-      case 'order-position':
-        if (!currentUser?.permissions?.orders || currentUser?.permissions?.orders === 'none') {
+      case 'order-position': {
+        const posPerm = currentUser?.permissions?.orderPosition ?? currentUser?.permissions?.orders;
+        if (!posPerm || posPerm === 'none') {
             const fallback = getFirstAvailableView(currentUser);
             if (fallback !== 'order-position') { setActiveView(fallback); return null; }
         }
@@ -1405,6 +1413,7 @@ const App: React.FC = () => {
             onResetUniversalFilters={handleResetAllFilters}
           />
         );
+      }
       case 'timeline':
         if (!currentUser?.permissions?.timeline || currentUser?.permissions?.timeline === 'none') {
             const fallback = getFirstAvailableView(currentUser);
@@ -1580,10 +1589,13 @@ const App: React.FC = () => {
         if (isListingView) return prev;
         setActiveDashboardFilter(null);
         setSelectedOrderId(null);
-        return 'orders';
+        if (canUserAccessView(currentUser, 'orders')) return 'orders';
+        if (canUserAccessView(currentUser, 'order-position')) return 'order-position';
+        if (canUserAccessView(currentUser, 'timeline')) return 'timeline';
+        return getFirstAvailableView(currentUser);
       });
     }
-  }, []);
+  }, [currentUser, canUserAccessView]);
 
   if (!currentUser) {
     const doLogin = async (user: User) => {

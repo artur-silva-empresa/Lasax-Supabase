@@ -1085,7 +1085,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                 <h1 className="text-sm md:text-base font-bold text-slate-900 dark:text-white leading-none">
                   Posição de Encomendas
                 </h1>
-                <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+                <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                   {viewMode === 'document' ? `${documentGroups.length} documentos (${filteredOrders.length} linhas)` : `${sortedOrders.length} linhas selecionadas`}
                 </span>
               </div>
@@ -1098,7 +1098,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           {/* Barra de Ações Rápidas */}
           <div className="flex items-center gap-2 flex-wrap justify-between md:justify-end">
             {/* Seletor de Modo de Visualização */}
-            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950 text-[10px] font-semibold">
+            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-950 text-[10.5px] font-semibold">
               <button
                 type="button"
                 onClick={() => handleViewModeChange('document')}
@@ -1117,7 +1117,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
             </div>
 
             {/* Ações de Seleção */}
-            <div className="flex items-center gap-1.5 text-[10px]">
+            <div className="flex items-center gap-1.5 text-[10.5px]">
               <button
                 type="button"
                 onClick={toggleSelectAllFiltered}
@@ -1149,7 +1149,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
               }}
               disabled={isExportingTable || ordersToExport.length === 0}
               aria-disabled={isExportingTable || ordersToExport.length === 0}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs text-white shadow-xs transition-all active:scale-95 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-[10.5px] text-white shadow-xs transition-all active:scale-95 ${
                 ordersToExport.length === 0
                   ? 'opacity-50 cursor-not-allowed bg-green-600'
                   : tableExportSuccess
@@ -1183,7 +1183,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
               type="button"
               onClick={handleExportToExcel}
               disabled={ordersToExport.length === 0}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-xs text-white shadow-xs transition-all active:scale-95 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold text-[10.5px] text-white shadow-xs transition-all active:scale-95 ${
                 ordersToExport.length === 0
                   ? 'opacity-50 cursor-not-allowed bg-emerald-600'
                   : 'bg-emerald-600 hover:bg-emerald-700 cursor-pointer'
@@ -1207,7 +1207,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           }`}
         >
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+            <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <span>Posição das Peças no Fluxo Produtivo</span>
               {selectedFilteredOrders.length > 0 ? (
                 <span className="text-[9px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-1.5 py-0.2 rounded border border-blue-200/80">
@@ -1220,7 +1220,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
               )}
             </span>
 
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
+            <div className="text-[10.5px] text-slate-500 dark:text-slate-400 flex items-center gap-2">
               <span>Total Pedido: <strong className="font-mono text-slate-900 dark:text-slate-100">{pipelineMetrics.totalRequested.toLocaleString('pt-PT')} UN</strong></span>
               <span>•</span>
               <span>Em Aberto: <strong className="font-mono text-amber-600 dark:text-amber-400">{pipelineMetrics.totalOpen.toLocaleString('pt-PT')} UN</strong></span>
@@ -1250,19 +1250,19 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                   title={`Filtrar encomendas com peças atualmente em ${sec.name} (${metric.qty.toLocaleString('pt-PT')} UN em produção)`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1 truncate">
+                    <span className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1 truncate">
                       <SectorIcon size={12} className="text-blue-500 shrink-0" />
                       <span className="truncate">{sec.name}</span>
                     </span>
-                    <span className="text-[9px] font-mono text-slate-400 dark:text-slate-500 font-semibold">
+                    <span className="text-[9px] font-mono text-slate-500 dark:text-slate-400 font-semibold">
                       {metric.orders} enc.
                     </span>
                   </div>
 
                   <div className="mt-1 flex items-baseline justify-between gap-1 font-mono">
-                    <span className="text-xs font-black text-slate-900 dark:text-slate-100 tabular-nums">
+                    <span className="text-[10.5px] font-black text-slate-900 dark:text-slate-100 tabular-nums">
                       {metric.qty.toLocaleString('pt-PT')}
-                      <span className="text-[8px] font-normal text-slate-400 ml-0.5">UN</span>
+                      <span className="text-[8.5px] font-normal text-slate-400 ml-0.5">UN</span>
                     </span>
                     <span className="text-[9px] text-slate-500 font-semibold">
                       {pct}%
@@ -1285,14 +1285,14 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
       {/* Barra Toggle Mobile/Tablet para Filtros e Pipeline de Sectores */}
       <div className={`${isCompactDevice ? 'flex' : 'xl:hidden flex'} justify-between items-center gap-2 py-2 px-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800`}>
-        <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider truncate">
+        <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
           Filtros & Pesquisa
         </span>
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => setShowMobilePipeline(prev => !prev)}
-            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[10.5px] font-bold ${
               showMobilePipeline
                 ? 'bg-indigo-600 text-white border-indigo-600'
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
@@ -1307,7 +1307,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           <button
             type="button"
             onClick={toggleMobileFilters}
-            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[10.5px] font-bold ${
               showMobileFilters
                 ? 'bg-blue-600 text-white border-blue-600'
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
@@ -1316,7 +1316,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
             <Filter size={12} className={showMobileFilters ? 'fill-white/20' : 'text-slate-500'} />
             <span>{showMobileFilters ? 'Ocultar' : 'Filtrar'}</span>
             {activeFiltersCount > 0 && (
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+              <span className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-black ${
                 showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
               }`}>
                 {activeFiltersCount}
@@ -1382,7 +1382,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       <div className="flex-1 min-h-0 flex flex-col p-2 md:p-4 overflow-hidden">
         {/* Banner informativo quando em modo "Por Linha / Artigo" */}
         {viewMode === 'item' && (
-          <div className="mb-2 shrink-0 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="mb-2 shrink-0 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
             <div className="flex items-center gap-2">
               <CheckSquare size={13} className="text-blue-600 dark:text-blue-400 shrink-0" />
               <span className="text-[11px] text-blue-950 dark:text-blue-200">
@@ -1393,14 +1393,14 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
               <button
                 type="button"
                 onClick={selectAllFilteredOrders}
-                className="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
               >
                 Selecionar Todas as Visíveis ({filteredOrders.length})
               </button>
               <button
                 type="button"
                 onClick={() => handleViewModeChange('document')}
-                className="px-2 py-0.5 rounded text-[10px] font-semibold border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-800 text-blue-700 dark:text-blue-300 transition-colors cursor-pointer"
+                className="px-2 py-0.5 rounded text-[10.5px] font-semibold border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 hover:bg-blue-50 dark:hover:bg-slate-800 text-blue-700 dark:text-blue-300 transition-colors cursor-pointer"
               >
                 Voltar a "Por Documento"
               </button>
@@ -1415,10 +1415,10 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         >
           {viewMode === 'document' ? (
             /* MODO POR DOCUMENTO */
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-[10.5px] border-collapse">
               <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 text-[9.5px] uppercase font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 tracking-wider shadow-xs">
                 <tr>
-                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2.5 py-2 w-[34px] text-center border-b border-slate-200 dark:border-slate-800">
+                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2.5 py-2 w-[38px] text-center border-b border-slate-200 dark:border-slate-800">
                     <input
                       type="checkbox"
                       checked={isAllFilteredSelected}
@@ -1427,20 +1427,20 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                       title="Selecionar todos os documentos visíveis"
                     />
                   </th>
-                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 w-[140px] border-b border-slate-200 dark:border-slate-800">Documento / Série</th>
-                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[130px] border-b border-slate-200 dark:border-slate-800">Cliente & Comercial</th>
-                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-right w-[95px] border-b border-slate-200 dark:border-slate-800">Qtd. Pedida</th>
-                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-right w-[90px] border-b border-slate-200 dark:border-slate-800">Em Aberto</th>
-                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[130px] border-b border-slate-200 dark:border-slate-800">Posição Atual</th>
+                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 w-[145px] border-b border-slate-200 dark:border-slate-800">Documento / Série</th>
+                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[135px] border-b border-slate-200 dark:border-slate-800">Cliente & Comercial</th>
+                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-right w-[100px] border-b border-slate-200 dark:border-slate-800">Qtd. Pedida</th>
+                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-right w-[95px] border-b border-slate-200 dark:border-slate-800">Em Aberto</th>
+                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[135px] border-b border-slate-200 dark:border-slate-800">Posição Atual</th>
                   {/* Sectores */}
-                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-blue-100/90 dark:bg-blue-950 text-blue-900 dark:text-blue-300 border-b border-slate-200 dark:border-slate-800">Tecelagem</th>
-                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-indigo-100/90 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300 border-b border-slate-200 dark:border-slate-800">Felpo Cru</th>
-                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-purple-100/90 dark:bg-purple-950 text-purple-900 dark:text-purple-300 border-b border-slate-200 dark:border-slate-800">Tinturaria</th>
-                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-fuchsia-100/90 dark:bg-fuchsia-950 text-fuchsia-900 dark:text-fuchsia-300 border-b border-slate-200 dark:border-slate-800">Confecção</th>
-                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-pink-100/90 dark:bg-pink-950 text-pink-900 dark:text-pink-300 border-b border-slate-200 dark:border-slate-800">Embalagem</th>
-                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-teal-100/90 dark:bg-teal-950 text-teal-900 dark:text-teal-300 border-b border-slate-200 dark:border-slate-800">Expedição</th>
-                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[95px] border-b border-slate-200 dark:border-slate-800">Entrega</th>
-                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[60px] border-b border-slate-200 dark:border-slate-800">Ação</th>
+                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-blue-100/90 dark:bg-blue-950 text-blue-900 dark:text-blue-300 border-b border-slate-200 dark:border-slate-800">Tecelagem</th>
+                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-indigo-100/90 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300 border-b border-slate-200 dark:border-slate-800">Felpo Cru</th>
+                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-purple-100/90 dark:bg-purple-950 text-purple-900 dark:text-purple-300 border-b border-slate-200 dark:border-slate-800">Tinturaria</th>
+                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-fuchsia-100/90 dark:bg-fuchsia-950 text-fuchsia-900 dark:text-fuchsia-300 border-b border-slate-200 dark:border-slate-800">Confecção</th>
+                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-pink-100/90 dark:bg-pink-950 text-pink-900 dark:text-pink-300 border-b border-slate-200 dark:border-slate-800">Embalagem</th>
+                  <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-teal-100/90 dark:bg-teal-950 text-teal-900 dark:text-teal-300 border-b border-slate-200 dark:border-slate-800">Expedição</th>
+                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[98px] border-b border-slate-200 dark:border-slate-800">Entrega</th>
+                  <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[68px] border-b border-slate-200 dark:border-slate-800">Ação</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[10.5px]">
@@ -1475,12 +1475,12 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                                   <HighlightText text={group.docNr} highlight={highlights} />
                                 </span>
                                 {group.isArchived && (
-                                  <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                  <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                     Arquivada
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[9px] text-slate-400 dark:text-slate-500">
+                              <span className="text-[9px] text-slate-500 dark:text-slate-400">
                                 {group.docSeries ? `Série ${group.docSeries} · ` : ''}{group.items.length} {group.items.length === 1 ? 'item' : 'itens'}
                               </span>
                             </div>
@@ -1492,7 +1492,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                           <div className="font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[180px]">
                             <HighlightText text={group.clientName} highlight={highlights} />
                           </div>
-                          <div className="text-[9px] text-slate-400 dark:text-slate-500 flex items-center gap-1.5 truncate">
+                          <div className="text-[9px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 truncate">
                             {group.comercial && <span>Comercial: {group.comercial}</span>}
                             {group.po && <span>PO: {group.po}</span>}
                           </div>
@@ -1501,7 +1501,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                         {/* Qtd. Pedida */}
                         <td className="px-2 py-1.5 text-right font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums align-middle">
                           {group.totalQtyRequested.toLocaleString('pt-PT')}
-                          <span className="text-[8px] font-normal text-slate-400 ml-0.5">UN</span>
+                          <span className="text-[8.5px] font-normal text-slate-400 ml-0.5">UN</span>
                         </td>
 
                         {/* Qtd. Em Aberto */}
@@ -1559,11 +1559,11 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                         </td>
 
                         {/* Entrega */}
-                        <td className="px-2 py-1.5 text-center font-mono text-[10px] text-slate-600 dark:text-slate-400 align-middle">
+                        <td className="px-2 py-1.5 text-center font-mono text-[10.5px] text-slate-600 dark:text-slate-400 align-middle">
                           <div className="flex flex-col items-center justify-center leading-tight">
                             <span>{formatDate(group.requestedDate)}</span>
                             {group.generalPredictedDate && (
-                              <span className="text-[7.5px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-1 rounded border border-blue-200 mt-0.5">
+                              <span className="text-[8px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-1 rounded border border-blue-200 mt-0.5">
                                 Prev. Geral
                               </span>
                             )}
@@ -1637,7 +1637,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                                           <div className="flex items-center gap-1 min-w-0">
                                             <span className="truncate"><HighlightText text={item.reference} highlight={highlights} /></span>
                                             {isItemArchived && (
-                                              <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                              <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                                 Arquivada
                                               </span>
                                             )}
@@ -1702,7 +1702,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
                 {paginatedDocGroups.length === 0 && (
                   <tr>
-                    <td colSpan={14} className="py-12 text-center text-slate-400 dark:text-slate-500 font-medium">
+                    <td colSpan={14} className="py-12 text-center text-slate-500 dark:text-slate-400 font-medium">
                       Nenhuma encomenda corresponde aos filtros selecionados.
                     </td>
                   </tr>
@@ -1720,14 +1720,14 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                   <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-1">
                     Nenhuma encomenda selecionada
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-4">
+                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-4">
                     No modo "Por Linha / Artigo" apenas são apresentadas as encomendas selecionadas. Selecione as encomendas pretendidas no modo "Por Documento" ou selecione todas as encomendas visíveis abaixo.
                   </p>
                   <div className="flex items-center justify-center gap-2">
                     <button
                       type="button"
                       onClick={selectAllFilteredOrders}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-[10.5px] shadow-xs transition-colors cursor-pointer"
                     >
                       <CheckSquare size={14} />
                       <span>Selecionar Todas as Encomendas ({filteredOrders.length})</span>
@@ -1735,17 +1735,17 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                     <button
                       type="button"
                       onClick={() => handleViewModeChange('document')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold text-[10.5px] transition-colors cursor-pointer"
                     >
                       <span>Voltar a "Por Documento"</span>
                     </button>
                   </div>
                 </div>
               ) : (
-                <table className="w-full text-left text-xs border-collapse">
+                <table className="w-full text-left text-[10.5px] border-collapse">
                   <thead className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 text-[9.5px] uppercase font-bold text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800 tracking-wider shadow-xs">
                     <tr>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2.5 py-2 w-[34px] text-center border-b border-slate-200 dark:border-slate-800">
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2.5 py-2 w-[38px] text-center border-b border-slate-200 dark:border-slate-800">
                         <input
                           type="checkbox"
                           checked={isAllFilteredSelected}
@@ -1754,21 +1754,21 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                           title="Selecionar ou desselecionar todos os itens"
                         />
                       </th>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 w-[120px] border-b border-slate-200 dark:border-slate-800">Doc / Item</th>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[130px] border-b border-slate-200 dark:border-slate-800">Cliente</th>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[130px] border-b border-slate-200 dark:border-slate-800">Referência & Cor</th>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-right w-[85px] border-b border-slate-200 dark:border-slate-800">Qtd. Pedida</th>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-right w-[80px] border-b border-slate-200 dark:border-slate-800">Em Aberto</th>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[130px] border-b border-slate-200 dark:border-slate-800">Posição Atual</th>
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 w-[125px] border-b border-slate-200 dark:border-slate-800">Doc / Item</th>
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[135px] border-b border-slate-200 dark:border-slate-800">Cliente</th>
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[135px] border-b border-slate-200 dark:border-slate-800">Referência & Cor</th>
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-right w-[95px] border-b border-slate-200 dark:border-slate-800">Qtd. Pedida</th>
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-right w-[90px] border-b border-slate-200 dark:border-slate-800">Em Aberto</th>
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 min-w-[135px] border-b border-slate-200 dark:border-slate-800">Posição Atual</th>
                       {/* Sectores */}
-                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-blue-100/90 dark:bg-blue-950 text-blue-900 dark:text-blue-300 border-b border-slate-200 dark:border-slate-800">Tecelagem</th>
-                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-indigo-100/90 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300 border-b border-slate-200 dark:border-slate-800">Felpo Cru</th>
-                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-purple-100/90 dark:bg-purple-950 text-purple-900 dark:text-purple-300 border-b border-slate-200 dark:border-slate-800">Tinturaria</th>
-                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-fuchsia-100/90 dark:bg-fuchsia-950 text-fuchsia-900 dark:text-fuchsia-300 border-b border-slate-200 dark:border-slate-800">Confecção</th>
-                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-pink-100/90 dark:bg-pink-950 text-pink-900 dark:text-pink-300 border-b border-slate-200 dark:border-slate-800">Embalagem</th>
-                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[85px] bg-teal-100/90 dark:bg-teal-950 text-teal-900 dark:text-teal-300 border-b border-slate-200 dark:border-slate-800">Expedição</th>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[90px] border-b border-slate-200 dark:border-slate-800">Entrega</th>
-                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[50px] border-b border-slate-200 dark:border-slate-800">Ação</th>
+                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-blue-100/90 dark:bg-blue-950 text-blue-900 dark:text-blue-300 border-b border-slate-200 dark:border-slate-800">Tecelagem</th>
+                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-indigo-100/90 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-300 border-b border-slate-200 dark:border-slate-800">Felpo Cru</th>
+                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-purple-100/90 dark:bg-purple-950 text-purple-900 dark:text-purple-300 border-b border-slate-200 dark:border-slate-800">Tinturaria</th>
+                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-fuchsia-100/90 dark:bg-fuchsia-950 text-fuchsia-900 dark:text-fuchsia-300 border-b border-slate-200 dark:border-slate-800">Confecção</th>
+                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-pink-100/90 dark:bg-pink-950 text-pink-900 dark:text-pink-300 border-b border-slate-200 dark:border-slate-800">Embalagem</th>
+                      <th className="sticky top-0 z-20 px-2 py-2 text-center w-[92px] bg-teal-100/90 dark:bg-teal-950 text-teal-900 dark:text-teal-300 border-b border-slate-200 dark:border-slate-800">Expedição</th>
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[96px] border-b border-slate-200 dark:border-slate-800">Entrega</th>
+                      <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[58px] border-b border-slate-200 dark:border-slate-800">Ação</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[10.5px]">
@@ -1804,12 +1804,12 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                                     <HighlightText text={order.docNr} highlight={highlights} />
                                   </span>
                                   {isArchived && (
-                                    <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                    <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                       Arquivada
                                     </span>
                                   )}
                                 </div>
-                                <span className="text-[9px] text-slate-400 dark:text-slate-500 font-mono">
+                                <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">
                                   Item #{order.itemNr || 1}
                                 </span>
                               </div>
@@ -1826,7 +1826,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                             <div className="font-bold text-slate-900 dark:text-slate-100 truncate">
                               <HighlightText text={order.reference} highlight={highlights} />
                             </div>
-                            <div className="text-[9px] text-slate-400 dark:text-slate-500 truncate">
+                            <div className="text-[9px] text-slate-500 dark:text-slate-400 truncate">
                               {order.colorDesc || order.colorCode || '-'} {order.sizeDesc ? `· ${order.sizeDesc}` : ''}
                             </div>
                           </td>
@@ -1834,7 +1834,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                           {/* Qtd. Pedida */}
                           <td className="px-2 py-1.5 text-right font-mono font-bold text-slate-900 dark:text-slate-100 tabular-nums align-middle">
                             {order.qtyRequested?.toLocaleString('pt-PT')}
-                            <span className="text-[8px] font-normal text-slate-400 ml-0.5">UN</span>
+                            <span className="text-[8.5px] font-normal text-slate-400 ml-0.5">UN</span>
                           </td>
 
                           {/* Qtd. Em Aberto */}
@@ -1892,11 +1892,11 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                           </td>
 
                           {/* Entrega */}
-                          <td className="px-2 py-1.5 text-center font-mono text-[10px] text-slate-600 dark:text-slate-400 align-middle">
+                          <td className="px-2 py-1.5 text-center font-mono text-[10.5px] text-slate-600 dark:text-slate-400 align-middle">
                             <div className="flex flex-col items-center justify-center leading-tight">
                               <span>{formatDate(order.generalPredictedDate || order.requestedDate)}</span>
                               {order.generalPredictedDate && (
-                                <span className="text-[7.5px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-1 rounded border border-blue-200 mt-0.5">
+                                <span className="text-[8px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/40 px-1 rounded border border-blue-200 mt-0.5">
                                   Prev. Geral
                                 </span>
                               )}
@@ -1925,7 +1925,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         </div>
 
         {/* 5. Paginação (Fixa no fundo, nunca oculta ao fazer scroll na tabela) */}
-        <div className="mt-2.5 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <div className="mt-2.5 shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 text-[10.5px] text-slate-500 dark:text-slate-400">
           <div className="flex items-center gap-2">
             <span>Mostrar</span>
             <select

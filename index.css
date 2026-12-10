@@ -1,15 +1,66 @@
 /* Fonte Inter - servida localmente (sem CDN externo) */
 @import '@fontsource/inter/300.css';
+@import '@fontsource/inter/300-italic.css';
 @import '@fontsource/inter/400.css';
+@import '@fontsource/inter/400-italic.css';
 @import '@fontsource/inter/500.css';
+@import '@fontsource/inter/500-italic.css';
 @import '@fontsource/inter/600.css';
+@import '@fontsource/inter/600-italic.css';
 @import '@fontsource/inter/700.css';
+@import '@fontsource/inter/700-italic.css';
 @import '@fontsource/inter/800.css';
+@import '@fontsource/inter/800-italic.css';
 @import '@fontsource/inter/900.css';
+@import '@fontsource/inter/900-italic.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    font-kerning: normal;
+    font-synthesis: none;
+    font-feature-settings: "kern" 1, "calt" 1, "cv05" 1;
+    /* Ecrãs de densidade padrão (1x / <= 143dpi): subpixel antialiasing para máxima nitidez */
+    -webkit-font-smoothing: subpixel-antialiased;
+    -moz-osx-font-smoothing: auto;
+    text-rendering: auto;
+  }
+
+  /* Ecrãs HiDPI / Retina (>= 1.5dppx / 144dpi): suavização antialiased para letras nítidas sem espessamento */
+  @media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 144dpi), (min-resolution: 1.5dppx) {
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+  }
+
+  body {
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: inherit;
+    -moz-osx-font-smoothing: inherit;
+  }
+
+  input, button, textarea, select {
+    font-family: inherit;
+    -webkit-font-smoothing: inherit;
+    -moz-osx-font-smoothing: inherit;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
 
 /* Animações usadas na aplicação */
 @layer utilities {
@@ -166,20 +217,20 @@ html, body, #root {
     display: none !important;
   }
 
-  /* Ajustes globais de densidade em smartphone */
+  /* Ajustes globais de densidade compacta em smartphone */
   .mobile-text-dense {
-    font-size: 11px !important;
+    font-size: 10.5px !important;
     line-height: 1.25 !important;
   }
 
   .mobile-heading-dense {
-    font-size: 14px !important;
+    font-size: 13px !important;
     line-height: 1.2 !important;
   }
 
-  /* Ajustar inputs para não dar zoom automático em iOS e ocupar espaço ideal */
+  /* Inputs compactos e legíveis em smartphone */
   input, select, textarea {
-    font-size: 12px !important;
+    font-size: 11.5px !important;
   }
 }
 

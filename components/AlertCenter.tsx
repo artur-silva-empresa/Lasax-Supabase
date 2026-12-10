@@ -321,11 +321,11 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
               <h3 className="font-black text-slate-800 dark:text-slate-100 text-sm tracking-tight">
                 Centro de Alertas de Produção
               </h3>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-black bg-rose-100 dark:bg-rose-900/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
                 {counts.all} {counts.all === 1 ? 'alerta ativo' : 'alertas ativos'}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
               Monitorização em tempo real de encomendas em atraso, paragens prioritárias e desvios nas datas previstas.
             </p>
           </div>
@@ -381,7 +381,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
       </div>
 
       {/* Zona de Filtros Padronizada (mesmo tamanho e destaque das restantes páginas) */}
-      <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-1.5 ${FILTER_BOX_SURFACE_CLASS} px-3 py-2 mb-3 text-xs`}>
+      <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-1.5 ${FILTER_BOX_SURFACE_CLASS} px-3 py-2 mb-3 text-[10.5px]`}>
         {/* Pesquisa Rápida */}
         <div className="relative flex-1 min-w-[180px] max-w-xs">
           <Search
@@ -480,10 +480,10 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
         {paginatedItems.length === 0 ? (
           <div className="py-12 flex flex-col items-center justify-center text-center rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800">
             <CheckCircle2 size={36} className="text-emerald-500 mb-2" />
-            <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+            <p className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
               Nenhum alerta encontrado
             </p>
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 max-w-sm mt-0.5">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mt-0.5">
               {searchTerm 
                 ? 'Nenhum registo corresponde ao critério de pesquisa informado.' 
                 : 'Não existem encomendas com prazos ultrapassados, alterações pendentes ou paragens no filtro selecionado.'}
@@ -513,17 +513,17 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
                     {/* Severity / Category Badge */}
                     <div className="mt-0.5 sm:mt-0 shrink-0">
                       {hasStop ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black bg-amber-500 text-white shadow-xs">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-black bg-amber-500 text-white shadow-xs">
                           <Flame size={10} />
                           ALTA PRIORIDADE COM PARAGEM
                         </span>
                       ) : isLate ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black bg-rose-600 text-white shadow-xs">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-black bg-rose-600 text-white shadow-xs">
                           <AlertTriangle size={10} />
                           {item.daysLate ? `ATRASO: ${item.daysLate} ${item.daysLate === 1 ? 'DIA' : 'DIAS'}` : 'DATA EXPIRADA'}
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-black bg-indigo-600 text-white shadow-xs">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-black bg-indigo-600 text-white shadow-xs">
                           <CalendarClock size={10} />
                           PREVISÃO ATUALIZADA
                         </span>
@@ -532,7 +532,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
 
                     {/* Doc and series */}
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="text-xs font-black text-slate-800 dark:text-slate-100">
+                      <span className="text-[10.5px] font-black text-slate-800 dark:text-slate-100">
                         {item.docSeries ? `${item.docSeries}/${item.docNr}` : item.docNr}
                       </span>
                     </div>
@@ -543,7 +543,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
                         {item.clientName}
                       </span>
                       {item.reference && (
-                        <span className="text-[10px] text-slate-400 dark:text-slate-500 ml-1.5 truncate">
+                        <span className="text-[10.5px] text-slate-500 dark:text-slate-400 ml-1.5 truncate">
                           ({item.reference})
                         </span>
                       )}
@@ -559,7 +559,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
                         <span>{item.deliveryDate ? formatDate(item.deliveryDate) : 'Sem data'}</span>
                       </div>
                       {item.deliveryWeek && (
-                        <div className="text-[10px] font-black text-blue-600 dark:text-blue-400 leading-none mt-0.5">
+                        <div className="text-[10.5px] font-black text-blue-600 dark:text-blue-400 leading-none mt-0.5">
                           Semana {item.deliveryWeek}
                         </div>
                       )}
@@ -611,7 +611,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
                       return (
                         <div
                           key={sec.sectorId}
-                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] border ${
+                          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10.5px] border ${
                             hasSecStop
                               ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-900/60 font-semibold'
                               : hasSecPrev
@@ -644,7 +644,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
       {/* Pagination & Footer controls */}
       {filteredItems.length > ITEMS_PER_PAGE && (
         <div className="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 dark:border-slate-800 text-[11px]">
-          <div className="text-slate-400 dark:text-slate-500">
+          <div className="text-slate-500 dark:text-slate-400">
             A mostrar {(page - 1) * ITEMS_PER_PAGE + 1} a {Math.min(page * ITEMS_PER_PAGE, filteredItems.length)} de {filteredItems.length} alertas
           </div>
           <div className="flex items-center gap-1">

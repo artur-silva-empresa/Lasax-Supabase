@@ -265,7 +265,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                     <span className="text-[#94a3b8] font-bold text-sm md:text-xl shrink-0">{order.docNr}</span>
                 </h1>
                 {isArchived && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wide bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                     <Archive size={11} /> Arquivada
                   </span>
                 )}
@@ -292,7 +292,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
             <main className="flex-1 flex flex-col min-w-0 lg:overflow-hidden">
                 <div className="grid grid-cols-[96px_1fr] gap-6 mb-3 px-2">
                     <h3 className="text-[9px] font-black text-[#94a3b8] dark:text-slate-500 uppercase tracking-widest text-center animate-pulse">Fluxo de Produção</h3>
-                    <h3 className="text-xs font-black text-[#1e293b] dark:text-slate-200 uppercase tracking-tight text-center">Histórico de Observações</h3>
+                    <h3 className="text-[10.5px] font-black text-[#1e293b] dark:text-slate-200 uppercase tracking-tight text-center">Histórico de Observações</h3>
                 </div>
 
                 <div className="flex-1 lg:overflow-y-auto pr-0 lg:pr-4 custom-scrollbar" {...scrollHandlers}>
@@ -326,11 +326,11 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                                         </button>
 
                                         <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 px-1 py-0 rounded-sm shadow-xs whitespace-nowrap">
-                                            <span className="text-[8px] font-bold text-slate-400">{order.qtyRequested.toLocaleString('pt-PT')} / </span>
-                                            <span className="text-[8px] font-black text-[#10b981]">{producedQty.toLocaleString('pt-PT')}</span>
+                                            <span className="text-[8.5px] font-bold text-slate-400">{order.qtyRequested.toLocaleString('pt-PT')} / </span>
+                                            <span className="text-[8.5px] font-black text-[#10b981]">{producedQty.toLocaleString('pt-PT')}</span>
                                         </div>
 
-                                        <span className="text-[8px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-tighter text-center leading-none">
+                                        <span className="text-[8.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-tighter text-center leading-none">
                                             {s.name}
                                         </span>
                                     </div>
@@ -343,17 +343,17 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                                                     <SectorIcon size={14} />
                                                 </div>
                                                 <div>
-                                                    <h4 className="font-black text-[#2563eb] dark:text-blue-400 text-[10px] uppercase tracking-tight">{s.name}</h4>
+                                                    <h4 className="font-black text-[#2563eb] dark:text-blue-400 text-[10.5px] uppercase tracking-tight">{s.name}</h4>
                                                     {reason && (
-                                                        <div className="flex items-center gap-1.5 mt-0.5 text-rose-500 font-bold text-[8px] uppercase">
+                                                        <div className="flex items-center gap-1.5 mt-0.5 text-rose-500 font-bold text-[8.5px] uppercase">
                                                             <AlertCircle size={10} /> {reason}
                                                         </div>
                                                     )}
                                                 </div>
                                             </div>
                                             <div className="text-right flex flex-col gap-0.5">
-                                                {sectorDate && <span className="text-[8px] font-bold text-slate-400 uppercase">Data Sector: {formatDate(sectorDate)}</span>}
-                                                {predDate && <span className="text-[8px] font-black text-rose-500 uppercase">Data Prevista: {formatDate(predDate)}</span>}
+                                                {sectorDate && <span className="text-[8.5px] font-bold text-slate-400 uppercase">Data Sector: {formatDate(sectorDate)}</span>}
+                                                {predDate && <span className="text-[8.5px] font-black text-rose-500 uppercase">Data Prevista: {formatDate(predDate)}</span>}
                                             </div>
                                         </div>
 
@@ -376,14 +376,14 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                 {editingSector && (
                     <div className="mt-4 bg-white dark:bg-slate-900 border-2 border-blue-500 rounded-2xl p-4 shadow-2xl animate-in slide-in-from-bottom-4">
                         <div className="flex justify-between items-center mb-3">
-                            <h4 className="text-xs font-black text-blue-600 uppercase flex items-center gap-2">
+                            <h4 className="text-[10.5px] font-black text-blue-600 uppercase flex items-center gap-2">
                                 <MessageSquare size={16} /> Editar Notas & Previsão: {editingSector.name}
                             </h4>
                             <button onClick={() => setEditingSector(null)} className="text-slate-400 hover:text-slate-600"><X size={18}/></button>
                         </div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
                              <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                                 <span className="text-[10px] font-black text-rose-500 uppercase flex items-center gap-1 shrink-0">
+                                 <span className="text-[10.5px] font-black text-rose-500 uppercase flex items-center gap-1 shrink-0">
                                     <AlertCircle size={14}/> Motivo:
                                  </span>
                                  <StopReasonSelector
@@ -393,14 +393,14 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                                  />
                              </div>
                              <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
-                                 <span className="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase flex items-center gap-1 shrink-0">
+                                 <span className="text-[10.5px] font-black text-blue-600 dark:text-blue-400 uppercase flex items-center gap-1 shrink-0">
                                     <Calendar size={14}/> Data Prevista / Saída:
                                  </span>
                                  <input
                                     type="date"
                                     value={editDate}
                                     onChange={(e) => setEditDate(e.target.value)}
-                                    className="text-xs p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-bold text-slate-700 dark:text-slate-200 flex-1 min-w-0"
+                                    className="text-[10.5px] p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none font-bold text-slate-700 dark:text-slate-200 flex-1 min-w-0"
                                  />
                              </div>
                         </div>
@@ -413,13 +413,13 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                         <div className="flex justify-end gap-3 mt-3">
                             <button
                                 onClick={() => setEditingSector(null)}
-                                className="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-700 uppercase"
+                                className="px-4 py-2 text-[10.5px] font-bold text-slate-500 hover:text-slate-700 uppercase"
                             >
                                 Cancelar
                             </button>
                             <button
                                 onClick={handleSaveObservation}
-                                className="bg-blue-600 text-white px-6 py-2 rounded-xl text-xs font-black uppercase flex items-center gap-2 shadow-lg shadow-blue-500/20 active:scale-95"
+                                className="bg-blue-600 text-white px-6 py-2 rounded-xl text-[10.5px] font-black uppercase flex items-center gap-2 shadow-lg shadow-blue-500/20 active:scale-95"
                             >
                                 <Save size={16} /> Guardar Alterações
                             </button>
@@ -430,7 +430,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                 {/* Audit History (Admin Only) */}
                 {user?.role === 'admin' && order.predictedDatesHistory && order.predictedDatesHistory.length > 0 && (
                     <div className="mt-8 border-t border-slate-200 dark:border-slate-800 pt-6 animate-in fade-in">
-                        <h4 className="text-xs font-black text-slate-800 dark:text-slate-200 uppercase flex items-center gap-2 mb-4">
+                        <h4 className="text-[10.5px] font-black text-slate-800 dark:text-slate-200 uppercase flex items-center gap-2 mb-4">
                             <FileIcon size={16} /> Histórico de Alterações de Datas
                         </h4>
                         <div className="space-y-3">
@@ -440,8 +440,8 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                                     <div key={i} className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800 flex justify-between items-center text-sm">
                                         <div className="flex flex-col gap-1.5">
                                             <div className="flex items-center gap-2">
-                                                <span className="text-[10px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-full font-bold uppercase">{sectorName}</span>
-                                                <span className="text-[10px] bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 px-2 py-0.5 rounded-full font-bold uppercase flex items-center gap-1"><User size={10} /> {h.changedBy}</span>
+                                                <span className="text-[10.5px] bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-2 py-0.5 rounded-full font-bold uppercase">{sectorName}</span>
+                                                <span className="text-[10.5px] bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 px-2 py-0.5 rounded-full font-bold uppercase flex items-center gap-1"><User size={10} /> {h.changedBy}</span>
                                             </div>
                                             <div className="flex items-center gap-2 text-[11px] font-medium text-slate-600 dark:text-slate-400">
                                                 <span>Data anterior: <span className="font-bold text-slate-800 dark:text-slate-200 break-words">{h.oldDate ? formatDate(h.oldDate) : 'N/A'}</span></span>
@@ -450,7 +450,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                                             </div>
                                         </div>
                                         <div className="flex flex-col items-end">
-                                            <span className="text-[10px] text-slate-400 dark:text-slate-500 font-medium">
+                                            <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium">
                                                 {formatDateTime(h.changedAt)}
                                             </span>
                                         </div>
@@ -467,10 +467,10 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
 
                 {/* QTD EM FALTA Card */}
                 <section className="bg-[#0f172a] rounded-3xl p-6 text-white shadow-xl flex flex-col justify-center border border-slate-800">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-2">Qtd em Falta</p>
+                    <p className="text-[10.5px] font-black uppercase tracking-widest text-slate-400 mb-2">Qtd em Falta</p>
                     <div className="flex items-baseline gap-2 mb-4">
                         <span className="text-4xl font-black tabular-nums tracking-tighter">{missingQty.toLocaleString('pt-PT')}</span>
-                        <span className="text-[10px] font-bold text-slate-500 uppercase">UNI</span>
+                        <span className="text-[10.5px] font-bold text-slate-500 uppercase">UNI</span>
                     </div>
                     <div className="w-full bg-slate-800 h-2 rounded-full mb-3 overflow-hidden">
                         <div
@@ -478,7 +478,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                             style={{ width: `${order.qtyRequested > 0 ? Math.min(100, (order.stockCxQty / order.qtyRequested) * 100) : 0}%` }}
                         ></div>
                     </div>
-                    <p className="text-[10px] font-bold text-slate-500 text-right uppercase tracking-tight">TOTAL PEDIDO: {order.qtyRequested.toLocaleString('pt-PT')}</p>
+                    <p className="text-[10.5px] font-bold text-slate-500 text-right uppercase tracking-tight">TOTAL PEDIDO: {order.qtyRequested.toLocaleString('pt-PT')}</p>
                 </section>
 
                 {/* Dates Section */}
@@ -501,19 +501,19 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                     {order.priority ? (
                         <div className={`px-3 py-1.5 rounded-xl border flex items-center gap-2 ${getPriorityClasses(order.priority)}`}>
                             <Flag size={12} strokeWidth={3} />
-                            <span className="text-[10px] font-black uppercase tracking-wide">Prioridade {order.priority === 1 ? 'Alta' : order.priority === 2 ? 'Média' : 'Baixa'}</span>
+                            <span className="text-[10.5px] font-black uppercase tracking-wide">Prioridade {order.priority === 1 ? 'Alta' : order.priority === 2 ? 'Média' : 'Baixa'}</span>
                         </div>
                     ) : null}
                     {order.isManual ? (
                         <div className="px-3 py-1.5 rounded-xl border bg-indigo-50 border-indigo-100 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800 flex items-center gap-2">
                             <Hand size={12} strokeWidth={3} />
-                            <span className="text-[10px] font-black uppercase tracking-wide">Conf. Manual</span>
+                            <span className="text-[10.5px] font-black uppercase tracking-wide">Conf. Manual</span>
                         </div>
                     ) : null}
                     {isArchived ? (
                         <div className="px-3 py-1.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 flex items-center gap-2">
                             <Archive size={12} strokeWidth={2.5} />
-                            <span className="text-[10px] font-black uppercase tracking-wide">Arquivada</span>
+                            <span className="text-[10.5px] font-black uppercase tracking-wide">Arquivada</span>
                         </div>
                     ) : null}
                 </div>
@@ -546,16 +546,16 @@ const InfoCard = ({ icon, label, value, subValue, compact }: any) => (
   <div className={`p-4 rounded-2xl border border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm transition-all hover:border-blue-100 dark:hover:border-blue-900 ${compact ? 'py-3 px-4' : ''}`}>
     <div className="flex items-center gap-3 mb-1">
         <div className="text-blue-500 dark:text-blue-400">{icon}</div>
-        <p className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">{label}</p>
+        <p className="text-[9px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">{label}</p>
     </div>
     <p className="text-sm font-black text-slate-800 dark:text-slate-200 break-words leading-tight ml-7 uppercase tracking-tight">{value}</p>
-    {subValue && <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 ml-7 font-bold uppercase">{subValue}</p>}
+    {subValue && <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 ml-7 font-bold uppercase">{subValue}</p>}
   </div>
 );
 
 const DateRow = ({ label, date, highlight }: any) => (
   <div className={`flex justify-between items-center px-5 py-3 rounded-2xl border transition-all ${highlight ? 'bg-rose-50 border-rose-100 dark:bg-rose-900/20 dark:border-rose-900/50' : 'bg-white border-slate-100 dark:bg-slate-900 dark:border-slate-800 shadow-sm'}`}>
-    <span className={`text-[10px] font-black uppercase tracking-tight ${highlight ? 'text-rose-700 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}>{label}</span>
+    <span className={`text-[10.5px] font-black uppercase tracking-tight ${highlight ? 'text-rose-700 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}>{label}</span>
     <span className={`text-sm font-black tabular-nums ${highlight ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-200'}`}>{formatDate(date)}</span>
   </div>
 );

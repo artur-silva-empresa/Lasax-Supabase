@@ -127,14 +127,14 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                 <Target size={20} className="text-rose-500" />
                 Ocupação & Análise de Gargalos
               </h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
                 {capacities.length} regra{capacities.length !== 1 ? 's' : ''} de capacidade ativa{capacities.length !== 1 ? 's' : ''} · {activeOrders.length} encomendas abertas
               </p>
             </div>
             <button
               type="button"
               onClick={toggleMobileFilters}
-              className={`${isCompactDevice ? 'flex' : 'md:hidden flex'} shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-colors ${
+              className={`${isCompactDevice ? 'flex' : 'md:hidden flex'} shrink-0 items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[10.5px] font-bold transition-colors ${
                 showMobileFilters
                   ? 'bg-blue-600 text-white border-blue-600'
                   : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -148,7 +148,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
           <div className="flex flex-wrap items-center gap-3">
             {/* Seletor de Horizonte de Cálculo de Ocupação */}
             <div className={`${showMobileFilters ? 'flex' : 'hidden'} ${!isCompactDevice ? 'md:flex' : ''} flex-wrap items-center gap-1.5 ${FILTER_BOX_SURFACE_CLASS} px-2 py-1`}>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1.5 flex items-center gap-1">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-1.5 flex items-center gap-1">
                 <Gauge size={12} /> Horizonte:
               </span>
               {HORIZON_OPTIONS.map(opt => (
@@ -167,20 +167,20 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
               ))}
             </div>
 
-            <div className="flex items-center gap-4 text-xs pl-2 border-l border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-4 text-[10.5px] pl-2 border-l border-slate-200 dark:border-slate-700">
               <div className="text-center">
                 <div className={`text-xl font-black ${overloadedSectorsCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
                   {overloadedSectorsCount}
                 </div>
-                <div className="text-[10px] text-slate-500 font-medium">Sobrecargas (&gt;100%)</div>
+                <div className="text-[10.5px] text-slate-500 font-medium">Sobrecargas (&gt;100%)</div>
               </div>
               <div className="text-center">
                 <div className="text-xl font-black text-rose-600 dark:text-rose-400">{allAtRisk.length}</div>
-                <div className="text-[10px] text-slate-500 font-medium">Enc. em Risco</div>
+                <div className="text-[10.5px] text-slate-500 font-medium">Enc. em Risco</div>
               </div>
               <div className="text-center">
                 <div className="text-xl font-black text-slate-800 dark:text-white">{activeOrders.length}</div>
-                <div className="text-[10px] text-slate-500 font-medium">Ativas</div>
+                <div className="text-[10.5px] text-slate-500 font-medium">Ativas</div>
               </div>
             </div>
           </div>
@@ -193,7 +193,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[10.5px] font-bold whitespace-nowrap transition-colors ${
                   activeTab === tab.id
                     ? 'bg-blue-600 text-white shadow'
                     : 'text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -209,7 +209,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
             <button
               type="button"
               onClick={onNavigateToCapacities}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-blue-400 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-blue-400 text-[10.5px] font-bold text-slate-700 dark:text-slate-200 transition-colors"
             >
               <Zap size={13} className="text-blue-500" />
               Gerir Capacidades
@@ -228,7 +228,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                 <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200">
                   Nenhuma regra de Capacidade de Produção definida
                 </h3>
-                <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+                <p className="text-[10.5px] text-amber-700 dark:text-amber-300 mt-0.5">
                   Configure pelo menos uma regra (peças/hora e horas/dia) por sector ou artigo em "Capacidades de Produção" para calcular a taxa de ocupação (%) e detetar gargalos automaticamente.
                 </p>
               </div>
@@ -237,7 +237,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
               <button
                 type="button"
                 onClick={onNavigateToCapacities}
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold shrink-0 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-[10.5px] font-bold shrink-0 transition-colors"
               >
                 Definir Regras <ArrowRight size={14} />
               </button>
@@ -265,12 +265,12 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                 <Gauge size={18} />
               </div>
               <div>
-                <div className="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <div className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
                   {(primaryBottleneck.occupancyPct || 0) > 100 ? 'Gargalo Crítico Detetado' : 'Sector com Maior Ocupação'} (Horizonte {horizonDays}d úteis)
                 </div>
                 <div className="text-sm font-black text-slate-800 dark:text-white flex flex-wrap items-center gap-2 mt-0.5">
                   <span>{primaryBottleneck.sector.name}</span>
-                  <span className={`px-2 py-0.5 rounded-md text-xs font-black ${
+                  <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-black ${
                     (primaryBottleneck.occupancyPct || 0) > 100
                       ? 'bg-rose-600 text-white'
                       : (primaryBottleneck.occupancyPct || 0) >= 75
@@ -279,7 +279,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                   }`}>
                     {Math.round(primaryBottleneck.occupancyPct || 0)}% Ocupação
                   </span>
-                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  <span className="text-[10.5px] font-semibold text-slate-600 dark:text-slate-300">
                     · {primaryBottleneck.totalRequiredHours.toFixed(1)}h necessárias / {Math.round(primaryBottleneck.availableHoursInHorizon)}h disponíveis ({primaryBottleneck.totalRequiredDays.toFixed(1)} dias úteis de carga)
                   </span>
                 </div>
@@ -288,7 +288,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
             <button
               type="button"
               onClick={() => { setSelectedSector(primaryBottleneck.sector.id); setActiveTab('queue'); }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-blue-400 transition-colors shrink-0"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-[10.5px] font-bold text-slate-700 dark:text-slate-200 hover:border-blue-400 transition-colors shrink-0"
             >
               Ver Fila do Sector <ArrowRight size={13} />
             </button>
@@ -334,17 +334,17 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                         </div>
                         <div className="min-w-0">
                           <span className="font-black text-sm text-slate-800 dark:text-white block truncate">{sa.sector.name}</span>
-                          <span className="text-[10px] font-semibold text-slate-400">
+                          <span className="text-[10.5px] font-semibold text-slate-400">
                             {isCritical ? 'Gargalo / Sobrecarga' : isWarning ? 'Ocupação Elevada' : isUnconfigured ? 'Sem Regras Aplicáveis' : 'Capacidade Normal'}
                           </span>
                         </div>
                       </div>
                       {occ !== null ? (
-                        <span className={`text-xs font-black px-2.5 py-1 rounded-lg shrink-0 ${badgeColor}`}>
+                        <span className={`text-[10.5px] font-black px-2.5 py-1 rounded-lg shrink-0 ${badgeColor}`}>
                           {Math.round(occ)}%
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">S/Cap.</span>
+                        <span className="text-[10.5px] font-bold px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">S/Cap.</span>
                       )}
                     </div>
 
@@ -366,7 +366,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                     </div>
 
                     {sa.noCapacityCount > 0 && (
-                      <div className="mt-3 flex items-center gap-1.5 text-[10px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1 rounded-lg font-medium">
+                      <div className="mt-3 flex items-center gap-1.5 text-[10.5px] text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1 rounded-lg font-medium">
                         <AlertTriangle size={11} className="shrink-0" />
                         <span>{sa.noCapacityCount} enc. sem regra de capacidade</span>
                       </div>
@@ -374,7 +374,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
 
                     {occ !== null && (
                       <div className="mt-3">
-                        <div className="flex justify-between text-[10px] text-slate-500 dark:text-slate-400 mb-1 font-medium tabular-nums">
+                        <div className="flex justify-between text-[10.5px] text-slate-500 dark:text-slate-400 mb-1 font-medium tabular-nums">
                           <span>{sa.totalRequiredHours.toFixed(0)}h / {Math.round(sa.availableHoursInHorizon)}h ({horizonDays}d)</span>
                           <span className="font-bold text-slate-700 dark:text-slate-300">{sa.totalRequiredDays.toFixed(1)}d carga</span>
                         </div>
@@ -395,12 +395,12 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 shadow-sm">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                 <div>
-                  <h3 className="font-black text-xs uppercase tracking-widest text-slate-500 mb-0.5">
+                  <h3 className="font-black text-[10.5px] uppercase tracking-widest text-slate-500 mb-0.5">
                     {chartMetric === 'occupancy'
                       ? `Ocupação por Sector (%) — Horizonte de ${horizonDays} Dias Úteis`
                       : 'Dias Úteis de Carga em Fila por Sector'}
                   </h3>
-                  <p className="text-[10px] text-slate-400">
+                  <p className="text-[10.5px] text-slate-400">
                     {chartMetric === 'occupancy'
                       ? 'Sectores acima da linha tracejada de 100% representam gargalos de capacidade.'
                       : 'Total acumulado de dias úteis necessários para produzir todas as encomendas em fila.'}
@@ -410,7 +410,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                   <button
                     type="button"
                     onClick={() => setChartMetric('occupancy')}
-                    className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-colors ${
+                    className={`px-3 py-1 rounded-lg text-[10.5px] font-bold transition-colors ${
                       chartMetric === 'occupancy'
                         ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
                         : 'text-slate-500 dark:text-slate-400'
@@ -421,7 +421,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                   <button
                     type="button"
                     onClick={() => setChartMetric('days')}
-                    className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-colors ${
+                    className={`px-3 py-1 rounded-lg text-[10.5px] font-bold transition-colors ${
                       chartMetric === 'days'
                         ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
                         : 'text-slate-500 dark:text-slate-400'
@@ -436,15 +436,15 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ top: 10, right: 20, left: 0, bottom: 5 }}>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#334155" opacity={0.15} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#475569', fontSize: 10.5, fontWeight: 600, fontFamily: 'Inter, sans-serif' }} />
                     <YAxis
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: '#64748b', fontSize: 11 }}
+                      tick={{ fill: '#64748b', fontSize: 10, fontFamily: 'Inter, sans-serif' }}
                       unit={chartMetric === 'occupancy' ? '%' : 'd'}
                     />
                     <Tooltip
-                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9' }}
+                      contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9', fontFamily: 'Inter, sans-serif' }}
                       formatter={(value: number) => [
                         chartMetric === 'occupancy' ? `${value}%` : `${value} dias úteis`,
                         chartMetric === 'occupancy' ? 'Ocupação' : 'Carga estimada'
@@ -457,7 +457,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                         stroke="#e11d48"
                         strokeDasharray="4 4"
                         strokeWidth={1.5}
-                        label={{ value: '100% Gargalo', position: 'insideTopRight', fill: '#e11d48', fontSize: 10, fontWeight: 700 }}
+                        label={{ value: '100% Gargalo', position: 'insideTopRight', fill: '#e11d48', fontSize: 10, fontWeight: 700, fontFamily: 'Inter, sans-serif' }}
                       />
                     )}
                     <Bar dataKey={chartMetric === 'occupancy' ? 'ocupacao' : 'dias'} radius={[6, 6, 0, 0]} barSize={38}>
@@ -484,7 +484,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                   <button
                     key={s.id}
                     onClick={() => setSelectedSector(s.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold transition-colors ${
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-[10.5px] font-bold transition-colors ${
                       selectedSector === s.id
                         ? 'text-white shadow-md'
                         : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-blue-300'
@@ -545,7 +545,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                 ].map((kpi, i) => (
                   <div key={i} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
                     <div className={`text-xl font-black tabular-nums ${kpi.color}`}>{kpi.value}</div>
-                    <div className="text-[10px] text-slate-500 font-medium uppercase tracking-wide">{kpi.label}</div>
+                    <div className="text-[10.5px] text-slate-500 font-medium uppercase tracking-wide">{kpi.label}</div>
                   </div>
                 ))}
               </div>
@@ -554,7 +554,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
             {/* Queue Table Desktop */}
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
               <div className="compact-desktop-only overflow-x-hidden">
-                <table className="w-full text-xs table-fixed">
+                <table className="w-full text-[10.5px] table-fixed">
                   <thead>
                     <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
                       {[
@@ -584,7 +584,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {currentSectorAnalysis?.infos.length === 0 ? (
                       <tr>
-                        <td colSpan={12} className="px-4 py-8 text-center text-slate-400 text-xs">
+                        <td colSpan={12} className="px-4 py-8 text-center text-slate-400 text-[10.5px]">
                           <CheckCircle2 size={18} className="mx-auto mb-1 text-emerald-500" />
                           Sector sem encomendas pendentes
                         </td>
@@ -601,7 +601,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
               {/* Queue Cards Mobile / Landscape (Zero lateral scroll) */}
               <div className="compact-mobile-only divide-y divide-slate-100 dark:divide-slate-800/80 p-2 space-y-1.5 w-full max-w-full overflow-x-hidden">
                 {currentSectorAnalysis?.infos.length === 0 ? (
-                  <div className="p-8 text-center text-slate-400 text-xs">
+                  <div className="p-8 text-center text-slate-400 text-[10.5px]">
                     <CheckCircle2 size={18} className="mx-auto mb-1.5 text-emerald-500" />
                     Sector sem encomendas pendentes
                   </div>
@@ -619,7 +619,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span className="text-[9px] font-black text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 py-0.2 rounded">#{idx + 1}</span>
                             <span className="font-black text-[11px] text-slate-800 dark:text-white truncate">{order.docNr}</span>
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">• {order.clientName}</span>
+                            <span className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">• {order.clientName}</span>
                           </div>
                           {rowAtRisk ? (
                             <span className="text-[9px] font-black text-rose-600 bg-rose-100 dark:bg-rose-900/40 px-1.5 py-0.5 rounded-full shrink-0 flex items-center gap-0.5">
@@ -632,7 +632,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-slate-500 mt-1">
+                        <div className="flex items-center justify-between text-[10.5px] text-slate-500 mt-1">
                           <span className="truncate">{order.reference} ({order.colorDesc})</span>
                           <span className="font-bold text-slate-800 dark:text-slate-200 shrink-0">
                             Ped: {order.qtyRequested?.toLocaleString('pt-PT')} / Falta: <strong className="text-rose-600 dark:text-rose-400">{remainingQty.toLocaleString('pt-PT')}</strong>
@@ -666,7 +666,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                 </div>
                 {/* Desktop Table View */}
                 <div className="compact-desktop-only overflow-x-hidden">
-                  <table className="w-full text-xs table-fixed">
+                  <table className="w-full text-[10.5px] table-fixed">
                     <thead>
                       <tr className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-700">
                         <th className="text-left px-2.5 py-1.5 text-[8.5px] font-bold text-slate-500 uppercase tracking-wider w-[12%]">Documento</th>
@@ -695,7 +695,7 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                               <div className="text-[11px] text-slate-700 dark:text-slate-300 font-medium truncate">{order.reference}</div>
                               <div className="text-[9.5px] text-slate-400 truncate">{order.colorDesc} · {order.sizeDesc || order.size}</div>
                             </td>
-                            <td className="px-2.5 py-1.5 text-right font-mono tabular-nums font-semibold text-slate-800 dark:text-white text-xs">
+                            <td className="px-2.5 py-1.5 text-right font-mono tabular-nums font-semibold text-slate-800 dark:text-white text-[10.5px]">
                               {(order.qtyRequested || 0).toLocaleString('pt-PT')}
                             </td>
                             <td className="px-2.5 py-1.5 text-center font-mono tabular-nums text-[9.5px] text-slate-600 dark:text-slate-400">
@@ -733,15 +733,15 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                         <div className="flex items-center justify-between gap-1.5">
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span className="font-black text-[11px] text-slate-800 dark:text-white truncate">{order.docNr}</span>
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">• {order.clientName}</span>
+                            <span className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">• {order.clientName}</span>
                           </div>
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-black px-1.5 py-0.5 rounded-md ${maxDelay > 14 ? 'bg-rose-600 text-white' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300'}`}>
+                          <span className={`inline-flex items-center gap-1 text-[10.5px] font-black px-1.5 py-0.5 rounded-md ${maxDelay > 14 ? 'bg-rose-600 text-white' : 'bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300'}`}>
                             <AlertTriangle size={9} />
                             +{maxDelay}d
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-slate-500">
+                        <div className="flex items-center justify-between text-[10.5px] text-slate-500">
                           <span className="truncate">{order.reference} ({order.colorDesc})</span>
                           <span className="font-bold text-slate-800 dark:text-slate-200 shrink-0">
                             Qtd: {order.qtyRequested?.toLocaleString('pt-PT')} • {order.requestedDate ? formatDate(order.requestedDate) : '-'}
@@ -790,7 +790,7 @@ const QueueRow: React.FC<{ info: OrderCapacityInfo; rank: number }> = ({ info, r
 
   return (
     <tr className={`transition-colors ${rowAtRisk ? 'bg-rose-50/40 dark:bg-rose-900/10 hover:bg-rose-50 dark:hover:bg-rose-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/30'}`}>
-      <td className="px-2 py-1.5 text-slate-400 dark:text-slate-500 text-[10px] font-bold">{rank}</td>
+      <td className="px-2 py-1.5 text-slate-500 dark:text-slate-400 text-[10.5px] font-bold">{rank}</td>
       <td className="px-2 py-1.5">
         <div className="font-semibold text-[11px] text-slate-800 dark:text-white truncate">{order.docNr}</div>
         <div className="text-[9px] text-slate-400">Item {order.itemNr}</div>

@@ -235,7 +235,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
             <Layers size={16} />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-slate-500">
+            <p className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">
               Configuração da Página
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-0.5">
@@ -243,7 +243,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
                 <select
                   value={activePageKey}
                   onChange={e => setActivePageKey(e.target.value)}
-                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                  className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-[10.5px] font-bold text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
                 >
                   {EXPORT_PAGE_OPTIONS.map(opt => (
                     <option key={opt.id} value={opt.id} className="dark:bg-slate-900">
@@ -263,7 +263,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
               )}
 
               <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                className={`text-[10.5px] font-bold px-2 py-0.5 rounded-full border ${
                   isCustomPageConfig
                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
                     : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700'
@@ -273,7 +273,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
               </span>
 
               {hasUnsavedChanges && (
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                   Alterações por guardar
                 </span>
               )}
@@ -294,7 +294,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
           <button
             type="button"
             onClick={handleReset}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-2 text-[10.5px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
             title="Repor seleção padrão"
           >
             <RotateCcw size={13} /> Repor
@@ -303,7 +303,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className={`flex items-center gap-1.5 px-4 py-2 text-xs font-black text-white rounded-lg transition-all active:scale-95 cursor-pointer ${
+            className={`flex items-center gap-1.5 px-4 py-2 text-[10.5px] font-black text-white rounded-lg transition-all active:scale-95 cursor-pointer ${
               saveSuccess
                 ? 'bg-emerald-600'
                 : hasUnsavedChanges
@@ -318,7 +318,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
             type="button"
             onClick={handleExport}
             disabled={isExporting || selectedKeys.length === 0 || orders.length === 0}
-            className={`flex items-center gap-1.5 px-4 py-2 text-xs font-black text-white rounded-lg transition-all active:scale-95 shadow-sm cursor-pointer ${
+            className={`flex items-center gap-1.5 px-4 py-2 text-[10.5px] font-black text-white rounded-lg transition-all active:scale-95 shadow-sm cursor-pointer ${
               exportSuccess ? 'bg-emerald-600' : 'bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed'
             }`}
           >
@@ -332,7 +332,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
       </div>
 
       {orders.length === 0 && (
-        <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-700 dark:text-amber-400 font-medium">
+        <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-xl text-[10.5px] text-amber-700 dark:text-amber-400 font-medium">
           Sem dados visíveis para exportar nesta listagem. Pode ainda assim configurar e guardar as colunas para esta página.
         </div>
       )}
@@ -349,12 +349,12 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
           {/* === PAINEL ESQUERDO — Todas as colunas disponíveis === */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h3 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Colunas Disponíveis</h3>
+              <h3 className="text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Colunas Disponíveis</h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleSelectAll}
-                  className="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                  className="text-[10.5px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
                 >
                   Todas
                 </button>
@@ -362,7 +362,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="text-[10px] font-bold text-rose-500 hover:underline cursor-pointer"
+                  className="text-[10.5px] font-bold text-rose-500 hover:underline cursor-pointer"
                 >
                   Nenhuma
                 </button>
@@ -392,8 +392,8 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
                             : <Square size={15} className="text-slate-300 dark:text-slate-600" />
                         }
                       </button>
-                      <span className="text-[10px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider flex-1">{groupName}</span>
-                      <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 mr-1">
+                      <span className="text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider flex-1">{groupName}</span>
+                      <span className="text-[9px] font-bold text-slate-500 dark:text-slate-400 mr-1">
                         {(cols as ExportColumnDef[]).filter(c => selectedKeys.includes(c.key)).length}/{(cols as ExportColumnDef[]).length}
                       </span>
                       <button
@@ -415,7 +415,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
                               type="button"
                               key={col.key}
                               onClick={() => toggleColumn(col.key)}
-                              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-all text-xs cursor-pointer ${
+                              className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-left transition-all text-[10.5px] cursor-pointer ${
                                 isSelected
                                   ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 font-bold'
                                   : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 font-medium'
@@ -443,8 +443,8 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
           {/* === PAINEL DIREITO — Colunas selecionadas (ordem configurável) === */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <h3 className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Ordem de Exportação</h3>
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
+              <h3 className="text-[10.5px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest">Ordem de Exportação</h3>
+              <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">
                 {selectedKeys.length} colunas
               </span>
             </div>
@@ -453,7 +453,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
               {selectedCols.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-40 text-slate-300 dark:text-slate-600 gap-2">
                   <FileSpreadsheet size={32} />
-                  <p className="text-xs font-medium text-center px-4">Selecione colunas no painel à esquerda</p>
+                  <p className="text-[10.5px] font-medium text-center px-4">Selecione colunas no painel à esquerda</p>
                 </div>
               ) : (
                 <div className="p-2 space-y-1">
@@ -483,8 +483,8 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
 
                       {/* Nome e grupo */}
                       <div className="flex-1 min-w-0">
-                        <p className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate">{col.label}</p>
-                        <p className="text-[9px] font-medium text-slate-400 dark:text-slate-500 truncate">{col.group}</p>
+                        <p className="text-[10.5px] font-bold text-slate-700 dark:text-slate-200 truncate">{col.label}</p>
+                        <p className="text-[9px] font-medium text-slate-500 dark:text-slate-400 truncate">{col.group}</p>
                       </div>
 
                       {/* Botões de reordenação */}
@@ -538,7 +538,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
                     </span>
                   ))}
                   {selectedCols.length > 8 && (
-                    <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium self-center">
+                    <span className="text-[9px] text-slate-500 dark:text-slate-400 font-medium self-center">
                       +{selectedCols.length - 8} mais
                     </span>
                   )}
@@ -550,7 +550,7 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
       )}
 
       <div className="p-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl">
-        <p className="text-xs text-blue-700 dark:text-blue-400 font-medium">
+        <p className="text-[10.5px] text-blue-700 dark:text-blue-400 font-medium">
           <strong>Nota:</strong> A configuração é guardada especificamente para <strong>{activePageDisplayName}</strong>. A exportação gera um ficheiro Excel com apenas as colunas selecionadas, na ordem definida. Arraste as linhas do painel direito para reordenar ou use as setas ▲▼.
         </p>
       </div>

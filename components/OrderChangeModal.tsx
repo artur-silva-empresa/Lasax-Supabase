@@ -302,11 +302,11 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                 <h3 className="text-base font-black text-slate-800 dark:text-white leading-tight">
                   Validação de Alterações
                 </h3>
-                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                <span className="text-[10.5px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
                   {sectorName}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
+              <p className="text-[10.5px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5 mt-0.5">
                 <span className="font-bold text-blue-600 dark:text-blue-400">Doc. {docNr}</span>
                 {clientName && (
                   <>
@@ -341,10 +341,10 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                       <AlertCircle size={16} />
                     </div>
                     <div>
-                      <h5 className="font-black text-slate-900 dark:text-white text-xs leading-tight">
+                      <h5 className="font-black text-slate-900 dark:text-white text-[10.5px] leading-tight">
                         Limpar todas as alterações?
                       </h5>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
+                      <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">
                         Esta ação irá remover a classificação, repor a data prevista original e apagar as observações deste documento.
                       </p>
                     </div>
@@ -381,7 +381,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="p-4 md:p-5 overflow-y-auto space-y-4 text-xs">
+        <div className="p-4 md:p-5 overflow-y-auto space-y-4 text-[10.5px]">
           
           {/* Card Resumo das Alterações Detetadas */}
           <div className="bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/50 rounded-xl p-3.5 space-y-2">
@@ -390,14 +390,14 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
               <span>Alterações em Validação</span>
             </div>
 
-            <div className="space-y-1.5 text-xs">
+            <div className="space-y-1.5 text-[10.5px]">
               {isReasonModifiedByUser && (
                 <div className="flex items-center justify-between bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-blue-100 dark:border-blue-900/40">
                   <span className="font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                     <Tag size={13} className="text-blue-500" /> Classificação:
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="line-through text-slate-400 dark:text-slate-500 font-medium">
+                    <span className="line-through text-slate-500 dark:text-slate-400 font-medium">
                       {currentReason || 'Sem classificação'}
                     </span>
                     <span className="text-slate-400">→</span>
@@ -414,7 +414,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                     <Calendar size={13} className="text-blue-500" /> Data Prevista:
                   </span>
                   <div className="flex items-center gap-2">
-                    <span className="line-through text-slate-400 dark:text-slate-500 font-medium">
+                    <span className="line-through text-slate-500 dark:text-slate-400 font-medium">
                       {originalDateObj ? formatDate(originalDateObj) : 'Sem data'}
                     </span>
                     <span className="text-slate-400">→</span>
@@ -422,7 +422,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                       {newDateObj ? formatDate(newDateObj) : 'Sem data'}
                     </span>
                     {diffDays !== 0 && (
-                      <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                      <span className={`text-[10.5px] font-black px-1.5 py-0.5 rounded ${
                         diffDays > 0 ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
                       }`}>
                         {diffDays > 0 ? `+${diffDays}d atraso` : `${diffDays}d antecipação`}
@@ -447,7 +447,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
             <div className="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-2 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-black text-slate-800 dark:text-slate-200 text-xs flex items-center gap-1.5">
+                  <label className="font-black text-slate-800 dark:text-slate-200 text-[10.5px] flex items-center gap-1.5">
                     <Tag size={14} className="text-amber-500" />
                     <span>Classificação</span>
                   </label>
@@ -460,7 +460,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                           setEditableReason(currentReason || '');
                           setIsEnteringCustomReason(false);
                         }}
-                        className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-bold transition-colors cursor-pointer"
+                        className="text-[10.5px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-bold transition-colors cursor-pointer"
                         title="Repor classificação original"
                       >
                         <RotateCcw size={11} />
@@ -474,7 +474,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                           setEditableReason('');
                           setIsEnteringCustomReason(false);
                         }}
-                        className="text-[10px] text-slate-400 hover:text-rose-500 font-bold transition-colors cursor-pointer"
+                        className="text-[10.5px] text-slate-400 hover:text-rose-500 font-bold transition-colors cursor-pointer"
                         title="Remover classificação"
                       >
                         Limpar
@@ -487,7 +487,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                   <select
                     value={editableReason}
                     onChange={handleClassificationSelect}
-                    className={`w-full p-2.5 bg-white dark:bg-slate-900 border rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none transition-all cursor-pointer ${
+                    className={`w-full p-2.5 bg-white dark:bg-slate-900 border rounded-xl text-[10.5px] font-bold text-slate-800 dark:text-slate-100 outline-none transition-all cursor-pointer ${
                       isReasonModifiedByUser 
                         ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/20' 
                         : 'border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'
@@ -513,20 +513,20 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                       onChange={(e) => setCustomReasonText(e.target.value)}
                       placeholder="Descreva o motivo de paragem..."
                       autoFocus
-                      className="w-full p-2 bg-white dark:bg-slate-900 border border-blue-500 rounded-xl text-xs font-medium outline-none"
+                      className="w-full p-2 bg-white dark:bg-slate-900 border border-blue-500 rounded-xl text-[10.5px] font-medium outline-none"
                     />
                     <div className="flex items-center justify-end gap-1.5">
                       <button
                         type="button"
                         onClick={() => setIsEnteringCustomReason(false)}
-                        className="px-2 py-1 text-[10px] text-slate-400 font-bold"
+                        className="px-2 py-1 text-[10.5px] text-slate-400 font-bold"
                       >
                         Cancelar
                       </button>
                       <button
                         type="button"
                         onClick={handleCustomReasonSubmit}
-                        className="px-2.5 py-1 text-[10px] bg-blue-600 text-white font-bold rounded-lg shadow-sm"
+                        className="px-2.5 py-1 text-[10.5px] bg-blue-600 text-white font-bold rounded-lg shadow-sm"
                       >
                         Aplicar
                       </button>
@@ -537,11 +537,11 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
 
               <div className="pt-1">
                 {editableReason ? (
-                  <span className="text-[10px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-1 rounded-md border border-amber-200 dark:border-amber-900/50 block truncate">
+                  <span className="text-[10.5px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-1 rounded-md border border-amber-200 dark:border-amber-900/50 block truncate">
                     {editableReason}
                   </span>
                 ) : (
-                  <span className="text-[10px] text-slate-400 dark:text-slate-500 italic block">
+                  <span className="text-[10.5px] text-slate-500 dark:text-slate-400 italic block">
                     Nenhum motivo selecionado
                   </span>
                 )}
@@ -552,7 +552,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
             <div className="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl p-3.5 space-y-2 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="font-black text-slate-800 dark:text-slate-200 text-xs flex items-center gap-1.5">
+                  <label className="font-black text-slate-800 dark:text-slate-200 text-[10.5px] flex items-center gap-1.5">
                     <Calendar size={14} className="text-blue-600 dark:text-blue-400" />
                     <span>Data Prevista</span>
                   </label>
@@ -562,7 +562,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setEditableDateStr(initialDateStr)}
-                        className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-bold transition-colors cursor-pointer"
+                        className="text-[10.5px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-bold transition-colors cursor-pointer"
                         title="Repor data inicial"
                       >
                         <RotateCcw size={11} />
@@ -573,7 +573,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setEditableDateStr('')}
-                        className="text-[10px] text-slate-400 hover:text-rose-500 font-bold transition-colors cursor-pointer"
+                        className="text-[10.5px] text-slate-400 hover:text-rose-500 font-bold transition-colors cursor-pointer"
                         title="Remover data prevista"
                       >
                         Limpar
@@ -587,7 +587,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                     type="date"
                     value={editableDateStr}
                     onChange={(e) => setEditableDateStr(e.target.value)}
-                    className={`w-full p-2.5 bg-white dark:bg-slate-900 border rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 outline-none transition-all cursor-pointer ${
+                    className={`w-full p-2.5 bg-white dark:bg-slate-900 border rounded-xl text-[10.5px] font-bold text-slate-800 dark:text-slate-100 outline-none transition-all cursor-pointer ${
                       isDateModifiedByUser
                         ? 'border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/20'
                         : 'border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20'
@@ -596,7 +596,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                 </div>
               </div>
 
-              <div className="pt-1 flex items-center justify-between text-[10px] text-slate-500">
+              <div className="pt-1 flex items-center justify-between text-[10.5px] text-slate-500">
                 <span>Data base: <strong>{originalDateObj ? formatDate(originalDateObj) : '-'}</strong></span>
                 {isDateModifiedByUser && (
                   <span className="font-black text-blue-600 dark:text-blue-400 uppercase">Alterada</span>
@@ -621,9 +621,9 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                     <Clock size={16} />
                   </div>
                   <div>
-                    <h5 className="font-black text-xs text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-1.5">
+                    <h5 className="font-black text-[10.5px] text-slate-900 dark:text-white uppercase tracking-tight flex items-center gap-1.5">
                       <span>Impacto no Fluxo Produtivo</span>
-                      <span className={`px-2 py-0.2 rounded-full text-[10px] font-black ${
+                      <span className={`px-2 py-0.2 rounded-full text-[10.5px] font-black ${
                         diffDays > 0 ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
                       }`}>
                         {diffDays > 0 ? `+${diffDays} dias de atraso` : `${diffDays} dias de avanço`}
@@ -645,7 +645,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                   return (
                     <div 
                       key={sec.id}
-                      className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2 text-[10px]"
+                      className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center gap-2 text-[10.5px]"
                     >
                       <div className={`p-1 rounded ${diffDays > 0 ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/50' : 'text-emerald-500 bg-emerald-50 dark:bg-emerald-950/50'}`}>
                         <Icon size={12} />
@@ -662,7 +662,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
               </div>
 
               {diffDays > 0 && (
-                <p className="text-[10px] text-rose-600 dark:text-rose-400 font-bold mt-2 flex items-center gap-1">
+                <p className="text-[10.5px] text-rose-600 dark:text-rose-400 font-bold mt-2 flex items-center gap-1">
                   <AlertTriangle size={11} />
                   <span>Atenção: Será solicitada confirmação de impacto antes de gravar as alterações.</span>
                 </p>
@@ -673,14 +673,14 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
           {/* 4. Campo de Observações OBRIGATÓRIO */}
           <div>
             <div className="flex items-center justify-between mb-1.5">
-              <label className="font-black text-slate-800 dark:text-slate-200 text-xs flex items-center gap-1.5">
+              <label className="font-black text-slate-800 dark:text-slate-200 text-[10.5px] flex items-center gap-1.5">
                 <span>Observações</span>
                 <span className="text-rose-500 font-bold">*</span>
-                <span className="text-[10px] uppercase font-black px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900">
+                <span className="text-[10.5px] uppercase font-black px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-900">
                   Obrigatório
                 </span>
               </label>
-              <span className="text-[10px] text-slate-400 italic">
+              <span className="text-[10.5px] text-slate-400 italic">
                 Registo obrigatório ao alterar Data ou Classificação
               </span>
             </div>
@@ -690,7 +690,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
               onChange={(e) => setObservation(e.target.value)}
               placeholder="Descreva o motivo desta alteração (ex: atraso de matéria-prima, paragem de tecelagem, solicitação do cliente)..."
               rows={3}
-              className={`w-full p-3 rounded-xl border text-xs outline-none transition-all resize-none dark:bg-slate-800 dark:text-white ${
+              className={`w-full p-3 rounded-xl border text-[10.5px] outline-none transition-all resize-none dark:bg-slate-800 dark:text-white ${
                 hasAttemptedSubmit && isObservationEmpty
                   ? 'border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20 dark:bg-rose-950/20'
                   : 'border-slate-200 dark:border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 bg-white'
@@ -707,7 +707,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
 
           {/* 5. Pergunta de Âmbito: Todos os itens vs Marcar itens */}
           <div className="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-            <h4 className="font-black text-slate-800 dark:text-slate-200 text-xs">
+            <h4 className="font-black text-slate-800 dark:text-slate-200 text-[10.5px]">
               Deseja guardar estas alterações em todos os itens do documento ou marcar quais os itens a atualizar?
             </h4>
 
@@ -723,17 +723,17 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-black text-xs text-slate-800 dark:text-white flex items-center gap-1.5">
+                  <span className="font-black text-[10.5px] text-slate-800 dark:text-white flex items-center gap-1.5">
                     <Layers size={14} className={scope === 'all' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
                     Todos os itens
                   </span>
-                  <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                  <span className={`text-[10.5px] font-black px-1.5 py-0.5 rounded ${
                     scope === 'all' ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                   }`}>
                     {items.length} {items.length === 1 ? 'item' : 'itens'}
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                   Guardar as alterações em todas as linhas e referências do documento.
                 </p>
               </button>
@@ -749,17 +749,17 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-black text-xs text-slate-800 dark:text-white flex items-center gap-1.5">
+                  <span className="font-black text-[10.5px] text-slate-800 dark:text-white flex items-center gap-1.5">
                     <CheckSquare size={14} className={scope === 'custom' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
                     Marcar itens
                   </span>
-                  <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${
+                  <span className={`text-[10.5px] font-black px-1.5 py-0.5 rounded ${
                     scope === 'custom' ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                   }`}>
                     {selectedIds.size} de {items.length}
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">
                   Escolher manualmente quais as linhas específicas que devem ser atualizadas.
                 </p>
               </button>
@@ -769,14 +769,14 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
             {scope === 'custom' && (
               <div className="mt-2.5 p-2.5 bg-slate-50 dark:bg-slate-950/60 rounded-xl border border-slate-200 dark:border-slate-800 animate-in fade-in duration-150">
                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200 dark:border-slate-800">
-                  <span className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                  <span className="text-[10.5px] font-black text-slate-500 uppercase tracking-wider">
                     Selecione os itens a atualizar ({selectedIds.size}/{items.length}):
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={handleSelectAll}
-                      className="text-[10px] text-blue-600 dark:text-blue-400 font-bold hover:underline"
+                      className="text-[10.5px] text-blue-600 dark:text-blue-400 font-bold hover:underline"
                     >
                       Selecionar todos
                     </button>
@@ -784,7 +784,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                     <button
                       type="button"
                       onClick={handleDeselectAll}
-                      className="text-[10px] text-slate-500 dark:text-slate-400 font-bold hover:underline"
+                      className="text-[10.5px] text-slate-500 dark:text-slate-400 font-bold hover:underline"
                     >
                       Desmarcar todos
                     </button>
@@ -798,7 +798,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                       <div
                         key={it.id}
                         onClick={() => toggleItem(it.id)}
-                        className={`flex items-center justify-between p-2 rounded-lg border text-xs cursor-pointer transition-colors ${
+                        className={`flex items-center justify-between p-2 rounded-lg border text-[10.5px] cursor-pointer transition-colors ${
                           isChecked
                             ? 'bg-white dark:bg-slate-900 border-blue-400 dark:border-blue-700 shadow-2xs'
                             : 'bg-white/50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-800 opacity-60'
@@ -808,7 +808,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                           <div className={`p-0.5 rounded ${isChecked ? 'text-blue-600' : 'text-slate-400'}`}>
                             {isChecked ? <CheckSquare size={15} /> : <Square size={15} />}
                           </div>
-                          <span className="text-[10px] font-black text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 py-0.2 rounded shrink-0">
+                          <span className="text-[10.5px] font-black text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 py-0.2 rounded shrink-0">
                             #{it.itemNr || idx + 1}
                           </span>
                           <span className="font-bold text-slate-800 dark:text-slate-200 truncate">
@@ -845,7 +845,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2 text-[10.5px] font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
           >
             Cancelar
           </button>
@@ -853,7 +853,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
           <button
             type="button"
             onClick={handleSaveClick}
-            className="px-5 py-2 text-xs font-black uppercase tracking-wider text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2 text-[10.5px] font-black uppercase tracking-wider text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl shadow-md shadow-blue-500/20 transition-all flex items-center gap-1.5 cursor-pointer"
           >
             <Check size={15} strokeWidth={2.5} />
             <span>Confirmar e Guardar</span>
@@ -872,13 +872,13 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                   <h4 className="text-sm font-black text-slate-900 dark:text-white leading-tight">
                     Confirmar Impacto no Processo Produtivo?
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-[10.5px] text-slate-600 dark:text-slate-400 mt-1">
                     A alteração da data prevista representa um adiamento de <strong>+{diffDays} dias</strong>.
                   </p>
                 </div>
               </div>
 
-              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs">
+              <div className="bg-slate-50 dark:bg-slate-950 p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-[10.5px]">
                 <p className="font-bold text-slate-700 dark:text-slate-300">
                   Etapas subsequentes que serão reprogramadas:
                 </p>
@@ -886,13 +886,13 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                   {subsequentSectors.map(s => (
                     <span 
                       key={s.id} 
-                      className="px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 text-[10px] font-bold"
+                      className="px-2 py-0.5 rounded-md bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 text-[10.5px] font-bold"
                     >
                       {s.name} (+{diffDays}d)
                     </span>
                   ))}
                 </div>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 pt-1">
+                <p className="text-[10.5px] text-slate-500 dark:text-slate-400 pt-1">
                   Aplicação: <strong>{scope === 'all' ? `Todos os itens (${items.length})` : `${selectedIds.size} itens selecionados`}</strong>
                 </p>
               </div>
@@ -901,7 +901,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowImpactConfirmModal(false)}
-                  className="px-3.5 py-2 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                  className="px-3.5 py-2 text-[10.5px] font-bold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
                 >
                   Voltar e Rever
                 </button>
@@ -911,7 +911,7 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
                     setShowImpactConfirmModal(false);
                     executeSave();
                   }}
-                  className="px-4 py-2 text-xs font-black uppercase text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-md shadow-rose-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 text-[10.5px] font-black uppercase text-white bg-rose-600 hover:bg-rose-700 rounded-xl shadow-md shadow-rose-600/20 transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check size={14} strokeWidth={2.5} />
                   <span>Sim, Confirmar e Aplicar</span>

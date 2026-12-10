@@ -1017,10 +1017,10 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         </div>
         {/* Mobile/Tablet Header Row */}
         <div className="xl:hidden flex justify-between items-center py-2 px-3 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800">
-          <span className="text-[11px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-wider">Filtros & Pesquisa</span>
+          <span className="text-[11px] font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">Filtros & Pesquisa</span>
           <button
             onClick={toggleMobileFilters}
-            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs ${
+            className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[10.5px] ${
               showMobileFilters 
                 ? 'bg-blue-600 text-white border-blue-600 dark:bg-blue-600 dark:border-blue-600' 
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
@@ -1030,7 +1030,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
             <Filter size={13} className={showMobileFilters ? "fill-white/10" : "text-slate-500"} />
             <span className="font-bold">{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
             {hasActiveFilters && (
-              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+              <span className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-black ${
                 showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'
               }`}>
                 {countActiveUniversalFilters(filters) + (hasGlobalSearch ? 1 : 0)}
@@ -1108,7 +1108,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                 width={columnWidths['obs'] ? `${columnWidths['obs']}px` : '5%'} 
                 onResize={handleColResize} 
               />
-              <th className="px-1.5 py-1.5 w-[44px] text-center sticky right-0 bg-slate-100 dark:bg-slate-900 z-10 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+              <th className="px-1.5 py-1.5 w-[52px] text-center sticky right-0 bg-slate-100 dark:bg-slate-900 z-10 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 <div className="flex items-center justify-center gap-1">
                   <span>Ações</span>
                   <button
@@ -1173,7 +1173,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                           <Flag size={12} className={getPriorityColor(group.priority || 0)} strokeWidth={2} />
                           {group.isManual && (
                             <span 
-                              className="w-3.5 h-3.5 rounded text-[7.5px] font-bold flex items-center justify-center bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
+                              className="w-4 h-4 rounded text-[8px] font-bold flex items-center justify-center bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"
                               title="Confeção Manual"
                             >
                               M
@@ -1187,7 +1187,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                               {group.docNr ? <HighlightText text={group.docNr} highlight={highlights} /> : '-'}
                             </span>
                             {group.isArchived && (
-                              <span className="px-1 py-0.2 rounded text-[7.5px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                              <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                 Arquivada
                               </span>
                             )}
@@ -1230,7 +1230,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                               e.preventDefault();
                               onViewDetails(group.mainOrder);
                             }}
-                            className="text-[10px] text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer text-left flex items-center gap-0.5"
+                            className="text-[10.5px] text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer text-left flex items-center gap-0.5"
                             title="Ver detalhes da encomenda"
                           >
                             <span>Ver Detalhes</span>
@@ -1245,7 +1245,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                 e.preventDefault();
                                 toggleExpandDocNr(group.docNr);
                               }}
-                              className="text-[10px] text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer text-left"
+                              className="text-[10.5px] text-blue-600 dark:text-blue-400 font-medium hover:underline cursor-pointer text-left"
                               title={isExpanded ? "Ocultar linhas" : "Ver todas as linhas"}
                             >
                               {isExpanded ? '▲ Ocultar linhas' : '▼ Ver linhas'}
@@ -1286,7 +1286,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                               {capInfo.estimatedDays}d est.
                             </span>
                             {capInfo.isAtRisk && (
-                              <span className="flex items-center gap-0.5 text-[7.5px] font-bold text-rose-600 dark:text-rose-400">
+                              <span className="flex items-center gap-0.5 text-[8px] font-bold text-rose-600 dark:text-rose-400">
                                 <AlertTriangle size={7} /> +{capInfo.daysLate}d
                               </span>
                             )}
@@ -1312,7 +1312,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                         </span>
                         {group.hasPendingPredictedDate && (
                           <div className="flex items-center gap-1">
-                            <span className="text-[7.5px] font-bold text-orange-500 uppercase flex items-center gap-0.5">
+                            <span className="text-[8px] font-bold text-orange-500 uppercase flex items-center gap-0.5">
                               <AlertCircle size={7} /> Pendente
                             </span>
                             {canEdit && (
@@ -1341,7 +1341,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                             <span className="truncate">{group.sectorStopReason}</span>
                           </span>
                         ) : (
-                          <span className="text-[8.5px] text-slate-400 dark:text-slate-500 italic">
+                          <span className="text-[8.5px] text-slate-500 dark:text-slate-400 italic">
                             Sem classificação
                           </span>
                         )}
@@ -1417,24 +1417,24 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                               <Layers size={10} className="text-blue-500" />
                               Itens no Setor {sector.name} ({group.items.length} {group.items.length === 1 ? 'item' : 'itens'})
                             </span>
-                            <span className="text-[9.5px] text-slate-400 dark:text-slate-500">
+                            <span className="text-[9.5px] text-slate-500 dark:text-slate-400">
                               Clique numa linha para ver detalhes completos
                             </span>
                           </div>
 
-                          <table className="w-full text-left text-[10px] bg-white dark:bg-slate-950 rounded border border-slate-200 dark:border-slate-800 shadow-2xs table-fixed">
+                          <table className="w-full text-left text-[10.5px] bg-white dark:bg-slate-950 rounded border border-slate-200 dark:border-slate-800 shadow-2xs table-fixed">
                             <thead className="bg-slate-100/90 dark:bg-slate-900/90 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
                               <tr>
-                                <th className="px-2 py-1 w-[40px] text-center">Item</th>
-                                <th className="px-2.5 py-1 w-[22%]">Referência & Cor</th>
-                                <th className="px-2 py-1 w-[16%]">Medida / Família</th>
+                                <th className="px-2 py-1 w-[48px] text-center">Item</th>
+                                <th className="px-2.5 py-1 w-[21%]">Referência & Cor</th>
+                                <th className="px-2 py-1 w-[15%]">Medida / Família</th>
                                 <th className="px-2 py-1 text-center w-[12%]">Qtd. Ped / Prod</th>
                                 <th className="px-2 py-1 text-center w-[9%]">Cap. / Dias</th>
                                 <th className="px-2 py-1 text-center w-[8%]">Data Saída</th>
                                 <th className="px-2 py-1 text-center w-[9%]">Data Prevista</th>
                                 <th className="px-2 py-1 text-center w-[12%]">Classificação</th>
-                                <th className="px-1.5 py-1 text-center w-[4%]">Obs.</th>
-                                <th className="px-2 py-1 text-center w-[8%]">Ação</th>
+                                <th className="px-1.5 py-1 text-center w-[5%]">Obs.</th>
+                                <th className="px-2 py-1 text-center w-[9%]">Ação</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -1463,7 +1463,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                         <div className="flex items-center gap-1 min-w-0">
                                           <span className="truncate">{item.reference ? <HighlightText text={item.reference} highlight={highlights} /> : '-'}</span>
                                           {isItemArchived && (
-                                            <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                            <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                               Arquivada
                                             </span>
                                           )}
@@ -1478,7 +1478,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                       </div>
                                     </td>
                                     <td className="px-2 py-1 text-center font-mono tabular-nums">
-                                      <span className="text-[10px] text-slate-600 dark:text-slate-400">
+                                      <span className="text-[10.5px] text-slate-600 dark:text-slate-400">
                                         {item.qtyRequested?.toLocaleString('pt-PT')} / <span className="font-semibold text-slate-900 dark:text-white">{itemProdQty.toLocaleString('pt-PT')}</span>
                                       </span>
                                     </td>
@@ -1558,7 +1558,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
             })}
             {paginatedGroups.length === 0 && (
               <tr>
-                <td colSpan={10} className="p-8 text-center text-slate-400 font-medium text-xs">
+                <td colSpan={10} className="p-8 text-center text-slate-400 font-medium text-[10.5px]">
                   Nenhum resultado encontrado.
                 </td>
               </tr>
@@ -1604,7 +1604,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                       className="cursor-pointer select-none flex items-center gap-1 min-w-0 group/doc"
                       title="Duplo clique no docNr para colapsar/expandir itens"
                     >
-                      <h3 className="font-black text-slate-800 dark:text-white text-xs leading-none tracking-tight group-hover/doc:text-blue-600 transition-colors">
+                      <h3 className="font-black text-slate-800 dark:text-white text-[10.5px] leading-none tracking-tight group-hover/doc:text-blue-600 transition-colors">
                         {group.docNr ? <HighlightText text={group.docNr} highlight={highlights} /> : '-'}
                       </h3>
                       
@@ -1626,7 +1626,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                       </button>
 
                       {group.isArchived && (
-                        <span className="px-1.5 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                        <span className="px-1.5 py-0.2 rounded text-[8.5px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                           Arquivada
                         </span>
                       )}
@@ -1645,7 +1645,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
                   {/* Previsão / Datas */}
                   <div className="text-right shrink-0">
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold flex items-center justify-end gap-1">
+                    <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-bold flex items-center justify-end gap-1">
                       <Calendar size={10} className="text-slate-400" />
                       {group.predictedDate ? formatDate(group.predictedDate) : group.exitDate ? formatDate(group.exitDate) : '-'}
                     </span>
@@ -1659,7 +1659,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                   </p>
 
                   <div className="text-right shrink-0">
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
                       Qtd: <span className="font-medium text-slate-700 dark:text-slate-300">{group.totalQtyRequested.toLocaleString('pt-PT')}</span> / Prod: <span className="font-black text-slate-900 dark:text-white">{group.totalProducedQty.toLocaleString('pt-PT')}</span>
                     </span>
                   </div>
@@ -1673,7 +1673,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                       toggleExpandDocNr(group.docNr);
                     }}
                     onTouchEnd={(e) => handleDocNrTouchEnd(group.docNr, e)}
-                    className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10px] text-slate-500 cursor-pointer"
+                    className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[10.5px] text-slate-500 cursor-pointer"
                   >
                     {group.items.length === 1 ? (
                       <div className="truncate flex items-center gap-1.5 flex-1 min-w-0 pr-2">
@@ -1700,7 +1700,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                           toggleExpandDocNr(group.docNr);
                         }
                       }}
-                      className="text-[10px] text-blue-600 dark:text-blue-400 font-bold hover:underline shrink-0 cursor-pointer"
+                      className="text-[10.5px] text-blue-600 dark:text-blue-400 font-bold hover:underline shrink-0 cursor-pointer"
                     >
                       {group.items.length === 1 ? 'Ver Detalhes →' : 'Ver linhas ▼'}
                     </button>
@@ -1717,7 +1717,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                       <button
                         type="button"
                         onClick={() => toggleExpandDocNr(group.docNr)}
-                        className="text-[10px] text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer"
+                        className="text-[10.5px] text-blue-600 dark:text-blue-400 font-bold hover:underline cursor-pointer"
                       >
                         ▲ Ocultar linhas
                       </button>
@@ -1745,11 +1745,11 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                 <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
                                   {order.reference ? <HighlightText text={order.reference} highlight={highlights} /> : '-'}
                                 </span>
-                                <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                                <span className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                                   {order.colorDesc ? <HighlightText text={order.colorDesc} highlight={highlights} /> : ''}
                                 </span>
                                 {isItemArchived && (
-                                  <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                                  <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                     Arquivada
                                   </span>
                                 )}
@@ -1775,25 +1775,25 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                               </div>
                             </div>
 
-                            <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400">
+                            <div className="flex items-center justify-between text-[10.5px] text-slate-500 dark:text-slate-400">
                               <span className="truncate">
                                 {order.sizeDesc || order.size || '-'} {order.family ? `• ${order.family}` : ''}
                               </span>
-                              <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">
+                              <span className="text-[10.5px] font-bold text-slate-700 dark:text-slate-300">
                                 {order.qtyRequested.toLocaleString('pt-PT')} / <strong className="text-slate-900 dark:text-white">{itemProdQty.toLocaleString('pt-PT')}</strong>
                               </span>
                             </div>
 
                             {/* Classificação & Previsão */}
-                            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800 text-[10px]" onClick={e => e.stopPropagation()}>
+                            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200/60 dark:border-slate-800 text-[10.5px]" onClick={e => e.stopPropagation()}>
                               <div>
-                                <span className="text-[8px] font-black uppercase text-slate-400 block">Previsão</span>
+                                <span className="text-[8.5px] font-black uppercase text-slate-400 block">Previsão</span>
                                 {isEditing ? (
                                   <input
                                     type="date"
                                     value={editDate}
                                     onChange={(e) => setEditDate(e.target.value)}
-                                    className="w-full text-[10px] p-1 border border-blue-300 rounded outline-none bg-white dark:bg-slate-800 dark:text-white"
+                                    className="w-full text-[10.5px] p-1 border border-blue-300 rounded outline-none bg-white dark:bg-slate-800 dark:text-white"
                                   />
                                 ) : (
                                   <span className="font-semibold text-slate-700 dark:text-slate-300">
@@ -1803,7 +1803,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                               </div>
 
                               <div>
-                                <span className="text-[8px] font-black uppercase text-slate-400 block">Classificação</span>
+                                <span className="text-[8.5px] font-black uppercase text-slate-400 block">Classificação</span>
                                 <StopReasonSelector 
                                   currentReason={order.sectorStopReasons?.[sector.id]} 
                                   onSelect={(reason) => handleOpenSectorClassification(order, reason)}
@@ -1814,13 +1814,13 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                             </div>
 
                             {/* Observação / Detalhe link */}
-                            <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-800 text-[10px]" onClick={e => e.stopPropagation()}>
+                            <div className="flex items-center justify-between pt-1 border-t border-slate-200/60 dark:border-slate-800 text-[10.5px]" onClick={e => e.stopPropagation()}>
                               <div className="truncate flex-1 min-w-0 pr-2">
                                 {isEditing ? (
                                   <textarea
                                     value={editObs}
                                     onChange={(e) => setEditObs(e.target.value)}
-                                    className="w-full text-[10px] p-1 border border-blue-300 rounded outline-none bg-white dark:bg-slate-800 dark:text-white"
+                                    className="w-full text-[10.5px] p-1 border border-blue-300 rounded outline-none bg-white dark:bg-slate-800 dark:text-white"
                                     rows={1}
                                     placeholder="Obs..."
                                   />
@@ -1849,7 +1849,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
             );
           })}
           {mobilePaginatedGroups.length === 0 && (
-             <div className="p-8 text-center text-slate-400 font-medium text-xs">Nenhum resultado encontrado.</div>
+             <div className="p-8 text-center text-slate-400 font-medium text-[10.5px]">Nenhum resultado encontrado.</div>
           )}
         </div>
       </div>

@@ -73,21 +73,21 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <h3 className="font-black text-lg text-slate-900 dark:text-white">
                 Instalar no Dispositivo Móvel
               </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <p className="text-[10.5px] text-slate-500 dark:text-slate-400">
                 Aceda como uma App nativa (PWA) no seu smartphone
               </p>
             </div>
           </div>
 
           {isIOS ? (
-            <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
+            <div className="space-y-4 text-[10.5px] text-slate-600 dark:text-slate-300">
               <p className="font-semibold text-slate-800 dark:text-slate-200">
                 Siga estes 3 passos simples no <strong>Safari do iPhone / iPad</strong>:
               </p>
 
               <div className="space-y-3 bg-slate-50 dark:bg-slate-950/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                 <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-[10.5px] flex items-center justify-center shrink-0">
                     1
                   </div>
                   <div>
@@ -99,7 +99,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-[10.5px] flex items-center justify-center shrink-0">
                     2
                   </div>
                   <div>
@@ -111,7 +111,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-[10.5px] flex items-center justify-center shrink-0">
                     3
                   </div>
                   <div>
@@ -124,14 +124,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-4 text-xs text-slate-600 dark:text-slate-300">
+            <div className="space-y-4 text-[10.5px] text-slate-600 dark:text-slate-300">
               <p className="font-semibold text-slate-800 dark:text-slate-200">
                 Para instalar no <strong>Android / Google Chrome</strong>:
               </p>
 
               <div className="space-y-3 bg-slate-50 dark:bg-slate-950/50 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                 <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-[10.5px] flex items-center justify-center shrink-0">
                     1
                   </div>
                   <div>
@@ -143,7 +143,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 </div>
 
                 <div className="flex items-start gap-3">
-                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">
+                  <div className="w-6 h-6 rounded-full bg-blue-600 text-white font-black text-[10.5px] flex items-center justify-center shrink-0">
                     2
                   </div>
                   <div>
@@ -160,7 +160,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-end">
             <button
               onClick={() => setShowGuideModal(false)}
-              className="bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold px-4 py-2 rounded-xl text-xs transition-colors"
+              className="bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 font-bold px-4 py-2 rounded-xl text-[10.5px] transition-colors"
             >
               Compreendi
             </button>
@@ -176,7 +176,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       <>
         <button
           onClick={handleInstallClick}
-          className={`w-full flex items-center justify-between p-2.5 rounded-xl transition-all text-xs font-semibold group ${
+          className={`w-full flex items-center justify-between p-2.5 rounded-xl transition-all text-[10.5px] font-semibold group ${
             isInstalled
               ? 'text-emerald-400 bg-emerald-950/20 hover:bg-emerald-950/30 border border-emerald-900/30'
               : 'text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent'
@@ -191,7 +191,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <span className="block font-bold">
                 {isInstalled ? 'PWA Instalada ✓' : 'Instalar no Telemóvel'}
               </span>
-              <span className="block text-[10px] text-slate-400 font-normal">
+              <span className="block text-[10.5px] text-slate-400 font-normal">
                 {isInstalled ? 'Em execução nativa' : 'PWA com alertas push'}
               </span>
             </div>
@@ -222,11 +222,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     Instalar Aplicação como PWA
                   </h3>
                   {isInstalled ? (
-                    <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1 border border-emerald-200 dark:border-emerald-800">
+                    <span className="bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-[10.5px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1 border border-emerald-200 dark:border-emerald-800">
                       <CheckCircle2 size={11} /> Instalada
                     </span>
                   ) : (
-                    <span className="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full">
+                    <span className="bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 text-[10.5px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full">
                       PWA Móvel
                     </span>
                   )}
@@ -243,7 +243,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             <div className="w-full sm:w-auto shrink-0 flex flex-col gap-2">
               <button
                 onClick={handleInstallClick}
-                className={`w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 ${
+                className={`w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-[10.5px] uppercase tracking-wider shadow-md transition-all flex items-center justify-center gap-2 ${
                   isInstalled
                     ? 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200'
                     : 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-600/20 active:scale-95'
@@ -271,7 +271,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           </div>
 
           {/* Vantagens da PWA */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800/80 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800/80 text-[10.5px]">
             <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
               <Sparkles size={14} className="text-amber-500 shrink-0" />
               <span>Acesso instantâneo sem barra de endereço</span>
@@ -297,7 +297,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
     <>
       <button
         onClick={handleInstallClick}
-        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm ${
+        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-[10.5px] font-bold transition-all shadow-sm ${
           isInstalled
             ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
             : 'bg-blue-600 hover:bg-blue-700 text-white'

@@ -326,7 +326,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                 <h2 className="text-lg md:text-xl font-bold text-slate-800 dark:text-white">Timeline de Produção</h2>
                 <p className="text-xs md:text-sm text-slate-500 dark:text-slate-400">Visualização Gantt do fluxo produtivo</p>
               </div>
-              <div className="text-xs font-bold text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">
+              <div className="text-[10.5px] font-bold text-slate-400 bg-slate-100 dark:bg-slate-900 px-2 py-1 rounded-lg">
                 {filteredOrders.length} registos
               </div>
             </div>
@@ -337,7 +337,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               <button
                 type="button"
                 onClick={toggleMobileFilters}
-                className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-xs font-bold ${
+                className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[10.5px] font-bold ${
                   showMobileFilters
                     ? 'bg-blue-600 text-white border-blue-600'
                     : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
@@ -346,7 +346,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                 <Filter size={12} className={showMobileFilters ? "fill-white/20" : "text-slate-400"} />
                 <span>{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
                 {activeFiltersCount > 0 && (
-                  <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'}`}>
+                  <span className={`px-1.5 py-0.5 rounded-full text-[10.5px] font-black ${showMobileFilters ? 'bg-white text-blue-600' : 'bg-blue-600 text-white'}`}>
                     {activeFiltersCount}
                   </span>
                 )}
@@ -397,12 +397,12 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
             <div className="min-w-[1000px]">
               {/* Table Header */}
               <div className="flex border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 sticky top-0 z-10 shadow-sm">
-                <div className="w-60 p-2 font-bold text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+                <div className="w-60 p-2 font-bold text-[10.5px] text-slate-500 dark:text-slate-400 uppercase tracking-wider border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
                   Referência / Detalhes
                 </div>
                 <div className="flex-1 flex">
                   {SECTORS.map(s => (
-                    <div key={s.id} className="flex-1 p-2 font-bold text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center border-r border-slate-200 dark:border-slate-800">
+                    <div key={s.id} className="flex-1 p-2 font-bold text-[10.5px] text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center border-r border-slate-200 dark:border-slate-800">
                       {s.name}
                     </div>
                   ))}
@@ -426,11 +426,11 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                         title="Clique para ver detalhes do fluxo de produção"
                       >
                         <div className="mb-0.5 flex items-center gap-1 min-w-0">
-                           <span className="text-[10px] font-bold text-slate-800 dark:text-slate-200 truncate leading-tight group-hover:text-blue-600 dark:group-hover:text-blue-400" title={order.reference}>
+                           <span className="text-[10.5px] font-bold text-slate-800 dark:text-slate-200 truncate leading-tight group-hover:text-blue-600 dark:group-hover:text-blue-400" title={order.reference}>
                               {order.reference}
                            </span>
                            {isArchived && (
-                             <span className="px-1 py-0.2 rounded text-[7px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                             <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                                Arquivada
                              </span>
                            )}
@@ -448,7 +448,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                            )}
                            {order.isManual ? (
                                <div 
-                                   className="ml-0.5 w-3 h-3 rounded-[3px] bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-[7px] font-black leading-none shrink-0"
+                                   className="ml-0.5 w-4 h-4 rounded-[3px] bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-[8px] font-black leading-none shrink-0"
                                    title="Confeção Manual"
                                >
                                    M
@@ -459,7 +459,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                            <span className="text-[9px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded border border-slate-200 dark:border-slate-700 whitespace-nowrap leading-none group-hover:border-blue-200 dark:group-hover:border-slate-600" title="Nr. Documento">
                               {order.docNr}
                            </span>
-                           <span className="text-[9px] text-slate-400 dark:text-slate-500 truncate font-medium leading-none min-w-0 flex-1" title={order.clientName}>
+                           <span className="text-[9px] text-slate-500 dark:text-slate-400 truncate font-medium leading-none min-w-0 flex-1" title={order.clientName}>
                               {order.clientName}
                            </span>
                         </div>
@@ -487,7 +487,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                                     {formatDate(date)}
                                   </span>
                                 )}
-                                <span className="text-[8px] font-bold text-slate-800/80 leading-none mix-blend-multiply dark:mix-blend-normal dark:text-black/80">
+                                <span className="text-[8.5px] font-bold text-slate-800/80 leading-none mix-blend-multiply dark:mix-blend-normal dark:text-black/80">
                                     Ped. {order.qtyRequested} / Prod. {producedQty}
                                 </span>
                               </div>
@@ -506,7 +506,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
           {/* Mobile / Landscape Cards View (Zero horizontal scroll) */}
           <div className="compact-mobile-only overflow-y-auto flex-1 p-2 pb-24 space-y-2 w-full max-w-full overflow-x-hidden" {...scrollHandlers}>
             {paginatedOrders.length === 0 ? (
-              <div className="p-8 text-center text-slate-400 text-xs">
+              <div className="p-8 text-center text-slate-400 text-[10.5px]">
                 Nenhuma encomenda corresponde aos filtros selecionados.
               </div>
             ) : (
@@ -522,23 +522,23 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="font-black text-[11px] text-slate-800 dark:text-white truncate">{order.docNr}</span>
                       {isArchived && (
-                        <span className="px-1 py-0.2 rounded text-[7.5px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
+                        <span className="px-1 py-0.2 rounded text-[8px] font-bold uppercase bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                           Arquivada
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate">• {order.clientName}</span>
+                      <span className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">• {order.clientName}</span>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       {(order.priority || 0) > 0 && (
                         <Flag size={10} className={getPriorityColor(order.priority || 0)} strokeWidth={3} />
                       )}
                       {order.isManual && (
-                        <span className="w-3 h-3 rounded-[3px] bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[8px] font-black flex items-center justify-center">M</span>
+                        <span className="w-4 h-4 rounded-[3px] bg-indigo-100 dark:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-[8.5px] font-black flex items-center justify-center">M</span>
                       )}
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] text-slate-500">
+                  <div className="flex items-center justify-between text-[10.5px] text-slate-500">
                     <span className="font-semibold text-slate-700 dark:text-slate-300 truncate">{order.reference} ({order.colorDesc})</span>
                     <span className="font-bold text-slate-800 dark:text-slate-100 shrink-0">Qtd: {order.qtyRequested?.toLocaleString('pt-PT')} UN</span>
                   </div>
@@ -556,12 +556,12 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
 
                       return (
                         <div key={s.id} className="flex flex-col items-center">
-                          <span className="text-[8px] font-black uppercase text-slate-400 truncate w-full text-center">{s.name}</span>
+                          <span className="text-[8.5px] font-black uppercase text-slate-400 truncate w-full text-center">{s.name}</span>
                           <div className={`w-full py-1 rounded ${bgColor} flex flex-col items-center justify-center shadow-xs mt-0.5`}>
-                            <span className="text-[8px] font-black text-slate-900 leading-none">
+                            <span className="text-[8.5px] font-black text-slate-900 leading-none">
                               {date ? formatDate(date) : '-'}
                             </span>
-                            <span className="text-[7px] text-slate-800/90 font-medium leading-none mt-0.5">
+                            <span className="text-[8px] text-slate-800/90 font-medium leading-none mt-0.5">
                               {producedQty}/{order.qtyRequested}
                             </span>
                           </div>
@@ -578,7 +578,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
            {/* Pagination Footer */}
             {totalPages > 1 && (
                 <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex items-center justify-between shrink-0 transition-colors">
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium pl-2">
+                    <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium pl-2">
                         Página <strong>{currentPage}</strong> de <strong>{totalPages}</strong>
                     </span>
                     <div className="flex gap-2">
