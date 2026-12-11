@@ -499,6 +499,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
             ))}
 
             {/* Sectores Dropdown */}
+            {visibleSectors.length > 0 && (
             <li className="relative group">
               <button
                 onClick={() => setIsSectorsOpen(!isSectorsOpen)}
@@ -547,7 +548,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
               )}
 
               {/* Submenu Sectores */}
-              {isSectorsOpen && isSidebarOpen && visibleSectors.length > 0 && (
+              {isSectorsOpen && isSidebarOpen && (
                 <ul className="mt-0.5 ml-3 space-y-0.5 border-l border-slate-700/60 pl-1.5 animate-in slide-in-from-top-1 duration-150">
                   {visibleSectors.map((sector) => {
                     const SectorIcon = sector.icon;
@@ -571,6 +572,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                 </ul>
               )}
             </li>
+            )}
 
             {/* Controlo de Produção - Admin only */}
             {user?.role === 'admin' && (
