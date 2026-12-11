@@ -24,7 +24,10 @@ import {
   Minimize,
   Boxes,
   Trash2,
-  RotateCcw
+  RotateCcw,
+  FileSpreadsheet,
+  Download,
+  FolderOutput
 } from 'lucide-react';
 import { User, Order } from '../types';
 import { SECTORS } from '../constants';
@@ -39,6 +42,17 @@ import {
   buildOrderAlertSignature,
   DISMISSED_NOTIFICATIONS_EVENT,
 } from '../utils/notificationDismissUtils';
+import {
+  ExportedExcelRecord,
+  MAX_EXPORT_HISTORY,
+  EXCEL_EXPORT_HISTORY_EVENT,
+  loadExportHistoryEntries,
+  deleteExportHistoryEntry,
+  clearExportHistoryEntries,
+  downloadExportHistoryEntry,
+  saveAsExportHistoryEntry,
+} from '../utils/excelExportHistory';
+import ExcelPreviewModal from './ExcelPreviewModal';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -61,6 +75,9 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
   const [isConfigOpen, setIsConfigOpen] = React.useState(false);
   const [isProductionOpen, setIsProductionOpen] = React.useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = React.useState(false);
+  const [isExportsOpen, setIsExportsOpen] = React.useState(false);
+  const [recentExports, setRecentExports] = React.useState<ExportedExcelRecord[]>([]);
+  const [previewExcelRecord, setPreviewExcelRecord] = React.useState<ExportedExcelRecord | null>(null);
   const [dismissedNotifMap, setDismissedNotifMap] = React.useState<Record<string, string>>(() =>
     loadDismissedNotificationMap()
   );
@@ -72,6 +89,21 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
     return () => {
       window.removeEventListener(DISMISSED_NOTIFICATIONS_EVENT, syncDismissed);
       window.removeEventListener('storage', syncDismissed);
+    };
+  }, []);
+
+  React.useEffect(() => {
+    let active = true;
+    const refreshExports = () => {
+      loadExportHistoryEntries().then((items) => {
+        if (active) setRecentExports(items);
+      });
+    };
+    refreshExports();
+    window.addEventListener(EXCEL_EXPORT_HISTORY_EVENT, refreshExports);
+    return () => {
+      active = false;
+      window.removeEventListener(EXCEL_EXPORT_HISTORY_EVENT, refreshExports);
     };
   }, []);
 
@@ -931,6 +963,159 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
           </div>
 
           <div className="flex items-center gap-1.5 md:gap-2.5 relative">
+            <button
+              onClick={() => {
+                setIsExportsOpen(!isExportsOpen);
+                setIsNotificationsOpen(false);
+              }}
+              className={`relative p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer ${
+                isExportsOpen
+                  ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400'
+                  : 'text-slate-500 dark:text-slate-400'
+              }`}
+              title={`Últimos ${MAX_EXPORT_HISTORY} ficheiros Excel exportados`}
+            >
+              <FileSpreadsheet size={16} />
+              {recentExports.length > 0 && (
+                <span className="absolute -top-1 -right-1.5 min-w-[16px] h-[16px] px-1 bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center rounded-full border border-white dark:border-slate-900 leading-none shadow-xs">
+                  {recentExports.length}
+                </span>
+              )}
+            </button>
+
+            {/* Recent Excel Exports Dropdown */}
+            {isExportsOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setIsExportsOpen(false)}
+                />
+                <div className="absolute top-full right-0 mt-2 w-80 md:w-[420px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center gap-2">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-black text-xs uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                        Últimos Excel
+                      </h3>
+                      <span className="bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 text-[10px] font-black px-2 py-0.5 rounded-full">
+                        {recentExports.length}/{MAX_EXPORT_HISTORY}
+                      </span>
+                    </div>
+                    {recentExports.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => clearExportHistoryEntries()}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold bg-rose-50 dark:bg-rose-900/30 text-rose-600 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
+                        title="Limpar lista de ficheiros exportados"
+                      >
+                        <Trash2 size={11} />
+                        <span>Limpar</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-[400px] overflow-y-auto overflow-x-hidden py-1">
+                    {recentExports.map((entry) => {
+                      const sizeLabel =
+                        entry.sizeBytes < 1024 * 1024
+                          ? `${Math.max(1, Math.round(entry.sizeBytes / 1024))} KB`
+                          : `${(entry.sizeBytes / (1024 * 1024)).toFixed(1)} MB`;
+                      const sheetCount = entry.sheetNames?.length || 1;
+                      return (
+                        <div
+                          key={entry.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => {
+                            setPreviewExcelRecord(entry);
+                            setIsExportsOpen(false);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setPreviewExcelRecord(entry);
+                              setIsExportsOpen(false);
+                            }
+                          }}
+                          className="w-full text-left px-3.5 py-2.5 hover:bg-emerald-50/60 dark:hover:bg-slate-800/80 transition-colors border-b border-slate-100 dark:border-slate-800 last:border-0 group cursor-pointer flex items-center justify-between gap-2.5"
+                          title="Clique para abrir este ficheiro Excel"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                            <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                              <FileSpreadsheet size={15} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-800 dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 truncate transition-colors">
+                                {entry.fileName}
+                              </p>
+                              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                                {new Date(entry.exportedAt).toLocaleString('pt-PT')} • {sizeLabel} • {sheetCount} {sheetCount === 1 ? 'folha' : 'folhas'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                downloadExportHistoryEntry(entry);
+                              }}
+                              className="p-1.5 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-100/70 dark:hover:bg-emerald-900/40 transition-colors cursor-pointer"
+                              title="Transferir / Abrir no Microsoft Excel"
+                            >
+                              <Download size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                saveAsExportHistoryEntry(entry);
+                              }}
+                              className="p-1.5 rounded-md text-slate-400 hover:text-blue-600 hover:bg-blue-100/70 dark:hover:bg-blue-900/40 transition-colors cursor-pointer"
+                              title="Guardar como noutra pasta"
+                            >
+                              <FolderOutput size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteExportHistoryEntry(entry.id);
+                              }}
+                              className="p-1 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition-colors cursor-pointer"
+                              title="Remover da lista"
+                            >
+                              <X size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {recentExports.length === 0 && (
+                      <div className="p-7 text-center">
+                        <div className="w-11 h-11 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-2.5 text-slate-400">
+                          <FileSpreadsheet size={18} />
+                        </div>
+                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                          Sem ficheiros Excel exportados.
+                        </p>
+                        <p className="text-[10.5px] text-slate-400 dark:text-slate-500 mt-1">
+                          Os últimos {MAX_EXPORT_HISTORY} ficheiros exportados aparecerão aqui.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {recentExports.length > 0 && (
+                    <div className="px-3.5 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 text-[10px] text-slate-500 dark:text-slate-400">
+                      Clique num ficheiro para abrir de imediato ou use <span className="font-semibold">Transferir</span> para abrir no Excel.
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
             {isFullscreenSupported && (
               <button
                 onClick={toggleFullscreen}
@@ -941,7 +1126,10 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
               </button>
             )}
             <button
-              onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
+              onClick={() => {
+                setIsNotificationsOpen(!isNotificationsOpen);
+                setIsExportsOpen(false);
+              }}
               className={`relative p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors ${isNotificationsOpen ? 'bg-slate-100 dark:bg-slate-800 text-blue-600' : 'text-slate-500 dark:text-slate-400'}`}
               title={`${visibleNotifications.length} Notificações (Atrasos e Notas)`}
             >
@@ -1491,6 +1679,11 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
           </div>
         </div>
       </aside>
+
+      <ExcelPreviewModal
+        record={previewExcelRecord}
+        onClose={() => setPreviewExcelRecord(null)}
+      />
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import * as XLSXStyleModule from 'xlsx-js-style';
+import { saveExportHistoryEntry } from './excelExportHistory';
 
 const XLSXStyle = ((XLSXStyleModule as any).default || XLSXStyleModule) as typeof XLSXStyleModule;
 
@@ -136,14 +137,20 @@ export const writeStyledWorkbookFile = async (
     return false;
   }
 
+  const wbOut = XLSXStyle.write(workbook, {
+    bookType: 'xlsx',
+    type: 'array',
+  });
+  const bytes = new Uint8Array(wbOut);
+  const bufferCopy = bytes.buffer.slice(
+    bytes.byteOffset,
+    bytes.byteOffset + bytes.byteLength
+  );
+
   if (target.handle) {
-    const wbOut = XLSXStyle.write(workbook, {
-      bookType: 'xlsx',
-      type: 'array',
-    });
     const writable = await target.handle.createWritable();
     try {
-      await writable.write(new Uint8Array(wbOut));
+      await writable.write(bytes);
       await writable.close();
     } catch (writeErr) {
       try {
@@ -151,10 +158,21 @@ export const writeStyledWorkbookFile = async (
       } catch {}
       throw writeErr;
     }
+    await saveExportHistoryEntry({
+      fileName: target.fileName,
+      data: bufferCopy,
+      sheetNames: workbook.SheetNames || [],
+      fileHandle: target.handle,
+    });
     return true;
   }
 
   XLSXStyle.writeFile(workbook, target.fileName);
+  await saveExportHistoryEntry({
+    fileName: target.fileName,
+    data: bufferCopy,
+    sheetNames: workbook.SheetNames || [],
+  });
   return true;
 };
 
