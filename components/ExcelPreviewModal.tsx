@@ -45,7 +45,19 @@ const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }
   const [isLoading, setIsLoading] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
   const [searchTerm, setSearchTerm] = React.useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = React.useState('');
   const [currentPage, setCurrentPage] = React.useState(1);
+
+  React.useEffect(() => {
+    if (searchTerm === '') {
+      setDebouncedSearchTerm('');
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   React.useEffect(() => {
     if (!record) return;
@@ -55,6 +67,7 @@ const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }
       setIsLoading(true);
       setErrorMsg(null);
       setSearchTerm('');
+      setDebouncedSearchTerm('');
       setCurrentPage(1);
       setActiveSheetIdx(0);
 
@@ -133,12 +146,12 @@ const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }
 
   const filteredRows = React.useMemo(() => {
     if (!activeSheet) return [];
-    const q = searchTerm.trim().toLowerCase();
+    const q = debouncedSearchTerm.trim().toLowerCase();
     if (!q) return activeSheet.rows;
     return activeSheet.rows.filter((row) =>
       row.some((cell) => cell.toLowerCase().includes(q))
     );
-  }, [activeSheet, searchTerm]);
+  }, [activeSheet, debouncedSearchTerm]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / ROWS_PER_PAGE));
   const safePage = Math.min(currentPage, totalPages);
@@ -239,6 +252,10 @@ const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }
                 setSearchTerm(e.target.value);
                 setCurrentPage(1);
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') setDebouncedSearchTerm(searchTerm);
+              }}
+              onBlur={() => setDebouncedSearchTerm(searchTerm)}
               placeholder="Filtrar linhas..."
               className="w-full pl-8 pr-7 py-1 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 text-slate-700 dark:text-slate-200 outline-none"
             />

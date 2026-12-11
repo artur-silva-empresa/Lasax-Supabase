@@ -91,6 +91,18 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
   const activeTolerances = propTolerances || internalTolerances;
   const [activeTab, setActiveTab] = useState<AlertType>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
+
+  React.useEffect(() => {
+    if (searchTerm === '') {
+      setDebouncedSearchTerm('');
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [dismissedNotifMap, setDismissedNotifMap] = useState<Record<string, string>>(() =>
@@ -279,14 +291,14 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
     };
   }, [orders, activeTolerances, dismissedNotifMap]);
 
-  // Filter based on active tab and search term
+  // Filter based on active tab and debounced search term
   const filteredItems = useMemo(() => {
     return alertItems.filter(item => {
       if (activeTab !== 'all' && !item.types.includes(activeTab)) {
         return false;
       }
-      if (searchTerm.trim()) {
-        const q = searchTerm.toLowerCase();
+      if (debouncedSearchTerm.trim()) {
+        const q = debouncedSearchTerm.toLowerCase();
         const matchesDoc = item.docNr.toLowerCase().includes(q) || item.docSeries.toLowerCase().includes(q);
         const matchesClient = item.clientName.toLowerCase().includes(q);
         const matchesRef = item.reference.toLowerCase().includes(q);
@@ -298,7 +310,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
       }
       return true;
     });
-  }, [alertItems, activeTab, searchTerm]);
+  }, [alertItems, activeTab, debouncedSearchTerm]);
 
   // Reset page when tab or search changes
   React.useEffect(() => {
@@ -392,6 +404,10 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
             type="text"
             value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') setDebouncedSearchTerm(searchTerm);
+            }}
+            onBlur={() => setDebouncedSearchTerm(searchTerm)}
             placeholder="Pesquisar por doc, cliente ou motivo..."
             className={`w-full pl-7 ${searchTerm.trim() !== '' ? 'pr-7' : 'pr-2.5'} py-1 text-[11px] border rounded-md focus:outline-none focus:border-blue-500 transition-all ${getSearchHighlightClasses(searchTerm.trim() !== '')}`}
           />

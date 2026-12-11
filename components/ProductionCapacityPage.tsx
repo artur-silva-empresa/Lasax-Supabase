@@ -68,7 +68,19 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
     }
   });
   const [search, setSearch] = React.useState('');
+  const [debouncedSearch, setDebouncedSearch] = React.useState('');
   const [justSaved, setJustSaved] = React.useState(false);
+
+  React.useEffect(() => {
+    if (search === '') {
+      setDebouncedSearch('');
+      return;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   React.useEffect(() => {
     try {
@@ -135,8 +147,8 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
     return items.filter(c => {
       if (filterSector !== 'all' && c.sectorId !== filterSector) return false;
       if (!matchesFamilyFilter(c.family, filterFamilies)) return false;
-      if (search) {
-        const s = search.toLowerCase();
+      if (debouncedSearch) {
+        const s = debouncedSearch.toLowerCase();
         return (
           c.label.toLowerCase().includes(s) ||
           c.articleCode.toLowerCase().includes(s) ||
@@ -147,7 +159,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
       }
       return true;
     });
-  }, [items, filterSector, filterFamilies, search]);
+  }, [items, filterSector, filterFamilies, debouncedSearch]);
 
   const persistUpdate = (updated: ProductionCapacity[]) => {
     setItems(updated);
@@ -287,6 +299,10 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                   placeholder="Pesquisar artigo, referência, família..."
                   value={search}
                   onChange={e => setSearch(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') setDebouncedSearch(search);
+                  }}
+                  onBlur={() => setDebouncedSearch(search)}
                   className={`w-full pl-7 ${search.trim() !== '' ? 'pr-7' : 'pr-2.5'} py-1 text-[11px] border rounded-md focus:outline-none focus:border-blue-500 transition-all ${getSearchHighlightClasses(search.trim() !== '')}`}
                 />
                 {search.trim() !== '' && (

@@ -113,6 +113,44 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
     filterArchived,
   } = filters;
 
+  const SEARCH_DEBOUNCE_MS = 350;
+  const [localSearchTerm, setLocalSearchTerm] = React.useState(searchTerm);
+  const debounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onSearchChangeRef = React.useRef(onSearchChange);
+  onSearchChangeRef.current = onSearchChange;
+
+  const clearPendingDebounce = React.useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+  }, []);
+
+  React.useEffect(() => {
+    clearPendingDebounce();
+    setLocalSearchTerm(searchTerm);
+  }, [searchTerm, clearPendingDebounce]);
+
+  React.useEffect(() => {
+    return () => clearPendingDebounce();
+  }, [clearPendingDebounce]);
+
+  const handleSearchInputChange = (val: string) => {
+    setLocalSearchTerm(val);
+    clearPendingDebounce();
+    debounceTimerRef.current = setTimeout(() => {
+      debounceTimerRef.current = null;
+      onSearchChangeRef.current(val);
+    }, SEARCH_DEBOUNCE_MS);
+  };
+
+  const flushSearchImmediately = (val: string) => {
+    clearPendingDebounce();
+    if (val !== searchTerm) {
+      onSearchChangeRef.current(val);
+    }
+  };
+
   return (
     <div
       className={`transition-all duration-300 ease-in-out shrink-0 ${
@@ -132,24 +170,34 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
             <Search
               size={13}
               className={`absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-colors ${getSearchIconHighlightClass(
-                searchTerm.trim() !== ''
+                localSearchTerm.trim() !== ''
               )}`}
             />
             <input
               type="text"
-              value={searchTerm}
-              onChange={(e) => onSearchChange(e.target.value)}
+              value={localSearchTerm}
+              onChange={(e) => handleSearchInputChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  flushSearchImmediately(localSearchTerm);
+                }
+              }}
+              onBlur={() => flushSearchImmediately(localSearchTerm)}
               placeholder={searchPlaceholder}
               className={`w-full pl-7 ${
-                searchTerm.trim() !== '' ? 'pr-7' : 'pr-2.5'
+                localSearchTerm.trim() !== '' ? 'pr-7' : 'pr-2.5'
               } py-1 text-[11px] border rounded-md focus:outline-none focus:border-blue-500 transition-all ${getSearchHighlightClasses(
-                searchTerm.trim() !== ''
+                localSearchTerm.trim() !== ''
               )}`}
             />
-            {searchTerm.trim() !== '' && (
+            {localSearchTerm.trim() !== '' && (
               <button
                 type="button"
-                onClick={() => onSearchChange('')}
+                onClick={() => {
+                  clearPendingDebounce();
+                  setLocalSearchTerm('');
+                  onSearchChangeRef.current('');
+                }}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-amber-600 hover:text-amber-800 dark:text-amber-400 dark:hover:text-amber-200 cursor-pointer"
                 title="Limpar pesquisa"
               >

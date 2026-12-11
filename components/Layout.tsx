@@ -406,8 +406,14 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
       if (onGlobalSearch) {
         onGlobalSearch(localSearchTerm);
       }
-    }, 300);
+    }, 350);
     return () => clearTimeout(handler);
+  }, [localSearchTerm, globalSearchTerm, onGlobalSearch]);
+
+  const flushGlobalSearch = React.useCallback(() => {
+    if (localSearchTerm !== (globalSearchTerm || '') && onGlobalSearch) {
+      onGlobalSearch(localSearchTerm);
+    }
   }, [localSearchTerm, globalSearchTerm, onGlobalSearch]);
 
   const getViewOrderIndex = (view: string): number => {
@@ -937,6 +943,10 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                 placeholder="Pesquisar Encomenda ou Artigo..."
                 value={localSearchTerm}
                 onChange={(e) => setLocalSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') flushGlobalSearch();
+                }}
+                onBlur={flushGlobalSearch}
                 className={`w-full rounded-lg py-1 pl-8 pr-8 text-xs outline-none transition-all ${
                   localSearchTerm.trim() !== ''
                     ? 'bg-amber-50 dark:bg-amber-950/45 border border-amber-400 dark:border-amber-500/80 ring-2 ring-amber-400/35 text-amber-950 dark:text-amber-100 font-semibold placeholder:text-amber-700/60'
@@ -1415,6 +1425,10 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
               placeholder="Pesquisar Encomenda ou Artigo..."
               value={localSearchTerm}
               onChange={(e) => setLocalSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') flushGlobalSearch();
+              }}
+              onBlur={flushGlobalSearch}
               className={`w-full rounded-lg py-1.5 pl-8 pr-8 text-xs outline-none transition-all ${
                 localSearchTerm.trim() !== ''
                   ? 'bg-amber-950/60 border border-amber-500/80 ring-2 ring-amber-400/30 text-amber-100 font-semibold placeholder-amber-300/60'
