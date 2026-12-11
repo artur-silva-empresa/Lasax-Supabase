@@ -22,21 +22,36 @@ export function dispatchAppScroll(detail: MobileScrollDetail) {
   window.dispatchEvent(new CustomEvent<MobileScrollDetail>('app-scroll', { detail }));
 }
 
+const HEADER_TOGGLE_COOLDOWN_MS = 450;
+const MIN_SCROLLABLE_OVERFLOW_PX = 140;
+const SCROLL_DIRECTION_THRESHOLD_PX = 28;
+const COLLAPSE_MIN_SCROLL_TOP_PX = 64;
+const TOP_SNAP_THRESHOLD_PX = 12;
+
 export function useMobileHeader(initialFiltersOpen = false) {
   const [isCompactDevice, setIsCompactDevice] = React.useState<boolean>(() => detectCompactDevice());
   const [isHeaderVisible, setIsHeaderVisible] = React.useState<boolean>(true);
   const [showMobileFilters, setShowMobileFiltersState] = React.useState<boolean>(initialFiltersOpen);
 
+  const isHeaderVisibleRef = React.useRef<boolean>(true);
   const lastScrollTopRef = React.useRef<number>(0);
-  const touchStartRef = React.useRef<{ x: number; y: number } | null>(null);
-  const lastFilterToggleTimeRef = React.useRef<number>(0);
+  const accumulatedDeltaRef = React.useRef<number>(0);
+  const lastToggleTimeRef = React.useRef<number>(0);
+
+  const updateHeaderVisible = React.useCallback((next: boolean) => {
+    if (isHeaderVisibleRef.current === next) return;
+    isHeaderVisibleRef.current = next;
+    lastToggleTimeRef.current = Date.now();
+    accumulatedDeltaRef.current = 0;
+    setIsHeaderVisible(next);
+  }, []);
 
   React.useEffect(() => {
     const handleDeviceCheck = () => {
       const compact = detectCompactDevice();
       setIsCompactDevice(compact);
       if (!compact) {
-        setIsHeaderVisible(true);
+        updateHeaderVisible(true);
       }
     };
 
@@ -46,147 +61,122 @@ export function useMobileHeader(initialFiltersOpen = false) {
       window.removeEventListener('resize', handleDeviceCheck);
       window.removeEventListener('orientationchange', handleDeviceCheck);
     };
-  }, []);
+  }, [updateHeaderVisible]);
 
   const setShowMobileFilters = React.useCallback((next: React.SetStateAction<boolean>) => {
     setShowMobileFiltersState(prev => {
       const resolved = typeof next === 'function' ? next(prev) : next;
+      lastToggleTimeRef.current = Date.now();
+      accumulatedDeltaRef.current = 0;
       if (resolved) {
-        lastFilterToggleTimeRef.current = Date.now();
-        setIsHeaderVisible(true);
+        updateHeaderVisible(true);
       }
       return resolved;
     });
-  }, []);
+  }, [updateHeaderVisible]);
 
   const toggleMobileFilters = React.useCallback(() => {
     setShowMobileFilters(prev => !prev);
   }, [setShowMobileFilters]);
 
-  const handleTouchStart = React.useCallback((e: React.TouchEvent<HTMLElement>) => {
-    if (e.touches.length !== 1) return;
-    touchStartRef.current = {
-      x: e.touches[0].clientX,
-      y: e.touches[0].clientY,
-    };
-  }, []);
-
-  const handleTouchMove = React.useCallback((e: React.TouchEvent<HTMLElement>) => {
-    if (!isCompactDevice || !touchStartRef.current || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - touchStartRef.current.x;
-    const dy = touchStartRef.current.y - e.touches[0].clientY; // positivo = arrasto para cima (scroll para baixo)
-
-    // Ignorar gestos predominantemente horizontais (ex: scroll lateral em tabelas)
-    if (Math.abs(dx) > Math.abs(dy)) return;
-
-    if (dy > 14) {
-      if (Date.now() - lastFilterToggleTimeRef.current < 260) return;
-      setIsHeaderVisible(false);
-      setShowMobileFiltersState(false);
-      dispatchAppScroll({
-        scrollTop: Math.max(50, lastScrollTopRef.current),
-        isScrollingDown: true,
-        isAtTop: false,
-      });
-    } else if (dy < -14) {
-      const scrollTop = e.currentTarget.scrollTop;
-      if (scrollTop <= 25 || dy < -24) {
-        setIsHeaderVisible(true);
-        dispatchAppScroll({
-          scrollTop: scrollTop <= 25 ? 0 : scrollTop,
-          isScrollingDown: false,
-          isAtTop: scrollTop <= 25,
-        });
-      }
-    }
-  }, [isCompactDevice]);
-
-  const handleTouchEnd = React.useCallback(() => {
-    touchStartRef.current = null;
-  }, []);
-
   const handleScroll = React.useCallback((e: React.UIEvent<HTMLElement>) => {
-    const scrollTop = e.currentTarget.scrollTop;
-    const delta = scrollTop - lastScrollTopRef.current;
+    const el = e.currentTarget;
+    const scrollTop = Math.max(0, el.scrollTop);
+    const prevScrollTop = lastScrollTopRef.current;
+    const delta = scrollTop - prevScrollTop;
+    lastScrollTopRef.current = scrollTop;
 
-    // Ignorar eventos de scroll puramente horizontais
+    // Ignorar eventos puramente horizontais
     if (delta === 0) return;
 
-    const isScrollingDown = delta > 0;
-
-    // Ignorar pequenos ajustes de layout imediatamente após abrir o painel de filtros
-    if (isScrollingDown && Date.now() - lastFilterToggleTimeRef.current < 260) {
-      lastScrollTopRef.current = scrollTop;
+    const now = Date.now();
+    // Durante a transição de abertura/fecho do cabeçalho ou filtros, ignorar ajustes de scrollTop causados pelo layout
+    if (now - lastToggleTimeRef.current < HEADER_TOGGLE_COOLDOWN_MS) {
+      accumulatedDeltaRef.current = 0;
       return;
     }
 
-    if (isCompactDevice) {
-      if (scrollTop <= 20) {
-        setIsHeaderVisible(true);
-      } else if (isScrollingDown && delta > 6 && scrollTop > 30) {
-        setIsHeaderVisible(false);
-        setShowMobileFiltersState(false);
-      } else if (delta < -6) {
-        setIsHeaderVisible(true);
+    const scrollableRange = el.scrollHeight - el.clientHeight;
+    // Em listas curtas, não ocultar cabeçalhos para evitar efeito elástico/oscilação
+    if (scrollableRange < MIN_SCROLLABLE_OVERFLOW_PX) {
+      if (!isHeaderVisibleRef.current) {
+        updateHeaderVisible(true);
+        dispatchAppScroll({ scrollTop: 0, isScrollingDown: false, isAtTop: true });
       }
+      return;
     }
+
+    // Ignorar ressalto (overscroll) no fundo da lista
+    if (delta < 0 && scrollTop + el.clientHeight >= el.scrollHeight - 8) {
+      accumulatedDeltaRef.current = 0;
+      return;
+    }
+
+    // Acumular deslocamento na mesma direção; reiniciar ao inverter direção
+    if ((delta > 0 && accumulatedDeltaRef.current < 0) || (delta < 0 && accumulatedDeltaRef.current > 0)) {
+      accumulatedDeltaRef.current = delta;
+    } else {
+      accumulatedDeltaRef.current += delta;
+    }
+
+    if (scrollTop <= TOP_SNAP_THRESHOLD_PX) {
+      if (!isHeaderVisibleRef.current) {
+        updateHeaderVisible(true);
+      }
+      dispatchAppScroll({ scrollTop: 0, isScrollingDown: false, isAtTop: true });
+      return;
+    }
+
+    const isScrollingDown = delta > 0;
 
     if (typeof window !== 'undefined' && window.innerWidth < 1280) {
-      if (isScrollingDown && delta > 6 && scrollTop > 50) {
+      if (isScrollingDown && accumulatedDeltaRef.current > SCROLL_DIRECTION_THRESHOLD_PX && scrollTop > 50) {
         setShowMobileFiltersState(false);
       }
     }
 
-    dispatchAppScroll({
-      scrollTop,
-      isScrollingDown,
-      isAtTop: scrollTop <= 20,
-    });
+    if (!isCompactDevice) return;
 
-    lastScrollTopRef.current = scrollTop;
-  }, [isCompactDevice]);
+    if (
+      isScrollingDown &&
+      isHeaderVisibleRef.current &&
+      scrollTop > COLLAPSE_MIN_SCROLL_TOP_PX &&
+      accumulatedDeltaRef.current > SCROLL_DIRECTION_THRESHOLD_PX
+    ) {
+      updateHeaderVisible(false);
+      setShowMobileFiltersState(false);
+      dispatchAppScroll({ scrollTop, isScrollingDown: true, isAtTop: false });
+    } else if (
+      !isScrollingDown &&
+      !isHeaderVisibleRef.current &&
+      accumulatedDeltaRef.current < -SCROLL_DIRECTION_THRESHOLD_PX
+    ) {
+      updateHeaderVisible(true);
+      dispatchAppScroll({ scrollTop, isScrollingDown: false, isAtTop: scrollTop <= TOP_SNAP_THRESHOLD_PX });
+    }
+  }, [isCompactDevice, updateHeaderVisible]);
 
   React.useEffect(() => {
     const handleAppScroll = (e: Event) => {
       const customEvent = e as CustomEvent<MobileScrollDetail>;
-      const { scrollTop, isScrollingDown, isAtTop, forceShow } = customEvent.detail || {};
-
-      if (forceShow) {
-        setIsHeaderVisible(true);
-        return;
-      }
-
-      if (!isCompactDevice) return;
-
-      if (typeof scrollTop === 'number') {
-        if (isAtTop || scrollTop <= 20) {
-          setIsHeaderVisible(true);
-        } else if (isScrollingDown && scrollTop > 30) {
-          if (Date.now() - lastFilterToggleTimeRef.current >= 260) {
-            setIsHeaderVisible(false);
-            setShowMobileFiltersState(false);
-          }
-        } else if (!isScrollingDown) {
-          setIsHeaderVisible(true);
-        }
+      if (customEvent.detail?.forceShow) {
+        updateHeaderVisible(true);
       }
     };
 
     window.addEventListener('app-scroll', handleAppScroll);
     return () => window.removeEventListener('app-scroll', handleAppScroll);
-  }, [isCompactDevice]);
+  }, [updateHeaderVisible]);
 
   const scrollHandlers = React.useMemo(() => ({
     onScroll: handleScroll,
-    onTouchStart: handleTouchStart,
-    onTouchMove: handleTouchMove,
-    onTouchEnd: handleTouchEnd,
-  }), [handleScroll, handleTouchStart, handleTouchMove, handleTouchEnd]);
+    'data-mobile-scroll': 'true',
+  }), [handleScroll]);
 
   return {
     isCompactDevice,
     isHeaderVisible,
-    setIsHeaderVisible,
+    setIsHeaderVisible: updateHeaderVisible,
     showMobileFilters,
     setShowMobileFilters,
     toggleMobileFilters,

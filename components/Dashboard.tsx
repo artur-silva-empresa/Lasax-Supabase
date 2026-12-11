@@ -355,7 +355,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
   const { scrollHandlers } = useMobileHeader(false);
 
   return (
-    <div className="h-full overflow-y-auto p-4 md:p-8 scroll-smooth" {...scrollHandlers}>
+    <div className="h-full overflow-y-auto p-4 md:p-8" {...scrollHandlers}>
       <div className="space-y-6 md:space-y-8 pb-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-1">
           <div className="flex flex-col gap-1">

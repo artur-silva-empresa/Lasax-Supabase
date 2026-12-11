@@ -938,15 +938,16 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   ];
 
   return (
-    <div className="flex flex-col h-full animate-in slide-in-from-bottom-4 duration-500">
+    <div className="flex flex-col h-full">
       {/* Cabeçalho do Sector + Linha de Toggle de Filtros com Auto-Hide no Smartphone (Normal e Landscape) */}
       <div
-        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out shrink-0 ${
           isCompactDevice && !isHeaderVisible
-            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
-            : 'max-h-[500px] opacity-100 translate-y-0'
+            ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            : 'grid-rows-[1fr] opacity-100'
         }`}
       >
+        <div className={`min-h-0 ${isCompactDevice && !isHeaderVisible ? 'overflow-hidden' : ''}`}>
         <div className="px-3 py-2 sm:px-4 sm:py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <div className="p-1 sm:p-1.5 bg-blue-50 dark:bg-blue-900/20 rounded-md text-blue-600 dark:text-blue-400 shrink-0">
@@ -1046,6 +1047,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               </span>
             )}
           </button>
+        </div>
         </div>
       </div>
 
@@ -1580,9 +1582,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
             - Tipografia e espaçamentos reduzidos para maximizar painel de leitura
             - Colapsa todos os itens da mesma encomenda (docNr) numa só linha
             - Duplo clique no número do documento (docNr) expande todos os itens */}
-        <div className={`compact-mobile-only grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 w-full max-w-full overflow-x-hidden ${
-          mobilePaginatedGroups.length <= 3 ? 'min-h-[calc(100vh+80px)] pb-60' : 'pb-24'
-        }`}>
+        <div className="compact-mobile-grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 pb-24 w-full max-w-full overflow-x-hidden">
           {mobilePaginatedGroups.map((group, index) => {
             const isExpanded = expandedDocNrs.has(group.docNr);
             const groupHasObs = group.items.some(o => hasSectorObservations(o));
@@ -1591,7 +1591,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               <div 
                 key={group.docNr}
                 id={`sector-order-card-${group.docNr}`}
-                className={`p-2.5 rounded-xl border transition-all ${
+                className={`p-2.5 rounded-xl border transition-colors ${
                   group.isArchived ? 'opacity-65 ' : ''
                 }${
                   isExpanded 

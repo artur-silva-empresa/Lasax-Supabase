@@ -204,8 +204,18 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
 
   // Controlo de visibilidade do menu móvel (auto-hide ao fazer scroll vertical para baixo, reaparece ao voltar ao topo)
   const [isMobileNavVisible, setIsMobileNavVisible] = React.useState(true);
+  const isMobileNavVisibleRef = React.useRef(true);
+  const navCooldownRef = React.useRef(0);
+  const overlayOpenRef = React.useRef(false);
 
-  // Deteta se o dispositivo está em landscape com altura compacta (smartphone em landscape)
+  const updateMobileNavVisible = React.useCallback((next: boolean) => {
+    if (isMobileNavVisibleRef.current === next) return;
+    isMobileNavVisibleRef.current = next;
+    navCooldownRef.current = Date.now();
+    setIsMobileNavVisible(next);
+  }, []);
+
+  // Deteta se o dispositivo está em landscape com altura compacta (smartphone em landscape) ou ecrã compacto (< 768px)
   const [isCompactLandscape, setIsCompactLandscape] = React.useState(() => {
     if (typeof window === 'undefined') return false;
     return (
@@ -213,6 +223,23 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
       (typeof window.matchMedia === 'function' && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches)
     );
   });
+
+  const [isCompactViewport, setIsCompactViewport] = React.useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.innerWidth < 768 ||
+      window.innerHeight <= 560 ||
+      (typeof window.matchMedia === 'function' && window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches)
+    );
+  });
+
+  React.useEffect(() => {
+    const hasOverlayOpen = isNotificationsOpen || isExportsOpen || isMobileMenuOpen;
+    overlayOpenRef.current = hasOverlayOpen;
+    if (hasOverlayOpen) {
+      updateMobileNavVisible(true);
+    }
+  }, [isNotificationsOpen, isExportsOpen, isMobileMenuOpen, updateMobileNavVisible]);
 
   React.useEffect(() => {
     const handleOrientationOrResize = () => {
@@ -222,9 +249,11 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
         ? window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches 
         : false;
       const isLandscapeMobile = (isLandscape && isShort) || mediaMatch;
+      const compactViewport = window.innerWidth < 768 || isShort || mediaMatch;
       setIsCompactLandscape(isLandscapeMobile);
+      setIsCompactViewport(compactViewport);
       // Sempre que se altera orientação ou tamanho, assegura menu visível inicialmente
-      setIsMobileNavVisible(true);
+      updateMobileNavVisible(true);
     };
 
     window.addEventListener('resize', handleOrientationOrResize);
@@ -233,7 +262,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
       window.removeEventListener('resize', handleOrientationOrResize);
       window.removeEventListener('orientationchange', handleOrientationOrResize);
     };
-  }, []);
+  }, [updateMobileNavVisible]);
 
   const isAutoCollapseActive = React.useCallback(() => {
     // Modo móvel vertical (< 768px) ou smartphone em landscape (altura <= 560px)
@@ -246,74 +275,96 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
 
   React.useEffect(() => {
     // Sempre visível ao mudar de ecrã/vista
-    setIsMobileNavVisible(true);
-  }, [activeView]);
+    updateMobileNavVisible(true);
+  }, [activeView, updateMobileNavVisible]);
 
   React.useEffect(() => {
     const lastScrollByElement = new WeakMap<EventTarget, number>();
-    let ticking = false;
-
-    const onScrollPosition = (currentScrollY: number, prevScrollY: number) => {
-      const delta = currentScrollY - prevScrollY;
-      if (delta === 0) return;
-
-      // Se estiver perto do topo (<= 25px), mostrar sempre o menu
-      if (currentScrollY <= 25) {
-        setIsMobileNavVisible(true);
-      } else if (delta > 8 && currentScrollY > 40) {
-        // A fazer scroll para baixo pelas encomendas -> ocultar o menu para utilizar toda a altura do ecrã
-        setIsMobileNavVisible(false);
-      } else if (delta < -8) {
-        // A fazer scroll para cima / em direção ao topo -> mostrar o menu
-        setIsMobileNavVisible(true);
-      }
-    };
+    const deltaByElement = new WeakMap<EventTarget, number>();
+    const NAV_TOGGLE_COOLDOWN_MS = 450;
+    const MIN_SCROLLABLE_OVERFLOW_PX = 140;
+    const SCROLL_DIRECTION_THRESHOLD_PX = 28;
+    const HIDE_MIN_SCROLL_TOP_PX = 64;
+    const TOP_SNAP_THRESHOLD_PX = 12;
 
     const handleNativeScroll = (e: Event) => {
-      if (!isAutoCollapseActive()) return;
+      if (!isAutoCollapseActive() || overlayOpenRef.current) return;
       const target = e.target as HTMLElement | null;
       if (!target || typeof target.scrollTop !== 'number') return;
+
+      // Contentores geridos por useMobileHeader já emitem app-scroll de forma estabilizada
+      if (target.getAttribute?.('data-mobile-scroll') === 'true') {
+        return;
+      }
 
       // Ignorar scroll dentro da barra lateral móvel/desktop ou modais
       if (target.closest && (target.closest('aside') || target.closest('[role="dialog"]'))) {
         return;
       }
 
-      // Ignorar contentores que não têm scroll vertical real (ex: tabelas com scroll apenas horizontal)
-      if (target.scrollHeight <= target.clientHeight + 8) {
+      // Ignorar contentores que não têm scroll vertical suficiente para ocultar barras sem efeito elástico
+      if (target.scrollHeight - target.clientHeight < MIN_SCROLLABLE_OVERFLOW_PX) {
         return;
       }
 
-      const currentScrollY = target.scrollTop;
-      const prevScrollY = lastScrollByElement.get(target) ?? 0;
-
-      // Se scrollTop não mudou (scroll apenas horizontal), não interferir
-      if (currentScrollY === prevScrollY) return;
+      const currentScrollY = Math.max(0, target.scrollTop);
+      const prevScrollY = lastScrollByElement.get(target) ?? currentScrollY;
+      const delta = currentScrollY - prevScrollY;
       lastScrollByElement.set(target, currentScrollY);
 
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          onScrollPosition(currentScrollY, prevScrollY);
-          ticking = false;
-        });
-        ticking = true;
+      if (delta === 0) return;
+
+      if (Date.now() - navCooldownRef.current < NAV_TOGGLE_COOLDOWN_MS) {
+        deltaByElement.set(target, 0);
+        return;
+      }
+
+      // Ignorar ressalto (overscroll) no fundo da lista
+      if (delta < 0 && currentScrollY + target.clientHeight >= target.scrollHeight - 8) {
+        deltaByElement.set(target, 0);
+        return;
+      }
+
+      const prevAcc = deltaByElement.get(target) ?? 0;
+      const nextAcc = (delta > 0 && prevAcc < 0) || (delta < 0 && prevAcc > 0) ? delta : prevAcc + delta;
+      deltaByElement.set(target, nextAcc);
+
+      if (currentScrollY <= TOP_SNAP_THRESHOLD_PX) {
+        deltaByElement.set(target, 0);
+        updateMobileNavVisible(true);
+      } else if (delta > 0 && currentScrollY > HIDE_MIN_SCROLL_TOP_PX && nextAcc > SCROLL_DIRECTION_THRESHOLD_PX) {
+        updateMobileNavVisible(false);
+      } else if (delta < 0 && nextAcc < -SCROLL_DIRECTION_THRESHOLD_PX) {
+        updateMobileNavVisible(true);
       }
     };
 
-    const handleCustomScroll = (e: any) => {
+    const handleCustomScroll = (e: Event) => {
       if (!isAutoCollapseActive()) return;
-      const { scrollTop, isAtTop, isScrollingDown, forceShow } = e.detail || {};
-      if (forceShow) {
-        setIsMobileNavVisible(true);
+      const customEvent = e as CustomEvent<{
+        scrollTop?: number;
+        isAtTop?: boolean;
+        isScrollingDown?: boolean;
+        forceShow?: boolean;
+      }>;
+      const { scrollTop, isAtTop, isScrollingDown, forceShow } = customEvent.detail || {};
+
+      if (forceShow || overlayOpenRef.current) {
+        updateMobileNavVisible(true);
         return;
       }
+
+      if (Date.now() - navCooldownRef.current < NAV_TOGGLE_COOLDOWN_MS) {
+        return;
+      }
+
       if (typeof scrollTop === 'number') {
-        if (isAtTop || scrollTop <= 25) {
-          setIsMobileNavVisible(true);
-        } else if (isScrollingDown && scrollTop > 40) {
-          setIsMobileNavVisible(false);
+        if (isAtTop || scrollTop <= TOP_SNAP_THRESHOLD_PX) {
+          updateMobileNavVisible(true);
+        } else if (isScrollingDown && scrollTop > HIDE_MIN_SCROLL_TOP_PX) {
+          updateMobileNavVisible(false);
         } else if (!isScrollingDown) {
-          setIsMobileNavVisible(true);
+          updateMobileNavVisible(true);
         }
       }
     };
@@ -324,7 +375,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
       document.removeEventListener('scroll', handleNativeScroll, { capture: true });
       window.removeEventListener('app-scroll', handleCustomScroll);
     };
-  }, [isAutoCollapseActive]);
+  }, [isAutoCollapseActive, updateMobileNavVisible]);
 
   // Estados e lógica de Ecrã Inteiro (Fullscreen)
   const [isFullscreen, setIsFullscreen] = React.useState(false);
@@ -527,7 +578,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
   return (
     <div className="flex h-screen h-[100dvh] bg-slate-50 dark:bg-slate-950 overflow-hidden flex-col md:flex-row w-full transition-colors duration-300">
       {/* Desktop Sidebar */}
-      <aside className={`hidden md:flex ${isSidebarOpen ? 'w-56' : 'w-16'} bg-slate-900 dark:bg-slate-900 text-white transition-all duration-300 ease-in-out flex-col z-50 shrink-0 ${
+      <aside className={`hidden md:flex ${isSidebarOpen ? 'w-56' : 'w-16'} bg-slate-900 dark:bg-slate-900 text-white transition-[transform,margin,width] duration-200 ease-out flex-col z-50 shrink-0 ${
         isCompactLandscape && !isMobileNavVisible
           ? `-translate-x-full ${isSidebarOpen ? '-ml-56' : '-ml-16'} pointer-events-none`
           : 'translate-x-0 ml-0'
@@ -929,7 +980,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
 
       {/* Main Content Container */}
       <div className="flex-1 flex flex-col min-w-0 relative h-full">
-        <header className={`h-10 md:h-12 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-3 md:px-5 shrink-0 z-40 transition-all duration-300 ease-in-out ${
+        <header className={`h-10 md:h-12 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between px-3 md:px-5 shrink-0 z-40 transition-[transform,margin-bottom] duration-200 ease-out ${
           !isMobileNavVisible 
             ? isCompactLandscape
               ? '-translate-y-full -mb-10 md:-mb-12 pointer-events-none'
@@ -1354,7 +1405,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
         </header>
 
         {/* ÁREA DE CONTEÚDO */}
-        <main className={`flex-1 overflow-hidden relative transition-all duration-300 ${
+        <main className={`flex-1 overflow-hidden relative ${
           isCompactLandscape 
             ? 'pb-0' 
             : isMobileNavVisible 
@@ -1374,7 +1425,7 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
 
       {/* Mobile Bottom Navigation - Oculta ao fazer scroll para baixo e reaparece ao voltar ao topo */}
       <nav 
-        className={`md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-2 z-50 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] transition-all duration-300 ease-in-out ${
+        className={`md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex items-center justify-around px-2 z-50 shadow-[0_-4px_10px_rgba(0,0,0,0.05)] transition-[transform,opacity] duration-200 ease-out ${
           isMobileNavVisible ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 pointer-events-none'
         }`}
         style={{ height: 'calc(3.5rem + env(safe-area-inset-bottom))', paddingBottom: 'env(safe-area-inset-bottom)' }}
@@ -1405,10 +1456,10 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
       </nav>
 
       {/* Botão flutuante para reexibir o menu se estiver oculto no scroll */}
-      {!isMobileNavVisible && (window.innerWidth < 768 || isCompactLandscape) && (
+      {!isMobileNavVisible && isCompactViewport && (
         <button
           onClick={() => {
-            setIsMobileNavVisible(true);
+            updateMobileNavVisible(true);
             window.dispatchEvent(new CustomEvent('app-scroll', {
               detail: { scrollTop: 0, isScrollingDown: false, isAtTop: true, forceShow: true }
             }));

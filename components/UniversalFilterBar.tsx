@@ -160,18 +160,21 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
     }
   };
 
+  const isFilterPanelOpen = showMobileFilters && (!isCompactDevice || isHeaderVisible);
+
   return (
     <div
-      className={`transition-all duration-300 ease-in-out shrink-0 ${
+      className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out shrink-0 ${
         !isCompactDevice
-          ? 'xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto'
+          ? 'xl:grid-rows-[1fr] xl:opacity-100 xl:pointer-events-auto'
           : ''
       } ${
-        showMobileFilters && (!isCompactDevice || isHeaderVisible)
-          ? 'max-h-[1400px] opacity-100'
-          : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
+        isFilterPanelOpen
+          ? 'grid-rows-[1fr] opacity-100'
+          : 'grid-rows-[0fr] opacity-0 pointer-events-none'
       }`}
     >
+      <div className={`min-h-0 ${!isCompactDevice ? 'xl:overflow-visible' : ''} ${!isFilterPanelOpen ? 'overflow-hidden' : ''}`}>
       <div className={`${FILTER_ZONE_SURFACE_CLASS} px-3 md:px-6 py-2 transition-colors`}>
         <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
           {/* Caixa de Pesquisa */}
@@ -575,6 +578,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
             </button>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

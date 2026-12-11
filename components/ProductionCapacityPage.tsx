@@ -282,14 +282,15 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
 
         {/* Filters */}
         <div
-          className={`transition-all duration-300 ease-in-out ${
-            !isCompactDevice ? 'xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto' : ''
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+            !isCompactDevice ? 'xl:grid-rows-[1fr] xl:opacity-100 xl:pointer-events-auto' : ''
           } ${
             showMobileFilters && (!isCompactDevice || isHeaderVisible)
-              ? 'max-h-[400px] opacity-100'
-              : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
+              ? 'grid-rows-[1fr] opacity-100'
+              : 'grid-rows-[0fr] opacity-0 pointer-events-none'
           }`}
         >
+          <div className={`min-h-0 ${!isCompactDevice ? 'xl:overflow-visible' : ''} ${!(showMobileFilters && (!isCompactDevice || isHeaderVisible)) ? 'overflow-hidden' : ''}`}>
           <div className={`${FILTER_BOX_SURFACE_CLASS} px-3 py-2 transition-colors`}>
             <div className="flex flex-wrap items-center gap-1.5 text-[10.5px]">
               <div className="relative flex-1 min-w-[180px] max-w-xs">
@@ -367,6 +368,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                 </button>
               </div>
             )}
+          </div>
           </div>
         </div>
 

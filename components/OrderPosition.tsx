@@ -1074,12 +1074,13 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950 overflow-hidden text-slate-800 dark:text-slate-100 transition-colors">
       {/* 1. Header Superior & Controlos Rápidos (Auto-hide ao fazer scroll down em mobile) */}
       <div
-        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out shrink-0 ${
           isCompactDevice && !isHeaderVisible
-            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
-            : 'max-h-[1200px] opacity-100 translate-y-0'
+            ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            : 'grid-rows-[1fr] opacity-100'
         }`}
       >
+      <div className={`min-h-0 ${isCompactDevice && !isHeaderVisible ? 'overflow-hidden' : ''}`}>
       <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 py-2.5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
@@ -1206,12 +1207,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
         {/* 2. Visualizador do Pipeline de Sectores (Controlo de Peças em Produção - colapsável em mobile) */}
         <div
-          className={`transition-all duration-300 ease-in-out xl:max-h-none xl:opacity-100 xl:overflow-visible xl:pointer-events-auto xl:mt-2.5 xl:pt-2 xl:border-t xl:border-slate-100 xl:dark:border-slate-800/80 ${
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
+            !isCompactDevice ? 'xl:grid-rows-[1fr] xl:opacity-100 xl:pointer-events-auto' : ''
+          } ${
             showMobilePipeline && (!isCompactDevice || isHeaderVisible)
-              ? 'max-h-[600px] opacity-100 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80'
-              : 'max-h-0 opacity-0 overflow-hidden pointer-events-none'
+              ? 'grid-rows-[1fr] opacity-100 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 xl:mt-2.5 xl:pt-2 xl:border-t xl:border-slate-100 xl:dark:border-slate-800/80'
+              : 'grid-rows-[0fr] opacity-0 pointer-events-none xl:mt-2.5 xl:pt-2 xl:border-t xl:border-slate-100 xl:dark:border-slate-800/80'
           }`}
         >
+          <div className={`min-h-0 ${!isCompactDevice ? 'xl:overflow-visible' : ''} ${!(showMobilePipeline && (!isCompactDevice || isHeaderVisible)) ? 'overflow-hidden' : ''}`}>
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <span>Posição das Peças no Fluxo Produtivo</span>
@@ -1286,6 +1290,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
               );
             })}
           </div>
+          </div>
         </div>
       </div>
 
@@ -1330,6 +1335,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
             )}
           </button>
         </div>
+      </div>
       </div>
       </div>
 

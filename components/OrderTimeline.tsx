@@ -310,15 +310,16 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
   }, [filteredOrders, currentPage]);
 
   return (
-    <div className="flex flex-col h-full animate-in slide-in-from-bottom-4 duration-500">
+    <div className="flex flex-col h-full">
       {/* Header com Auto-Hide no Smartphone */}
       <div
-        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out shrink-0 ${
           isCompactDevice && !isHeaderVisible
-            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
-            : 'max-h-[500px] opacity-100 translate-y-0'
+            ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            : 'grid-rows-[1fr] opacity-100'
         }`}
       >
+        <div className={`min-h-0 ${isCompactDevice && !isHeaderVisible ? 'overflow-hidden' : ''}`}>
         <div className="p-3 md:px-6 md:py-4 bg-slate-50/90 dark:bg-slate-950/90 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 transition-colors">
           <div className="flex flex-col gap-3">
             <div className="flex justify-between items-center">
@@ -353,6 +354,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </button>
             </div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -516,7 +518,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
                 <div 
                   key={order.id}
                   onClick={() => onViewDetails(order)}
-                  className={`p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:border-blue-400 transition-all cursor-pointer flex flex-col gap-1.5 ${isArchived ? 'opacity-65 bg-slate-50/90 dark:bg-slate-900/60' : ''}`}
+                  className={`p-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:border-blue-400 transition-colors cursor-pointer flex flex-col gap-1.5 ${isArchived ? 'opacity-65 bg-slate-50/90 dark:bg-slate-900/60' : ''}`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-1.5 min-w-0">

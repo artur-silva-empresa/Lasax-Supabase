@@ -72,12 +72,13 @@ const StoppageReasonsPage: React.FC = () => {
   return (
     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-950">
       <div
-        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out shrink-0 ${
           isCompactDevice && !isHeaderVisible
-            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
-            : 'max-h-[240px] opacity-100 translate-y-0'
+            ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            : 'grid-rows-[1fr] opacity-100'
         }`}
       >
+      <div className={`min-h-0 ${isCompactDevice && !isHeaderVisible ? 'overflow-hidden' : ''}`}>
       <div className="p-4 md:p-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex justify-between items-center gap-3">
         <div>
           <h1 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-white">Motivos de Paragens</h1>
@@ -90,6 +91,7 @@ const StoppageReasonsPage: React.FC = () => {
           <Plus size={16} />
           Adicionar Motivo
         </button>
+      </div>
       </div>
       </div>
 

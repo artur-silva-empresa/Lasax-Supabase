@@ -1151,15 +1151,16 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   ];
 
   return (
-    <div className="flex flex-col h-full animate-in slide-in-from-bottom-4 duration-500">
+    <div className="flex flex-col h-full">
       {/* Barra de Topo do Cabeçalho com Auto-Hide no Smartphone (Normal e Landscape) */}
       <div 
-        className={`transition-all duration-300 ease-in-out shrink-0 overflow-hidden ${
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out shrink-0 ${
           isCompactDevice && !isHeaderVisible
-            ? 'max-h-0 opacity-0 pointer-events-none -translate-y-2'
-            : 'max-h-[500px] opacity-100 translate-y-0'
+            ? 'grid-rows-[0fr] opacity-0 pointer-events-none'
+            : 'grid-rows-[1fr] opacity-100'
         }`}
       >
+        <div className={`min-h-0 ${isCompactDevice && !isHeaderVisible ? 'overflow-hidden' : ''}`}>
         <div className="px-3 py-2 sm:px-4 sm:py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <div className="p-1 sm:p-1.5 bg-blue-50 dark:bg-blue-900/20 rounded-md text-blue-600 dark:text-blue-400 shrink-0">
@@ -1339,6 +1340,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
             })()}
           </button>
         </div>
+        </div>
       </div>
 
       <UniversalFilterBar
@@ -1476,9 +1478,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         className="flex-1 overflow-y-auto w-full relative" 
         {...scrollHandlers}
       >
-        <div className={`compact-desktop-only overflow-x-hidden h-full ${
-          paginatedGroups.length <= 3 ? 'min-h-[calc(100vh+80px)] pb-56' : 'min-h-[300px]'
-        }`}>
+        <div className="compact-desktop-only overflow-x-hidden h-full min-h-[300px]">
           <table className="w-full text-left border-collapse table-fixed">
             <thead className="bg-slate-100 dark:bg-slate-900 sticky top-0 z-10 shadow-sm transition-colors">
               <tr>
@@ -2049,9 +2049,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         </div>
         
         {/* Mobile Grid - 1 Cartão por Documento com expansão ao clicar (Vertical e Landscape sem scroll lateral) */}
-        <div className={`compact-mobile-only grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 w-full max-w-full overflow-x-hidden ${
-          paginatedGroups.length <= 3 ? 'min-h-[calc(100vh+80px)] pb-60' : 'pb-24'
-        }`}>
+        <div className="compact-mobile-grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 pb-24 w-full max-w-full overflow-x-hidden">
           {paginatedGroups.map((group, index) => {
             const isExpanded = expandedDocNrs.has(group.docNr);
             const isGroupSelected = isDocGroupSelected(group);
@@ -2071,7 +2069,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                     toggleExpandDocNr(group.docNr);
                   }
                 }}
-                className={`p-2.5 rounded-xl border transition-all cursor-pointer ${
+                className={`p-2.5 rounded-xl border transition-colors cursor-pointer ${
                   group.isArchived ? 'opacity-65 ' : ''
                 }${
                   isExpanded 
