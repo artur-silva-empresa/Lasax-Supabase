@@ -100,7 +100,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
     }
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
-    }, 350);
+    }, 650);
     return () => clearTimeout(timer);
   }, [searchTerm]);
   const [expandedDoc, setExpandedDoc] = useState<string | null>(null);

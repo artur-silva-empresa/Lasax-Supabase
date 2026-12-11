@@ -55,7 +55,7 @@ const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }
     }
     const timer = setTimeout(() => {
       setDebouncedSearchTerm(searchTerm);
-    }, 350);
+    }, 650);
     return () => clearTimeout(timer);
   }, [searchTerm]);
 

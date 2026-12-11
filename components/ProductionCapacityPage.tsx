@@ -78,7 +78,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
     }
     const timer = setTimeout(() => {
       setDebouncedSearch(search);
-    }, 350);
+    }, 650);
     return () => clearTimeout(timer);
   }, [search]);
 

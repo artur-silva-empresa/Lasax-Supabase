@@ -113,9 +113,11 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
     filterArchived,
   } = filters;
 
-  const SEARCH_DEBOUNCE_MS = 350;
+  const SEARCH_DEBOUNCE_MS = 650;
   const [localSearchTerm, setLocalSearchTerm] = React.useState(searchTerm);
   const debounceTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastDispatchedRef = React.useRef<string>(searchTerm);
+  const prevPropRef = React.useRef<string>(searchTerm);
   const onSearchChangeRef = React.useRef(onSearchChange);
   onSearchChangeRef.current = onSearchChange;
 
@@ -127,8 +129,13 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
   }, []);
 
   React.useEffect(() => {
-    clearPendingDebounce();
-    setLocalSearchTerm(searchTerm);
+    const prevProp = prevPropRef.current;
+    prevPropRef.current = searchTerm;
+    if (searchTerm !== prevProp && searchTerm !== lastDispatchedRef.current) {
+      clearPendingDebounce();
+      lastDispatchedRef.current = searchTerm;
+      setLocalSearchTerm(searchTerm);
+    }
   }, [searchTerm, clearPendingDebounce]);
 
   React.useEffect(() => {
@@ -140,13 +147,15 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
     clearPendingDebounce();
     debounceTimerRef.current = setTimeout(() => {
       debounceTimerRef.current = null;
+      lastDispatchedRef.current = val;
       onSearchChangeRef.current(val);
     }, SEARCH_DEBOUNCE_MS);
   };
 
   const flushSearchImmediately = (val: string) => {
     clearPendingDebounce();
-    if (val !== searchTerm) {
+    if (val !== lastDispatchedRef.current) {
+      lastDispatchedRef.current = val;
       onSearchChangeRef.current(val);
     }
   };
@@ -195,6 +204,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
                 type="button"
                 onClick={() => {
                   clearPendingDebounce();
+                  lastDispatchedRef.current = '';
                   setLocalSearchTerm('');
                   onSearchChangeRef.current('');
                 }}
@@ -535,10 +545,15 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
           {extraControls}
 
           {/* Botão Reset Filtros */}
-          {hasActiveFilters && (
+          {(hasActiveFilters || localSearchTerm.trim() !== '') && (
             <button
               type="button"
-              onClick={onResetFilters}
+              onClick={() => {
+                clearPendingDebounce();
+                lastDispatchedRef.current = '';
+                setLocalSearchTerm('');
+                onResetFilters();
+              }}
               className="inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 rounded-md border border-rose-200 dark:border-rose-900 transition-colors cursor-pointer"
               title="Limpar todos os filtros ativos"
             >

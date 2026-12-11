@@ -394,27 +394,57 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
     }
   };
 
+  const GLOBAL_SEARCH_DEBOUNCE_MS = 650;
   const [localSearchTerm, setLocalSearchTerm] = React.useState(globalSearchTerm || '');
+  const searchTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastDispatchedSearchRef = React.useRef<string>(globalSearchTerm || '');
+  const prevGlobalSearchPropRef = React.useRef<string>(globalSearchTerm || '');
+  const onGlobalSearchRef = React.useRef(onGlobalSearch);
+  onGlobalSearchRef.current = onGlobalSearch;
 
-  React.useEffect(() => {
-    setLocalSearchTerm(globalSearchTerm || '');
-  }, [globalSearchTerm]);
-
-  React.useEffect(() => {
-    if (localSearchTerm === (globalSearchTerm || '')) return;
-    const handler = setTimeout(() => {
-      if (onGlobalSearch) {
-        onGlobalSearch(localSearchTerm);
-      }
-    }, 350);
-    return () => clearTimeout(handler);
-  }, [localSearchTerm, globalSearchTerm, onGlobalSearch]);
-
-  const flushGlobalSearch = React.useCallback(() => {
-    if (localSearchTerm !== (globalSearchTerm || '') && onGlobalSearch) {
-      onGlobalSearch(localSearchTerm);
+  const clearSearchTimer = React.useCallback(() => {
+    if (searchTimerRef.current !== null) {
+      clearTimeout(searchTimerRef.current);
+      searchTimerRef.current = null;
     }
-  }, [localSearchTerm, globalSearchTerm, onGlobalSearch]);
+  }, []);
+
+  React.useEffect(() => {
+    const incoming = globalSearchTerm || '';
+    const prevProp = prevGlobalSearchPropRef.current;
+    prevGlobalSearchPropRef.current = incoming;
+
+    if (incoming !== prevProp && incoming !== lastDispatchedSearchRef.current) {
+      clearSearchTimer();
+      lastDispatchedSearchRef.current = incoming;
+      setLocalSearchTerm(incoming);
+    }
+  }, [globalSearchTerm, clearSearchTimer]);
+
+  React.useEffect(() => {
+    return () => clearSearchTimer();
+  }, [clearSearchTimer]);
+
+  const handleGlobalSearchInputChange = (val: string) => {
+    setLocalSearchTerm(val);
+    clearSearchTimer();
+    searchTimerRef.current = setTimeout(() => {
+      searchTimerRef.current = null;
+      lastDispatchedSearchRef.current = val;
+      if (onGlobalSearchRef.current) {
+        onGlobalSearchRef.current(val);
+      }
+    }, GLOBAL_SEARCH_DEBOUNCE_MS);
+  };
+
+  const flushGlobalSearch = React.useCallback((overrideVal?: string) => {
+    const val = overrideVal !== undefined ? overrideVal : localSearchTerm;
+    clearSearchTimer();
+    if (val !== lastDispatchedSearchRef.current && onGlobalSearchRef.current) {
+      lastDispatchedSearchRef.current = val;
+      onGlobalSearchRef.current(val);
+    }
+  }, [localSearchTerm, clearSearchTimer]);
 
   const getViewOrderIndex = (view: string): number => {
     if (view === 'dashboard') return 0;
@@ -942,11 +972,11 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                 type="text"
                 placeholder="Pesquisar Encomenda ou Artigo..."
                 value={localSearchTerm}
-                onChange={(e) => setLocalSearchTerm(e.target.value)}
+                onChange={(e) => handleGlobalSearchInputChange(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') flushGlobalSearch();
                 }}
-                onBlur={flushGlobalSearch}
+                onBlur={() => flushGlobalSearch()}
                 className={`w-full rounded-lg py-1 pl-8 pr-8 text-xs outline-none transition-all ${
                   localSearchTerm.trim() !== ''
                     ? 'bg-amber-50 dark:bg-amber-950/45 border border-amber-400 dark:border-amber-500/80 ring-2 ring-amber-400/35 text-amber-950 dark:text-amber-100 font-semibold placeholder:text-amber-700/60'
@@ -956,8 +986,10 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
                 {localSearchTerm && (
                   <button
                     onClick={() => {
+                      clearSearchTimer();
+                      lastDispatchedSearchRef.current = '';
                       setLocalSearchTerm('');
-                      if (onGlobalSearch) onGlobalSearch('');
+                      if (onGlobalSearchRef.current) onGlobalSearchRef.current('');
                     }}
                     className={`absolute right-2.5 top-1/2 -translate-y-1/2 ${
                       localSearchTerm.trim() !== ''
@@ -1424,11 +1456,11 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
               type="text"
               placeholder="Pesquisar Encomenda ou Artigo..."
               value={localSearchTerm}
-              onChange={(e) => setLocalSearchTerm(e.target.value)}
+              onChange={(e) => handleGlobalSearchInputChange(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') flushGlobalSearch();
               }}
-              onBlur={flushGlobalSearch}
+              onBlur={() => flushGlobalSearch()}
               className={`w-full rounded-lg py-1.5 pl-8 pr-8 text-xs outline-none transition-all ${
                 localSearchTerm.trim() !== ''
                   ? 'bg-amber-950/60 border border-amber-500/80 ring-2 ring-amber-400/30 text-amber-100 font-semibold placeholder-amber-300/60'
@@ -1438,8 +1470,10 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
             {localSearchTerm && (
               <button
                 onClick={() => {
+                  clearSearchTimer();
+                  lastDispatchedSearchRef.current = '';
                   setLocalSearchTerm('');
-                  if (onGlobalSearch) onGlobalSearch('');
+                  if (onGlobalSearchRef.current) onGlobalSearchRef.current('');
                 }}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-amber-400 hover:text-amber-200"
               >
