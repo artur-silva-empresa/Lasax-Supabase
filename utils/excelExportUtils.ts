@@ -76,11 +76,86 @@ export const appendStyledSheet = (
   XLSXStyle.utils.book_append_sheet(workbook, worksheet, sheetName);
 };
 
-export const writeStyledWorkbookFile = (
-  workbook: XLSXStyleModule.WorkBook,
+export interface ExcelSaveTarget {
+  handle: any | null;
+  cancelled: boolean;
+  fileName: string;
+}
+
+export const sanitizeExcelFileName = (fileName: string): string => {
+  const cleaned = String(fileName || 'Exportacao.xlsx')
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const base = cleaned || 'Exportacao';
+  return base.toLowerCase().endsWith('.xlsx') ? base : `${base}.xlsx`;
+};
+
+export const acquireExcelSaveTarget = async (
   fileName: string
-): void => {
-  XLSXStyle.writeFile(workbook, fileName);
+): Promise<ExcelSaveTarget> => {
+  const safeName = sanitizeExcelFileName(fileName);
+  const pickerFn =
+    typeof window !== 'undefined'
+      ? (window as any).showSaveFilePicker
+      : undefined;
+
+  if (typeof pickerFn !== 'function') {
+    return { handle: null, cancelled: false, fileName: safeName };
+  }
+
+  try {
+    const handle = await pickerFn.call(window, {
+      suggestedName: safeName,
+      types: [
+        {
+          description: 'Livro Excel (.xlsx)',
+          accept: {
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'],
+          },
+        },
+      ],
+    });
+    return { handle, cancelled: false, fileName: safeName };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      return { handle: null, cancelled: true, fileName: safeName };
+    }
+    console.warn('showSaveFilePicker indisponível neste contexto, a usar transferência normal:', err);
+    return { handle: null, cancelled: false, fileName: safeName };
+  }
+};
+
+export const writeStyledWorkbookFile = async (
+  workbook: XLSXStyleModule.WorkBook,
+  fileName: string,
+  preacquiredTarget?: ExcelSaveTarget
+): Promise<boolean> => {
+  const target = preacquiredTarget ?? (await acquireExcelSaveTarget(fileName));
+  if (target.cancelled) {
+    return false;
+  }
+
+  if (target.handle) {
+    const wbOut = XLSXStyle.write(workbook, {
+      bookType: 'xlsx',
+      type: 'array',
+    });
+    const writable = await target.handle.createWritable();
+    try {
+      await writable.write(new Uint8Array(wbOut));
+      await writable.close();
+    } catch (writeErr) {
+      try {
+        await writable.abort?.();
+      } catch {}
+      throw writeErr;
+    }
+    return true;
+  }
+
+  XLSXStyle.writeFile(workbook, target.fileName);
+  return true;
 };
 
 export const createStyledWorksheetFromJson = (

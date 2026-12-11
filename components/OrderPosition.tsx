@@ -23,7 +23,7 @@ import {
   Loader2,
   Check
 } from 'lucide-react';
-import { createStyledWorkbook, createStyledWorksheetFromJson, appendStyledSheet, writeStyledWorkbookFile } from '../utils/excelExportUtils';
+import { createStyledWorkbook, createStyledWorksheetFromJson, appendStyledSheet, writeStyledWorkbookFile, acquireExcelSaveTarget, ExcelSaveTarget } from '../utils/excelExportUtils';
 import { Order, OrderState, User } from '../types';
 import { SECTORS } from '../constants';
 import { formatDate } from '../utils/formatters';
@@ -812,7 +812,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     (hasGlobalSearch ? 1 : 0);
 
   // Exportação para Excel
-  const handleExportToExcel = () => {
+  const handleExportToExcel = async () => {
     if (ordersToExport.length === 0) return;
 
     const ts = (d: Date | null | undefined): string => {
@@ -980,13 +980,10 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       globalSearchTerm,
       [extraSectorFilter]
     );
-    writeStyledWorkbookFile(workbook, filename);
+    await writeStyledWorkbookFile(workbook, filename);
   };
 
-  // Exportação de Tabela Editável (Colunas Personalizadas)
-  const exportPositionWithColumns = (selectedKeys: string[]) => {
-    if (ordersToExport.length === 0) return;
-
+  const getPositionTableExportFileName = () => {
     const isFullList = orders.length === ordersToExport.length;
     const prefix = isFullList ? 'Posicao_Tabela_Completa' : 'Posicao_Tabela_Parcial';
     const extraSectorFilter =
@@ -996,14 +993,19 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           : SECTORS.find(s => s.id === filterSector)?.name || filterSector
         : undefined;
 
-    const fileName = buildExportFileName(
+    return buildExportFileName(
       prefix,
       filters,
       globalSearchTerm,
       [extraSectorFilter]
     );
+  };
 
-    exportCustomColumns(ordersToExport, selectedKeys, fileName);
+  // Exportação de Tabela Editável (Colunas Personalizadas)
+  const exportPositionWithColumns = async (selectedKeys: string[], saveTarget?: ExcelSaveTarget): Promise<boolean> => {
+    if (ordersToExport.length === 0) return false;
+    const fileName = saveTarget?.fileName || getPositionTableExportFileName();
+    return await exportCustomColumns(ordersToExport, selectedKeys, fileName, saveTarget);
   };
 
   const handleTableExport = async () => {
@@ -1011,14 +1013,18 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     setIsExportingTable(true);
     setTableExportSuccess(false);
     try {
+      const fileName = getPositionTableExportFileName();
+      const saveTarget = await acquireExcelSaveTarget(fileName);
+      if (saveTarget.cancelled) return;
+
       const savedConfig = await loadExportColumnsConfig('order-position');
       const selectedKeys = savedConfig && savedConfig.length > 0 ? savedConfig : DEFAULT_SELECTED_COLUMNS;
 
-      await new Promise(resolve => setTimeout(resolve, 100));
-
-      exportPositionWithColumns(selectedKeys);
-      setTableExportSuccess(true);
-      setTimeout(() => setTableExportSuccess(false), 3000);
+      const saved = await exportPositionWithColumns(selectedKeys, saveTarget);
+      if (saved) {
+        setTableExportSuccess(true);
+        setTimeout(() => setTableExportSuccess(false), 3000);
+      }
     } catch (error) {
       console.error('Erro ao exportar Tabela Editável:', error);
     } finally {

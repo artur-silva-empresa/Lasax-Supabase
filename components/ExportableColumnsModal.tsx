@@ -11,7 +11,7 @@ interface ExportableColumnsModalProps {
   pageKey: string;
   pageLabel: string;
   onConfigSaved?: (selectedKeys: string[], savedPageKey: string) => void;
-  customExportFn?: (selectedKeys: string[]) => void | Promise<void>;
+  customExportFn?: (selectedKeys: string[]) => void | boolean | Promise<void | boolean>;
 }
 
 const ExportableColumnsModal: React.FC<ExportableColumnsModalProps> = ({

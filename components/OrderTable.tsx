@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { Order, OrderState, SectorState, User, LastImportNewDocsInfo } from '../types';
 import { getOrderState, getSectorState, exportOrdersToSQLite, getDirectoryHandle, getWeekRange, exportOrdersToExcel, loadExportColumnsConfig, exportCustomColumns, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
+import { acquireExcelSaveTarget, ExcelSaveTarget } from '../utils/excelExportUtils';
 import { formatDate } from '../utils/formatters';
 import { SECTORS } from '../constants';
 import StopReasonSelector from './StopReasonSelector';
@@ -638,8 +639,6 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     setIsExportingExcel(true);
     setExcelExportSuccess(false);
     try {
-        await new Promise(resolve => setTimeout(resolve, 100));
-
         const isFullList = orders.length === ordersToExport.length;
         const prefix = isFullList ? "Listagem completa" : "Listagem parcial";
         const extraFilters: Array<string | undefined> = [];
@@ -650,9 +649,11 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
         const fileName = buildExportFileName(prefix, filters, globalSearchTerm, extraFilters);
 
-        exportOrdersToExcel(ordersToExport, excelHeaders, fileName);
-        setExcelExportSuccess(true);
-        setTimeout(() => setExcelExportSuccess(false), 3000);
+        const saved = await exportOrdersToExcel(ordersToExport, excelHeaders, fileName);
+        if (saved) {
+            setExcelExportSuccess(true);
+            setTimeout(() => setExcelExportSuccess(false), 3000);
+        }
     } catch (error) {
         console.error(error);
         alert("Erro ao exportar Excel.");
@@ -661,9 +662,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     }
   };
 
-  const exportOrdersWithColumns = React.useCallback((selectedKeys: string[]) => {
-    if (ordersToExport.length === 0) return;
-
+  const getOrdersTableExportFileName = React.useCallback(() => {
     const isFullList = orders.length === ordersToExport.length;
     const prefix = isFullList ? "Tabela completa" : "Tabela parcial";
     const extraFilters: Array<string | undefined> = [];
@@ -672,24 +671,32 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     else if (activeFilter === 'WEEK_COMPLETED') extraFilters.push('Concluidas Semana');
     if (showOnlyNewImportedDocs) extraFilters.push('Novos Importados');
 
-    const fileName = buildExportFileName(prefix, filters, globalSearchTerm, extraFilters);
+    return buildExportFileName(prefix, filters, globalSearchTerm, extraFilters);
+  }, [ordersToExport.length, orders.length, filters, globalSearchTerm, activeFilter, showOnlyNewImportedDocs]);
 
-    exportCustomColumns(ordersToExport, selectedKeys, fileName);
-  }, [ordersToExport, orders.length, filters, globalSearchTerm, activeFilter, showOnlyNewImportedDocs]);
+  const exportOrdersWithColumns = React.useCallback(async (selectedKeys: string[], saveTarget?: ExcelSaveTarget): Promise<boolean> => {
+    if (ordersToExport.length === 0) return false;
+    const fileName = saveTarget?.fileName || getOrdersTableExportFileName();
+    return await exportCustomColumns(ordersToExport, selectedKeys, fileName, saveTarget);
+  }, [ordersToExport, getOrdersTableExportFileName]);
 
   const handleTableExport = async () => {
     if (ordersToExport.length === 0) return;
     setIsExportingTable(true);
     setTableExportSuccess(false);
     try {
+        const fileName = getOrdersTableExportFileName();
+        const saveTarget = await acquireExcelSaveTarget(fileName);
+        if (saveTarget.cancelled) return;
+
         const savedConfig = await loadExportColumnsConfig('orders');
         const selectedKeys = savedConfig && savedConfig.length > 0 ? savedConfig : DEFAULT_SELECTED_COLUMNS;
 
-        await new Promise(resolve => setTimeout(resolve, 100));
-
-        exportOrdersWithColumns(selectedKeys);
-        setTableExportSuccess(true);
-        setTimeout(() => setTableExportSuccess(false), 3000);
+        const saved = await exportOrdersWithColumns(selectedKeys, saveTarget);
+        if (saved) {
+            setTableExportSuccess(true);
+            setTimeout(() => setTableExportSuccess(false), 3000);
+        }
     } catch (error) {
         console.error(error);
         alert("Erro ao exportar Tabela.");
@@ -2657,11 +2664,11 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
-                  onClick={() => {
+                  onClick={async () => {
                     const now = new Date();
                     const dateStr = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
                     const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
-                    exportOrdersToExcel(newlyAddedOrderLines, excelHeaders, `Novos_Documentos - ${dateStr} - ${timeStr}.xlsx`);
+                    await exportOrdersToExcel(newlyAddedOrderLines, excelHeaders, `Novos_Documentos - ${dateStr} - ${timeStr}.xlsx`);
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
                 >

@@ -16,7 +16,7 @@ interface ExportableColumnsProps {
   showPageSelector?: boolean;
   compact?: boolean;
   onConfigSaved?: (selectedKeys: string[], savedPageKey: string) => void;
-  customExportFn?: (selectedKeys: string[]) => void | Promise<void>;
+  customExportFn?: (selectedKeys: string[]) => void | boolean | Promise<void | boolean>;
 }
 
 const ExportableColumns: React.FC<ExportableColumnsProps> = ({
@@ -172,14 +172,17 @@ const ExportableColumns: React.FC<ExportableColumnsProps> = ({
     setIsExporting(true);
     setExportSuccess(false);
     try {
-      await new Promise(r => setTimeout(r, 50));
+      let saved = true;
       if (customExportFn && (!showPageSelector || activePageKey === pageKey)) {
-        await customExportFn(selectedKeys);
+        const result = await customExportFn(selectedKeys);
+        if (typeof result === 'boolean') saved = result;
       } else {
-        exportCustomColumns(orders, selectedKeys);
+        saved = await exportCustomColumns(orders, selectedKeys);
       }
-      setExportSuccess(true);
-      setTimeout(() => setExportSuccess(false), 3000);
+      if (saved) {
+        setExportSuccess(true);
+        setTimeout(() => setExportSuccess(false), 3000);
+      }
     } catch (e) {
       console.error('Erro ao exportar:', e);
       alert('Erro ao exportar ficheiro Excel.');

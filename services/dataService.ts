@@ -4,7 +4,7 @@ import initSqlJs from 'sql.js';
 import { supabase, supabaseAuthAdmin, isSupabaseConfigured } from '../src/services/supabase';
 import { Order, OrderState, SectorState, DashboardKPIs, User, UserRole, PermissionLevel, SectorAlertTolerances, ProductionCapacity, LastErpUploadInfo } from '../types';
 import { parseExcelDate, formatDate } from '../utils/formatters';
-import { createStyledWorkbook, createStyledWorksheetFromJson, appendStyledSheet, writeStyledWorkbookFile } from '../utils/excelExportUtils';
+import { createStyledWorkbook, createStyledWorksheetFromJson, appendStyledSheet, writeStyledWorkbookFile, ExcelSaveTarget } from '../utils/excelExportUtils';
 export { formatDate };
 import { SECTORS } from '../constants';
 import {
@@ -1599,8 +1599,13 @@ export const exportOrdersToSQLite = async (orders: Order[], headers: Record<stri
 // Na reimportação, a presença de "docNr" como valor de cabeçalho identifica
 // este formato e activa a leitura por nome em vez de leitura posicional (ERP).
 //
-export const exportOrdersToExcel = (orders: Order[], headers: Record<string, string> = {}, customFileName?: string) => {
-    if (orders.length === 0) return;
+export const exportOrdersToExcel = async (
+    orders: Order[],
+    headers: Record<string, string> = {},
+    customFileName?: string,
+    saveTarget?: ExcelSaveTarget
+): Promise<boolean> => {
+    if (orders.length === 0) return false;
 
     // Converte Date → string DD/MM/AAAA; null/inválido → '' (parseExcelDate trata '' como null)
     const ts = (d: Date | null | undefined): string => {
@@ -1677,7 +1682,7 @@ export const exportOrdersToExcel = (orders: Order[], headers: Record<string, str
     const dateStr = `${String(now.getDate()).padStart(2,'0')}-${String(now.getMonth()+1).padStart(2,'0')}-${now.getFullYear()}`;
     const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
     const fileName = customFileName || `Prod_Lasa_Export - ${dateStr} - ${timeStr}.xlsx`;
-    writeStyledWorkbookFile(workbook, fileName);
+    return await writeStyledWorkbookFile(workbook, fileName, saveTarget);
 };
 
 // --- DEFINIÇÃO GLOBAL DE TODAS AS COLUNAS DISPONÍVEIS PARA EXPORTAÇÃO ---
@@ -1898,12 +1903,13 @@ const getColumnValue = (order: Order, key: string): any => {
 };
 
 // --- EXPORTAÇÃO PERSONALIZADA (com colunas e ordem configuradas) ---
-export const exportCustomColumns = (
+export const exportCustomColumns = async (
   orders: Order[],
   selectedColumnKeys: string[],
-  customFileName?: string
-) => {
-  if (orders.length === 0 || selectedColumnKeys.length === 0) return;
+  customFileName?: string,
+  saveTarget?: ExcelSaveTarget
+): Promise<boolean> => {
+  if (orders.length === 0 || selectedColumnKeys.length === 0) return false;
 
   const colDefs = selectedColumnKeys
     .map(k => ALL_EXPORT_COLUMNS.find(c => c.key === k))
@@ -1929,7 +1935,7 @@ export const exportCustomColumns = (
   const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-');
 
   const fileName = customFileName || `Prod_Lasa_Personalizado - ${dateStr} - ${timeStr}.xlsx`;
-  writeStyledWorkbookFile(workbook, fileName);
+  return await writeStyledWorkbookFile(workbook, fileName, saveTarget);
 };
 
 const CAPACITIES_STORAGE_KEY = 'prod_lasa_production_capacities';

@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { Order, Sector, User, ProductionCapacity, OrderState } from '../types';
 import { getOrderState, getWeekRange, exportCustomColumns, loadExportColumnsConfig, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
+import { acquireExcelSaveTarget, ExcelSaveTarget } from '../utils/excelExportUtils';
 import { formatDate } from '../utils/formatters';
 import StopReasonSelector from './StopReasonSelector';
 import { calcOrderCapacityInfo } from '../utils/capacityUtils';
@@ -889,28 +890,36 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     });
   };
 
-  const exportSectorWithColumns = React.useCallback((selectedKeys: string[]) => {
-    if (filteredOrders.length === 0) return;
-
+  const getSectorExportFileName = React.useCallback(() => {
     const prefix = "Exportacao_" + sector.name;
-    const fileName = buildExportFileName(prefix, filters, globalSearchTerm);
+    return buildExportFileName(prefix, filters, globalSearchTerm);
+  }, [sector.name, filters, globalSearchTerm]);
 
-    exportCustomColumns(filteredOrders, selectedKeys, fileName);
-  }, [filteredOrders, sector.name, filters, globalSearchTerm]);
+  const exportSectorWithColumns = React.useCallback(async (selectedKeys: string[], saveTarget?: ExcelSaveTarget): Promise<boolean> => {
+    if (filteredOrders.length === 0) return false;
+    const fileName = saveTarget?.fileName || getSectorExportFileName();
+    return await exportCustomColumns(filteredOrders, selectedKeys, fileName, saveTarget);
+  }, [filteredOrders, getSectorExportFileName]);
 
   const handleTableExport = async () => {
     if (filteredOrders.length === 0) return;
     setIsExportingTable(true);
     setTableExportSuccess(false);
     try {
+        const fileName = getSectorExportFileName();
+        const saveTarget = await acquireExcelSaveTarget(fileName);
+        if (saveTarget.cancelled) return;
+
         const savedConfig = await loadExportColumnsConfig(sectorPageKey);
         const selectedKeys = savedConfig && savedConfig.length > 0
             ? savedConfig
             : DEFAULT_SELECTED_COLUMNS;
 
-        exportSectorWithColumns(selectedKeys);
-        setTableExportSuccess(true);
-        setTimeout(() => setTableExportSuccess(false), 3000);
+        const saved = await exportSectorWithColumns(selectedKeys, saveTarget);
+        if (saved) {
+            setTableExportSuccess(true);
+            setTimeout(() => setTableExportSuccess(false), 3000);
+        }
     } catch (error) {
         console.error(error);
         alert("Erro ao exportar Tabela.");
