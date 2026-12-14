@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Smartphone, Download, CheckCircle2, Share2, PlusSquare, X, ArrowUpRight, ShieldCheck, Sparkles } from 'lucide-react';
+import { Smartphone, Download, CheckCircle2, Share2, PlusSquare, X, ArrowUpRight, ShieldCheck, Sparkles, AlertCircle } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
@@ -13,7 +13,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   className = '',
   onInstalled
 }) => {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const { isInstallable, isInstalled, isIOS, isMobile, install } = usePWAInstall();
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [feedbackMsg, setFeedbackMsg] = useState('');
 

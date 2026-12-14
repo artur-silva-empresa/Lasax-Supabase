@@ -32,6 +32,8 @@ import { Order, OrderState, SectorState, User, LastImportNewDocsInfo } from '../
 import { getOrderState, getSectorState, exportOrdersToSQLite, getDirectoryHandle, getWeekRange, exportOrdersToExcel, loadExportColumnsConfig, exportCustomColumns, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
 import { acquireExcelSaveTarget, ExcelSaveTarget } from '../utils/excelExportUtils';
 import { formatDate } from '../utils/formatters';
+import { SECTORS } from '../constants';
+import StopReasonSelector from './StopReasonSelector';
 import ConfirmModal from './ConfirmModal';
 import HighlightText from './HighlightText';
 import OrderChangeModal from './OrderChangeModal';

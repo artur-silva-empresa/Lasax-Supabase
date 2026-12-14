@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronRight, ChevronDown, AlertCircle, X } from 'lucide-react';
+import { STOP_REASONS_HIERARCHY } from '../constants';
 
 interface StopReasonSelectorProps {
   currentReason?: string;

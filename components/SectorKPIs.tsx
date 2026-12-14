@@ -7,6 +7,9 @@ import {
   Package, 
   Truck, 
   Clock, 
+  CheckCircle2, 
+  AlertTriangle, 
+  ChevronRight,
   TrendingUp,
   Activity
 } from 'lucide-react';
@@ -286,6 +289,7 @@ export const SectorKPIs: React.FC<SectorKPIsProps> = ({
           const Icon = sector.icon;
           const isHigh = sector.onTimePercentage >= 85;
           const isMedium = sector.onTimePercentage >= 70 && sector.onTimePercentage < 85;
+          const isLow = sector.onTimePercentage < 70;
 
           const progressColor = isHigh 
             ? 'bg-emerald-500' 

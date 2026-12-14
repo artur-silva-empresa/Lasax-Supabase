@@ -2,7 +2,7 @@
 import React from 'react';
 import { Order, SectorState } from '../types';
 import { SECTORS, STATUS_COLORS } from '../constants';
-import { getSectorState, getWeekRange } from '../services/dataService';
+import { getSectorState, getISOWeek, getWeekRange } from '../services/dataService';
 import { formatDate } from '../utils/formatters';
 import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
 import {

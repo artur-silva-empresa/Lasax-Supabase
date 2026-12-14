@@ -1,11 +1,11 @@
 
 import React from 'react';
-import { X, User, ShoppingBag, Palette, Ruler, CheckCircle, MessageSquare, Save, FileText as FileIcon, Flag, Hand, AlertCircle, Calendar, Archive } from 'lucide-react';
+import { X, User, ShoppingBag, Palette, Ruler, CheckCircle, Package, MessageSquare, Save, FileText as FileIcon, Trash2, Lock, Flag, Hand, AlertCircle, Calendar, Archive } from 'lucide-react';
 import { Order, Sector, SectorState, User as UserType } from '../types';
 import { getSectorState } from '../services/dataService';
 import { formatDate, formatDateTime } from '../utils/formatters';
 import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
-import { SECTORS } from '../constants';
+import { SECTORS, STATUS_COLORS } from '../constants';
 import StopReasonSelector from './StopReasonSelector';
 import OrderChangeModal from './OrderChangeModal';
 import { useMobileHeader } from '../hooks/useMobileHeader';
@@ -46,6 +46,8 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
     newDate?: Date | null;
     initialObservation?: string;
   } | null>(null);
+
+  const canEdit = editingSector ? (user?.permissions?.sectors?.[editingSector.id] === 'write') : false;
 
   const handleSectorClick = (sector: Sector) => {
     setEditingSector(sector);

@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { X, FileCheck, Loader2, AlertCircle, Database, Merge, FileSpreadsheet, FolderOpen } from 'lucide-react';
+import { X, Upload, FileCheck, Loader2, AlertCircle, Database, ExternalLink, Merge, FileSpreadsheet, FolderOpen } from 'lucide-react';
 import { parseDataFile, getDirectoryHandle, verifyPermission } from '../services/dataService';
 import { Order } from '../types';
 

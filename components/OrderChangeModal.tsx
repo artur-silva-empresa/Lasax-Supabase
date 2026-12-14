@@ -12,9 +12,17 @@ import {
   Layers, 
   RotateCcw, 
   Trash2, 
-  Clock
+  ArrowRight, 
+  Clock, 
+  ChevronRight, 
+  Info,
+  Waves,
+  Droplets,
+  Scissors,
+  Package,
+  Truck
 } from 'lucide-react';
-import { Order } from '../types';
+import { Order, Sector } from '../types';
 import { formatDate } from '../utils/formatters';
 import { SECTORS, STOP_REASONS_HIERARCHY } from '../constants';
 
@@ -135,6 +143,15 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
     }
   }, [showClearTooltip]);
 
+  if (!isOpen) return null;
+
+  // Comparison & Change detection
+  const isDateModifiedByUser = editableDateStr !== initialDateStr;
+  const isReasonModifiedByUser = (editableReason || '') !== (currentReason || '');
+
+  const isObservationEmpty = !observation || observation.trim() === '';
+  const isAnyChangeMade = isDateModifiedByUser || isReasonModifiedByUser;
+
   // Calculation of date difference in days and impact on subsequent stages
   const originalDateObj = currentDate ? new Date(currentDate) : (items[0]?.requestedDate ? new Date(items[0].requestedDate) : (initialDateStr ? new Date(`${initialDateStr}T12:00:00`) : null));
   const newDateObj = editableDateStr ? new Date(`${editableDateStr}T12:00:00`) : null;
@@ -157,13 +174,17 @@ export const OrderChangeModal: React.FC<OrderChangeModalProps> = ({
     return SECTORS.slice(currentIdx + 1);
   }, [sectorId]);
 
-  if (!isOpen) return null;
-
-  // Comparison & Change detection
-  const isDateModifiedByUser = editableDateStr !== initialDateStr;
-  const isReasonModifiedByUser = (editableReason || '') !== (currentReason || '');
-
-  const isObservationEmpty = !observation || observation.trim() === '';
+  // Check if this order already has any registered changes (for clearing)
+  const hasRegisteredChanges = Boolean(
+    (currentReason && currentReason.trim() !== '') ||
+    (currentDate && !isNaN(new Date(currentDate).getTime())) ||
+    (initialObservation && initialObservation.trim() !== '') ||
+    items.some(it => 
+      (it.sectorStopReasons && Object.keys(it.sectorStopReasons).length > 0) ||
+      (it.sectorPredictedDates && Object.keys(it.sectorPredictedDates).length > 0) ||
+      (it.sectorObservations && Object.keys(it.sectorObservations).length > 0)
+    )
+  );
 
   const handleSelectAll = () => {
     setSelectedIds(new Set(items.map(it => it.id)));

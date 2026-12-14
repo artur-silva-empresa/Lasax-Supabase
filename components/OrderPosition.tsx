@@ -2,14 +2,23 @@ import React, { useState, useMemo, useDeferredValue } from 'react';
 import { 
   Boxes, 
   FileSpreadsheet, 
+  Search, 
   Filter, 
+  RotateCcw, 
   CheckSquare, 
   Square, 
   ChevronDown, 
   ChevronRight, 
   ChevronLeft, 
   Eye, 
+  Tag, 
+  Users, 
+  FileText, 
   Layers,
+  Calendar,
+  Flag,
+  Archive,
+  X,
   Download,
   Loader2,
   Check
@@ -318,8 +327,8 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const [itemsPerPage, setItemsPerPage] = useState(50);
 
   // Ordenação
-  const [sortField] = useState<'date' | 'docNr' | 'client' | 'qtyRequested' | 'qtyOpen'>('date');
-  const [sortAsc] = useState(true);
+  const [sortField, setSortField] = useState<'date' | 'docNr' | 'client' | 'qtyRequested' | 'qtyOpen'>('date');
+  const [sortAsc, setSortAsc] = useState(true);
 
   React.useEffect(() => {
     setCurrentPage(1);

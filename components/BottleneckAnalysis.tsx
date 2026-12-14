@@ -445,13 +445,10 @@ const BottleneckAnalysis: React.FC<BottleneckAnalysisProps> = ({ orders, capacit
                     />
                     <Tooltip
                       contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9', fontFamily: 'Inter, sans-serif' }}
-                      formatter={(value) => {
-                        const num = Number(value ?? 0);
-                        return [
-                          chartMetric === 'occupancy' ? `${num}%` : `${num} dias úteis`,
-                          chartMetric === 'occupancy' ? 'Ocupação' : 'Carga estimada'
-                        ];
-                      }}
+                      formatter={(value: number) => [
+                        chartMetric === 'occupancy' ? `${value}%` : `${value} dias úteis`,
+                        chartMetric === 'occupancy' ? 'Ocupação' : 'Carga estimada'
+                      ]}
                       labelFormatter={(label) => chartData.find(d => d.name === label)?.fullName || label}
                     />
                     {chartMetric === 'occupancy' && (

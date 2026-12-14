@@ -1,7 +1,7 @@
 import React from 'react';
 import { StoppageReason } from '../types';
 import { INITIAL_STOPPAGE_REASONS } from '../constants/stoppageReasons';
-import { Plus, Trash2, Save, X, Edit2 } from 'lucide-react';
+import { Plus, Trash2, Save, X, Edit2, AlertCircle } from 'lucide-react';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 
 const StoppageReasonsPage: React.FC = () => {

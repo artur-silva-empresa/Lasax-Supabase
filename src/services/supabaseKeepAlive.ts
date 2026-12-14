@@ -1,3 +1,4 @@
+import { createClient } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
 // Load Supabase environment variables from import.meta.env
@@ -120,7 +121,7 @@ export const runKeepAlivePing = async (force: boolean = false): Promise<{ succes
     // 1. Query the 'users' table using the official, correctly-configured Supabase client.
     // This is extremely safe, respects CORS, passes the correct tokens automatically,
     // and keeps both PostgREST and Postgres alive and active.
-    const { error } = await supabase.from('users').select('id').limit(1);
+    const { data, error } = await supabase.from('users').select('id').limit(1);
     const duration = Math.round(performance.now() - startTime);
 
     if (error) {
