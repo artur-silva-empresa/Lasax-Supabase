@@ -4,15 +4,12 @@ import {
   ChevronRight,
   ChevronDown,
   Layers,
-  Save,
   Edit2,
   X,
   Check,
   AlertCircle,
   AlertTriangle,
-  Zap,
   Filter,
-  Trash2,
   Download,
   Loader2,
   Eye,
@@ -22,8 +19,8 @@ import {
   Calendar,
   Tag
 } from 'lucide-react';
-import { Order, Sector, User, ProductionCapacity, OrderState } from '../types';
-import { getOrderState, getWeekRange, exportCustomColumns, loadExportColumnsConfig, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
+import { Order, Sector, User, ProductionCapacity } from '../types';
+import { getWeekRange, exportCustomColumns, loadExportColumnsConfig, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
 import { acquireExcelSaveTarget, ExcelSaveTarget } from '../utils/excelExportUtils';
 import { formatDate } from '../utils/formatters';
 import StopReasonSelector from './StopReasonSelector';
@@ -626,7 +623,6 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   }, [sectorDocumentGroups, currentPage]);
 
   // Backward compatibility alias for mobile view
-  const mobileOrderGroups = sectorDocumentGroups;
   const mobilePaginatedGroups = paginatedGroups;
   const mobileTotalPages = totalPages;
 
@@ -1780,7 +1776,6 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                         const itemProdQty = getSectorProducedQty(order);
                         const itemPredictedDate = order.sectorPredictedDates?.[sector.id];
                         const itemObs = order.sectorObservations?.[sector.id];
-                        const capInfo = capacities.length > 0 ? calcOrderCapacityInfo(order, sector.id, capacities) : null;
                         const isItemArchived = group.isArchived || isOrderDocumentArchived(order, archivedDocNrs);
 
                         return (

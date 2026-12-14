@@ -57,6 +57,8 @@ const App: React.FC = () => {
   
   // Global search state
   const [globalSearchTerm, setGlobalSearchTerm] = React.useState('');
+  // Seleção partilhada de linhas de encomenda entre "Listagem de Encomendas" e "Posição de Encomendas"
+  const [selectedOrderIds, setSelectedOrderIds] = React.useState<Set<string>>(new Set());
   // Universal listing filters: limpos sempre que se abre a aplicação, mantendo-se ao navegar entre vistas durante a sessão
   const {
     filters: universalFilters,
@@ -69,6 +71,21 @@ const App: React.FC = () => {
       localStorage.removeItem('texflow_capacity_family_filters');
     } catch {}
   }, []);
+
+  React.useEffect(() => {
+    if (isLoading) return;
+    setSelectedOrderIds(prev => {
+      if (prev.size === 0) return prev;
+      const validIds = new Set(orders.map(o => o.id));
+      let changed = false;
+      const next = new Set<string>();
+      prev.forEach(id => {
+        if (validIds.has(id)) next.add(id);
+        else changed = true;
+      });
+      return changed ? next : prev;
+    });
+  }, [orders, isLoading]);
 
   const handleResetAllFilters = React.useCallback(() => {
     resetUniversalFilters();
@@ -139,6 +156,7 @@ const App: React.FC = () => {
       console.error("Erro ao encerrar sessão no Supabase:", err);
     }
     setCurrentUser(null);
+    setSelectedOrderIds(new Set());
     handleResetAllFilters();
     try {
       sessionStorage.removeItem('texflow_current_user');
@@ -1171,6 +1189,7 @@ const App: React.FC = () => {
         try {
             await clearOrdersFromDB();
             setOrders([]); 
+            setSelectedOrderIds(new Set());
             setExcelHeaders({});
             setLastErpUpload(null);
             updateLastImportNewDocs(null);
@@ -1394,6 +1413,8 @@ const App: React.FC = () => {
           onResetUniversalFilters={handleResetAllFilters}
           lastImportNewDocs={lastImportNewDocs}
           onClearNewImportedDocs={() => updateLastImportNewDocs(null)}
+          selectedOrderIds={selectedOrderIds}
+          onSelectedOrderIdsChange={setSelectedOrderIds}
         />;
       case 'order-position': {
         const posPerm = currentUser?.permissions?.orderPosition ?? currentUser?.permissions?.orders;
@@ -1411,6 +1432,8 @@ const App: React.FC = () => {
             universalFilters={universalFilters}
             onUpdateUniversalFilters={updateUniversalFilters}
             onResetUniversalFilters={handleResetAllFilters}
+            selectedOrderIds={selectedOrderIds}
+            onSelectedOrderIdsChange={setSelectedOrderIds}
           />
         );
       }

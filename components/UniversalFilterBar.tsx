@@ -110,7 +110,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
     filterManual,
     filterHasObservations,
     filterWeekMode,
-    filterArchived,
+    filterArchived = 'active',
   } = filters;
 
   const SEARCH_DEBOUNCE_MS = 650;

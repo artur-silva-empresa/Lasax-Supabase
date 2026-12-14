@@ -6,14 +6,10 @@ import {
   ShieldAlert, 
   ArrowUpRight, 
   Search, 
-  AlertCircle, 
   CalendarClock, 
   CheckCircle2, 
   Filter, 
-  ChevronRight,
   Flame,
-  Layers,
-  ExternalLink,
   X,
   Trash2,
   RotateCcw
@@ -103,7 +99,6 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
     }, 650);
     return () => clearTimeout(timer);
   }, [searchTerm]);
-  const [expandedDoc, setExpandedDoc] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [dismissedNotifMap, setDismissedNotifMap] = useState<Record<string, string>>(() =>
     loadDismissedNotificationMap()
@@ -509,8 +504,6 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
           paginatedItems.map(item => {
             const isLate = item.types.includes('late');
             const hasStop = item.types.includes('priority_stop');
-            const hasChange = item.types.includes('prediction_change');
-            const isExpanded = expandedDoc === item.docNr;
 
             return (
               <div

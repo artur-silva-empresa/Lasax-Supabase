@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  Plus, Trash2, Edit2, Save, X, Search, ChevronDown, Info, Zap, Filter, CheckCircle2, Target
+  Plus, Trash2, Edit2, Save, X, Search, Info, Zap, Filter, CheckCircle2, Target
 } from 'lucide-react';
 import { Order, ProductionCapacity } from '../types';
 import { SECTORS } from '../constants';

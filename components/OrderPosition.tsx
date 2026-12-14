@@ -67,6 +67,8 @@ interface OrderPositionProps {
   universalFilters?: UniversalListingFilters;
   onUpdateUniversalFilters?: (patch: Partial<UniversalListingFilters>) => void;
   onResetUniversalFilters?: () => void;
+  selectedOrderIds?: Set<string>;
+  onSelectedOrderIdsChange?: React.Dispatch<React.SetStateAction<Set<string>>>;
 }
 
 // Helper para determinar a posição atual de produção das peças de uma encomenda
@@ -216,6 +218,8 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   universalFilters,
   onUpdateUniversalFilters,
   onResetUniversalFilters,
+  selectedOrderIds: externalSelectedOrderIds,
+  onSelectedOrderIdsChange,
 }) => {
   const {
     filters,
@@ -279,7 +283,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
   // Filtros específicos desta vista
   const [filterSectors, setFilterSectors] = useState<string[]>([]); // Filtro múltiplo pelos sectores onde há peças
-  const [showMobilePipeline, setShowMobilePipeline] = useState(false);
+  const [showPipeline, setShowPipeline] = useState(false);
   const [isExportingTable, setIsExportingTable] = useState(false);
   const [tableExportSuccess, setTableExportSuccess] = useState(false);
   const [showExportConfigModal, setShowExportConfigModal] = useState(false);
@@ -320,7 +324,9 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const [expandedDocs, setExpandedDocs] = useState<Set<string>>(new Set());
 
   // Seleção de encomendas (conjunto de order.id)
-  const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set());
+  const [internalSelectedOrderIds, setInternalSelectedOrderIds] = useState<Set<string>>(new Set());
+  const selectedOrderIds = externalSelectedOrderIds ?? internalSelectedOrderIds;
+  const setSelectedOrderIds = onSelectedOrderIdsChange ?? setInternalSelectedOrderIds;
 
   // Paginação
   const [currentPage, setCurrentPage] = useState(1);
@@ -556,7 +562,8 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     const map = new Map<string, PositionDocGroup>();
 
     filteredOrders.forEach(order => {
-      const key = order.docNr || `item-${order.id}`;
+      const trimmedDocNr = order.docNr ? order.docNr.trim() : '';
+      const key = trimmedDocNr !== '' ? trimmedDocNr : `item-${order.id}`;
       const existing = map.get(key);
 
       const confQty = (order.confRoupoesQty || 0) + (order.confFelposQty || 0);
@@ -564,7 +571,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
       if (!existing) {
         map.set(key, {
-          docNr: order.docNr || '-',
+          docNr: trimmedDocNr || '-',
           docSeries: order.docSeries || '',
           clientName: order.clientName || '',
           comercial: order.comercial || '',
@@ -1187,6 +1194,24 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                   Limpar ({selectedFilteredOrders.length})
                 </button>
               )}
+
+              {/* Pequeno botão para mostrar/ocultar os cartões de Posição das peças no fluxo produtivo (Desktop) */}
+              <button
+                type="button"
+                onClick={() => setShowPipeline(prev => !prev)}
+                className={`hidden xl:inline-flex items-center gap-1 px-2 py-1 rounded border font-medium transition-colors cursor-pointer ${
+                  showPipeline
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+                    : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                }`}
+                title={showPipeline ? 'Ocultar cartões de posição das peças no fluxo produtivo' : 'Mostrar cartões de posição das peças no fluxo produtivo'}
+              >
+                <Layers size={12} className={showPipeline ? 'text-white' : 'text-indigo-500'} />
+                <span>{showPipeline ? 'Ocultar Fluxo' : 'Fluxo Produtivo'}</span>
+                {filterSectors.length > 0 && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                )}
+              </button>
             </div>
 
             {/* Botão Exportar Tabela Editável (Colunas Personalizadas) */}
@@ -1248,17 +1273,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </div>
         </div>
 
-        {/* 2. Visualizador do Pipeline de Sectores (Controlo de Peças em Produção - colapsável em mobile) */}
+        {/* 2. Visualizador do Pipeline de Sectores (Oculto por defeito, visível após clique no botão) */}
         <div
           className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out ${
-            !isCompactDevice ? 'xl:grid-rows-[1fr] xl:opacity-100 xl:pointer-events-auto' : ''
-          } ${
-            showMobilePipeline && (!isCompactDevice || isHeaderVisible)
-              ? 'grid-rows-[1fr] opacity-100 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 xl:mt-2.5 xl:pt-2 xl:border-t xl:border-slate-100 xl:dark:border-slate-800/80'
-              : 'grid-rows-[0fr] opacity-0 pointer-events-none xl:mt-2.5 xl:pt-2 xl:border-t xl:border-slate-100 xl:dark:border-slate-800/80'
+            showPipeline && (!isCompactDevice || isHeaderVisible)
+              ? 'grid-rows-[1fr] opacity-100 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80'
+              : 'grid-rows-[0fr] opacity-0 pointer-events-none'
           }`}
         >
-          <div className={`min-h-0 ${!isCompactDevice ? 'xl:overflow-visible' : ''} ${!(showMobilePipeline && (!isCompactDevice || isHeaderVisible)) ? 'overflow-hidden' : ''}`}>
+          <div className={`min-h-0 ${showPipeline && (!isCompactDevice || isHeaderVisible) ? 'overflow-visible' : 'overflow-hidden'}`}>
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <span>Posição das Peças no Fluxo Produtivo</span>
@@ -1350,15 +1373,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setShowMobilePipeline(prev => !prev)}
+            onClick={() => setShowPipeline(prev => !prev)}
             className={`py-1 px-2.5 rounded-lg border transition-all active:scale-95 flex items-center gap-1.5 text-[10.5px] font-bold ${
-              showMobilePipeline
+              showPipeline
                 ? 'bg-indigo-600 text-white border-indigo-600'
                 : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
             }`}
           >
             <Layers size={12} />
-            <span>{showMobilePipeline ? 'Ocultar Sectores' : 'Sectores'}</span>
+            <span>{showPipeline ? 'Ocultar Fluxo' : 'Fluxo Produtivo'}</span>
             {filterSectors.length > 0 && (
               <span className="w-2 h-2 rounded-full bg-amber-400" />
             )}
@@ -1442,6 +1465,34 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
       {/* 4. Tabela de Listagem / Posição de Encomendas (com Cabeçalho SEMPRE VISÍVEL) */}
       <div className="flex-1 min-h-0 flex flex-col p-2 md:p-4 overflow-hidden">
+        {/* Banner informativo de seleção sincronizada quando em modo "Por Documento" */}
+        {viewMode === 'document' && selectedFilteredOrders.length > 0 && (
+          <div className="mb-2 shrink-0 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+            <div className="flex items-center gap-2">
+              <CheckSquare size={13} className="text-blue-600 dark:text-blue-400 shrink-0" />
+              <span className="text-[11px] text-blue-950 dark:text-blue-200">
+                <strong>{selectedFilteredOrders.length}</strong> {selectedFilteredOrders.length === 1 ? 'linha selecionada' : 'linhas selecionadas'}.
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => handleViewModeChange('item')}
+                className="px-2 py-0.5 rounded text-[10.5px] font-semibold bg-blue-600 hover:bg-blue-700 text-white transition-colors cursor-pointer"
+              >
+                Ver Só Selecionadas ({selectedFilteredOrders.length})
+              </button>
+              <button
+                type="button"
+                onClick={clearSelection}
+                className="px-2 py-0.5 rounded text-[10.5px] font-semibold border border-rose-200 dark:border-rose-900 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
+              >
+                Limpar Seleção
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Banner informativo quando em modo "Por Linha / Artigo" */}
         {viewMode === 'item' && (
           <div className="mb-2 shrink-0 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">

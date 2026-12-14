@@ -26,7 +26,8 @@ import {
   ArrowDown,
   ArrowUpDown,
   Sparkles,
-  ExternalLink
+  ExternalLink,
+  CheckSquare
 } from 'lucide-react';
 import { Order, OrderState, SectorState, User, LastImportNewDocsInfo } from '../types';
 import { getOrderState, getSectorState, exportOrdersToSQLite, getDirectoryHandle, getWeekRange, exportOrdersToExcel, loadExportColumnsConfig, exportCustomColumns, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
@@ -79,6 +80,8 @@ interface OrderTableProps {
   onResetUniversalFilters?: () => void;
   lastImportNewDocs?: LastImportNewDocsInfo | null;
   onClearNewImportedDocs?: () => void;
+  selectedOrderIds?: Set<string>;
+  onSelectedOrderIdsChange?: React.Dispatch<React.SetStateAction<Set<string>>>;
 }
 
 const ITEMS_PER_PAGE = 50;
@@ -109,7 +112,9 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   onUpdateUniversalFilters,
   onResetUniversalFilters,
   lastImportNewDocs,
-  onClearNewImportedDocs
+  onClearNewImportedDocs,
+  selectedOrderIds: externalSelectedOrderIds,
+  onSelectedOrderIdsChange
 }) => {
   const {
     filters,
@@ -184,9 +189,18 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   // Estado para controlar qual menu de prioridade está aberto
   const [openPriorityMenuId, setOpenPriorityMenuId] = React.useState<string | null>(null);
   const [orderToArchive, setOrderToArchive] = React.useState<{ mainOrder: Order; docNr: string; isArchived: boolean; itemIds: string[] } | null>(null);
-  const [selectedOrderIds, setSelectedOrderIds] = React.useState<Set<string>>(new Set());
+  const [internalSelectedOrderIds, setInternalSelectedOrderIds] = React.useState<Set<string>>(new Set());
+  const selectedOrderIds = externalSelectedOrderIds ?? internalSelectedOrderIds;
+  const setSelectedOrderIds = onSelectedOrderIdsChange ?? setInternalSelectedOrderIds;
+  const [showOnlySelected, setShowOnlySelected] = React.useState(false);
   const [bulkArchiveConfirm, setBulkArchiveConfirm] = React.useState(false);
   const [bulkUnarchiveConfirm, setBulkUnarchiveConfirm] = React.useState(false);
+
+  React.useEffect(() => {
+    if (selectedOrderIds.size === 0) {
+      setShowOnlySelected(false);
+    }
+  }, [selectedOrderIds]);
   
   // Estado para validação de alterações em Classificação / Data (com obrigatoriedade de observação e escolha de itens)
   const [pendingChange, setPendingChange] = React.useState<{
@@ -619,11 +633,37 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs, showOnlySelected]);
 
+  const selectionFilterSig = React.useMemo(() => JSON.stringify([
+    deferredSearch,
+    globalSearchTerm || '',
+    filterDocSeries,
+    filterClient,
+    filterComercial,
+    filterFamilies,
+    filterReference,
+    filterStatus,
+    filterHasObservations,
+    filterDate ? filterDate.toISOString() : null,
+    filterWeekMode,
+    filterPriority,
+    filterManual,
+    filterArchived,
+    showOnlyNewImportedDocs
+  ]), [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
+
+  const prevSelectionFilterSigRef = React.useRef<string | null>(null);
   React.useEffect(() => {
-    setSelectedOrderIds(new Set());
-  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
+    if (prevSelectionFilterSigRef.current === null) {
+      prevSelectionFilterSigRef.current = selectionFilterSig;
+      return;
+    }
+    if (prevSelectionFilterSigRef.current !== selectionFilterSig) {
+      prevSelectionFilterSigRef.current = selectionFilterSig;
+      setSelectedOrderIds(new Set());
+    }
+  }, [selectionFilterSig, setSelectedOrderIds]);
 
   const handleResetFilters = () => {
     resetFilters();
@@ -751,28 +791,29 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     }
   };
 
-  const getStatusBadge = (order: Order) => {
+  const getStatusBadge = (order: Order, compact = false) => {
     const badges = [];
     const state = getOrderState(order);
+    const badgeSizeClass = compact ? 'text-[8.5px]' : 'text-[9.5px]';
 
     switch (state) {
       case OrderState.COMPLETED: 
-        badges.push(<span key="status" className="px-1.5 py-0.5 rounded text-[8.5px] font-semibold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center gap-1 w-full"><CheckCircle2 size={8} /> Concluída</span>);
+        badges.push(<span key="status" className={`px-1.5 py-0.5 rounded ${badgeSizeClass} font-semibold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center gap-1 w-full`}><CheckCircle2 size={8} /> Concluída</span>);
         break;
       case OrderState.LATE: 
-        badges.push(<span key="status" className="px-1.5 py-0.5 rounded text-[8.5px] font-semibold uppercase tracking-wider bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60 flex items-center justify-center gap-1 w-full"><AlertTriangle size={8} /> Atrasada</span>);
+        badges.push(<span key="status" className={`px-1.5 py-0.5 rounded ${badgeSizeClass} font-semibold uppercase tracking-wider bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200/80 dark:border-rose-800/60 flex items-center justify-center gap-1 w-full`}><AlertTriangle size={8} /> Atrasada</span>);
         break;
       case OrderState.IN_PRODUCTION: 
-        badges.push(<span key="status" className="px-1.5 py-0.5 rounded text-[8.5px] font-semibold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/60 flex items-center justify-center gap-1 w-full"><Clock size={8} /> No Prazo</span>);
+        badges.push(<span key="status" className={`px-1.5 py-0.5 rounded ${badgeSizeClass} font-semibold uppercase tracking-wider bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 border border-blue-200/80 dark:border-blue-800/60 flex items-center justify-center gap-1 w-full`}><Clock size={8} /> No Prazo</span>);
         break;
       default: 
-        badges.push(<span key="status" className="px-1.5 py-0.5 rounded text-[8.5px] font-semibold uppercase tracking-wider bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1 w-full">Em Aberto</span>);
+        badges.push(<span key="status" className={`px-1.5 py-0.5 rounded ${badgeSizeClass} font-semibold uppercase tracking-wider bg-slate-50 dark:bg-slate-850 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1 w-full`}>Em Aberto</span>);
     }
 
     if (order.priority === 1) {
-       badges.push(<span key="priority" className="px-1.5 py-0.5 rounded text-[8.5px] font-semibold uppercase tracking-wider bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200/80 dark:border-red-800/60 flex items-center justify-center gap-1 w-full"><Flag size={8} /> Alta Prioridade</span>);
+       badges.push(<span key="priority" className={`px-1.5 py-0.5 rounded ${badgeSizeClass} font-semibold uppercase tracking-wider bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-red-200/80 dark:border-red-800/60 flex items-center justify-center gap-1 w-full`}><Flag size={8} /> Alta Prioridade</span>);
     } else if (order.priority === 2) {
-       badges.push(<span key="priority" className="px-1.5 py-0.5 rounded text-[8.5px] font-semibold uppercase tracking-wider bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border border-orange-200/80 dark:border-orange-800/60 flex items-center justify-center gap-1 w-full"><Flag size={8} /> Prioridade Média</span>);
+       badges.push(<span key="priority" className={`px-1.5 py-0.5 rounded ${badgeSizeClass} font-semibold uppercase tracking-wider bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 border border-orange-200/80 dark:border-orange-800/60 flex items-center justify-center gap-1 w-full`}><Flag size={8} /> Prioridade Média</span>);
     }
 
     return (
@@ -904,9 +945,23 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     return Array.from(map.values());
   }, [finalFilteredOrders, archivedDocNrs]);
 
+  const selectedDocumentGroupsCount = React.useMemo(() => {
+    if (selectedOrderIds.size === 0) return 0;
+    return documentGroups.filter(g => g.items.some(it => selectedOrderIds.has(it.id))).length;
+  }, [documentGroups, selectedOrderIds]);
+
+  const selectedFilteredLinesCount = React.useMemo(() => {
+    if (selectedOrderIds.size === 0) return 0;
+    return finalFilteredOrders.filter(o => selectedOrderIds.has(o.id)).length;
+  }, [finalFilteredOrders, selectedOrderIds]);
+
   // Ordenação dos grupos de Documentos por Cabeçalho (Date, Priority, Client)
   const sortedDocumentGroups = React.useMemo(() => {
-    if (!sortField) return documentGroups;
+    const baseGroups = showOnlySelected && selectedOrderIds.size > 0
+      ? documentGroups.filter(g => g.items.some(it => selectedOrderIds.has(it.id)))
+      : documentGroups;
+
+    if (!sortField) return baseGroups;
 
     const getPriorityRank = (p?: number) => {
       if (p === 1) return 3; // Alta (Red)
@@ -915,7 +970,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
       return 0; // Nenhuma
     };
 
-    const sorted = [...documentGroups];
+    const sorted = [...baseGroups];
     sorted.sort((a, b) => {
       if (sortField === 'date') {
         const timeA = a.requestedDate ? new Date(a.requestedDate).getTime() : (sortDirection === 'asc' ? Infinity : -Infinity);
@@ -940,7 +995,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     });
 
     return sorted;
-  }, [documentGroups, sortField, sortDirection]);
+  }, [documentGroups, sortField, sortDirection, showOnlySelected, selectedOrderIds]);
 
   // Pagination Logic baseada nos grupos de Documentos
   const totalPages = Math.max(1, Math.ceil(sortedDocumentGroups.length / ITEMS_PER_PAGE));
@@ -1067,25 +1122,33 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const allSelected = paginatedGroups.length > 0 && paginatedGroups.every(isDocGroupSelected);
   
   const handleSelectAllToggle = () => {
-    const newSelected = new Set(selectedOrderIds);
-    if (allSelected) {
-      paginatedGroups.forEach(g => g.items.forEach(it => newSelected.delete(it.id)));
-    } else {
-      paginatedGroups.forEach(g => g.items.forEach(it => newSelected.add(it.id)));
-    }
-    setSelectedOrderIds(newSelected);
+    const pageIds = paginatedGroups.flatMap(g => g.items.map(it => it.id));
+    if (pageIds.length === 0) return;
+    setSelectedOrderIds(prev => {
+      const next = new Set(prev);
+      if (allSelected) {
+        pageIds.forEach(id => next.delete(id));
+      } else {
+        pageIds.forEach(id => next.add(id));
+      }
+      return next;
+    });
   };
 
   const handleToggleDocSelect = (group: DocumentGroup, e?: React.MouseEvent | React.ChangeEvent) => {
     if (e) e.stopPropagation();
-    const newSelected = new Set(selectedOrderIds);
-    const fullySelected = isDocGroupSelected(group);
-    if (fullySelected) {
-      group.items.forEach(it => newSelected.delete(it.id));
-    } else {
-      group.items.forEach(it => newSelected.add(it.id));
-    }
-    setSelectedOrderIds(newSelected);
+    const itemIds = group.items.map(it => it.id);
+    if (itemIds.length === 0) return;
+    setSelectedOrderIds(prev => {
+      const next = new Set(prev);
+      const fullySelected = itemIds.every(id => prev.has(id));
+      if (fullySelected) {
+        itemIds.forEach(id => next.delete(id));
+      } else {
+        itemIds.forEach(id => next.add(id));
+      }
+      return next;
+    });
   };
 
   const handleToggleItemSelect = (itemId: string, e?: React.MouseEvent | React.ChangeEvent) => {
@@ -1519,28 +1582,63 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
           </div>
         </div>
       )}
+      {/* Banner de Seleção Sincronizada */}
+      {selectedFilteredLinesCount > 0 && (
+        <div className="shrink-0 bg-blue-50 dark:bg-blue-950/40 border-b border-blue-200 dark:border-blue-900 px-3 md:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+          <div className="flex items-center gap-2">
+            <CheckSquare size={13} className="text-blue-600 dark:text-blue-400 shrink-0" />
+            <span className="text-[11px] text-blue-950 dark:text-blue-200">
+              <strong>{selectedDocumentGroupsCount}</strong> {selectedDocumentGroupsCount === 1 ? 'documento selecionado' : 'documentos selecionados'} ({selectedFilteredLinesCount} {selectedFilteredLinesCount === 1 ? 'linha' : 'linhas'}).
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setShowOnlySelected(prev => !prev);
+                setCurrentPage(1);
+              }}
+              className={`px-2 py-0.5 rounded text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                showOnlySelected
+                  ? 'border border-blue-300 dark:border-blue-800 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-slate-800'
+                  : 'bg-blue-600 hover:bg-blue-700 text-white'
+              }`}
+            >
+              {showOnlySelected ? 'Mostrar Todos' : `Ver Só Selecionadas (${selectedDocumentGroupsCount})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedOrderIds(new Set());
+                setShowOnlySelected(false);
+              }}
+              className="px-2 py-0.5 rounded text-[10.5px] font-semibold border border-rose-200 dark:border-rose-900 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
+            >
+              Limpar Seleção
+            </button>
+          </div>
+        </div>
+      )}
       
       <div 
         className="flex-1 overflow-y-auto w-full relative" 
         {...scrollHandlers}
       >
         <div className="compact-desktop-only overflow-x-hidden h-full min-h-[300px]">
-          <table className="w-full text-left border-collapse table-fixed">
-            <thead className="bg-slate-100 dark:bg-slate-900 sticky top-0 z-10 shadow-sm transition-colors">
+          <table className="w-full text-left text-[10.5px] border-collapse table-fixed">
+            <thead className="bg-slate-100 dark:bg-slate-900 text-[9.5px] sticky top-0 z-10 shadow-sm transition-colors">
               <tr>
-                {user?.permissions?.orders === 'write' && (
-                  <th className="px-2 py-1.5 w-[36px] text-center align-middle">
-                    <input 
-                      type="checkbox" 
-                      checked={allSelected} 
-                      onChange={handleSelectAllToggle}
-                      className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3.5 h-3.5 bg-white dark:bg-slate-800"
-                      onClick={(e) => e.stopPropagation()}
-                      title="Selecionar / Desmarcar todos na página"
-                    />
-                  </th>
-                )}
-                <th className={`px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap ${user?.permissions?.orders === 'write' ? 'w-[14%]' : 'w-[15%]'}`}>
+                <th className="px-2 py-1.5 w-[36px] text-center align-middle">
+                  <input 
+                    type="checkbox" 
+                    checked={allSelected} 
+                    onChange={handleSelectAllToggle}
+                    className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3.5 h-3.5 bg-white dark:bg-slate-800"
+                    onClick={(e) => e.stopPropagation()}
+                    title="Selecionar / Desmarcar todos na página"
+                  />
+                </th>
+                <th className="px-2 py-1.5 text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap w-[14%]">
                     <div className="flex items-center gap-1">
                         <span>Doc / PO</span>
                         <div className="flex items-center gap-0.5">
@@ -1595,11 +1693,11 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                 </th>
                 <th 
                     onClick={() => handleSort('client')}
-                    className={`px-2 py-1.5 text-[8.5px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer select-none transition-colors group ${
+                    className={`px-2 py-1.5 text-[9.5px] font-bold uppercase tracking-wider whitespace-nowrap cursor-pointer select-none transition-colors group ${
                         sortField === 'client'
                             ? 'text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30 font-black'
                             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'
-                    } ${user?.permissions?.orders === 'write' ? 'w-[29%]' : 'w-[31%]'}`}
+                    } w-[29%]`}
                     title="Clique para ordenar por Cliente (A-Z / Z-A)"
                 >
                     <div className="flex items-center gap-1.5">
@@ -1614,10 +1712,10 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         )}
                     </div>
                 </th>
-                <th className={`px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap ${user?.permissions?.orders === 'write' ? 'w-[10%]' : 'w-[11%]'}`}>Linhas</th>
+                <th className="px-2 py-1.5 text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider whitespace-nowrap w-[10%]">Linhas</th>
                 <th 
                     onClick={() => handleSort('date')}
-                    className={`px-2 py-1.5 text-[8.5px] font-bold uppercase tracking-wider whitespace-nowrap w-[14%] text-left cursor-pointer select-none transition-colors group ${
+                    className={`px-2 py-1.5 text-[9.5px] font-bold uppercase tracking-wider whitespace-nowrap w-[14%] text-left cursor-pointer select-none transition-colors group ${
                         sortField === 'date'
                             ? 'text-blue-600 dark:text-blue-400 bg-blue-50/70 dark:bg-blue-950/30 font-black'
                             : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'
@@ -1636,7 +1734,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         )}
                     </div>
                 </th>
-                <th className="px-1 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-[4%]">
+                <th className="px-1 py-1.5 text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-[4%]">
                     <button 
                         type="button"
                         onClick={() => setFilterHasObservations(!filterHasObservations)}
@@ -1651,12 +1749,12 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         <Eye size={9} className={filterHasObservations ? "text-white" : "text-blue-500"} />
                     </button>
                 </th>
-                <th className="px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-[14%]">Classificação</th>
-                <th className="px-2 py-1.5 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-[11%]">Estado</th>
-                <th className="px-1.5 py-1.5 w-[48px] text-center sticky right-0 bg-slate-100 dark:bg-slate-900 z-10 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                <th className="px-2 py-1.5 text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-[14%]">Classificação</th>
+                <th className="px-2 py-1.5 text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center w-[11%]">Estado</th>
+                <th className="px-1.5 py-1.5 w-[48px] text-center sticky right-0 bg-slate-100 dark:bg-slate-900 z-10 text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   <div className="flex items-center justify-center gap-0.5">
                     {user?.role === 'admin' && onArchiveOrder && (
-                      <span className="hidden xl:inline text-[8.5px] text-slate-500 dark:text-slate-400 font-bold uppercase transition-colors">Ações</span>
+                      <span className="hidden xl:inline text-[9.5px] text-slate-500 dark:text-slate-400 font-bold uppercase transition-colors">Ações</span>
                     )}
                     <button
                       onClick={(e) => {
@@ -1673,7 +1771,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-950 transition-colors">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-950 text-[10.5px] transition-colors">
               {paginatedGroups.map((group, index) => {
                 const isExpanded = expandedDocNrs.has(group.docNr);
                 const isAllGroupSelected = isDocGroupSelected(group);
@@ -1695,25 +1793,23 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                       className={`hover:bg-blue-50/70 dark:hover:bg-slate-900/80 transition-colors group cursor-pointer scroll-mt-20 border-b border-slate-100 dark:border-slate-800/80 ${
                         group.isArchived ? 'opacity-50 bg-slate-50 dark:bg-slate-900/50' : ''
                       } ${
-                        isAllGroupSelected || isPartialGroupSelected ? 'bg-blue-50/40 dark:bg-slate-900/40' : ''
+                        isAllGroupSelected || isPartialGroupSelected ? 'bg-blue-50/60 dark:bg-blue-950/25' : ''
                       } ${
                         isFocused ? 'ring-2 ring-inset ring-blue-500 bg-blue-50/30' : ''
                       } ${
                         isExpanded ? 'bg-blue-50/20 dark:bg-slate-900/40 font-medium' : ''
                       }`}
                     >
-                      {user?.permissions?.orders === 'write' && (
-                        <td className="px-2 py-1.5 align-middle text-center" onClick={(e) => e.stopPropagation()}>
-                          <input 
-                            type="checkbox" 
-                            checked={isAllGroupSelected} 
-                            ref={el => { if (el) el.indeterminate = isPartialGroupSelected; }}
-                            onChange={(e) => handleToggleDocSelect(group, e)}
-                            className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3.5 h-3.5 bg-white dark:bg-slate-800"
-                            title="Selecionar todas as linhas deste documento"
-                          />
-                        </td>
-                      )}
+                      <td className="px-2 py-1.5 align-middle text-center" onClick={(e) => e.stopPropagation()}>
+                        <input 
+                          type="checkbox" 
+                          checked={isAllGroupSelected} 
+                          ref={el => { if (el) el.indeterminate = isPartialGroupSelected; }}
+                          onChange={(e) => handleToggleDocSelect(group, e)}
+                          className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3.5 h-3.5 bg-white dark:bg-slate-800"
+                          title="Selecionar todas as linhas deste documento"
+                        />
+                      </td>
                       <td className="px-2 py-1.5 align-top">
                         <div className="flex items-start gap-1">
                           <button
@@ -1789,7 +1885,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                 </span>
                               )}
                             </div>
-                            <span className="text-[9.5px] text-slate-500 dark:text-slate-400 font-normal whitespace-nowrap block">
+                            <span className="text-[9px] text-slate-500 dark:text-slate-400 font-normal whitespace-nowrap block">
                               PO: {group.po ? <HighlightText text={group.po} highlight={highlights} /> : '-'}
                             </span>
                           </div>
@@ -1797,15 +1893,15 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                       </td>
                       <td className="px-2 py-1.5 align-top">
                         <div className="flex flex-col gap-0.5 min-w-0">
-                          <span className="text-[11px] font-semibold text-slate-900 dark:text-white leading-tight block truncate" title={group.clientName}>
+                          <span className="text-[10.5px] font-semibold text-slate-900 dark:text-white leading-tight block truncate" title={group.clientName}>
                             {group.clientName ? <HighlightText text={group.clientName.toUpperCase()} highlight={highlights} /> : <span className="text-slate-300 italic">Sem Cliente</span>}
                             {group.comercial && (
-                              <span className="ml-1 text-[9.5px] text-blue-600 dark:text-blue-400 font-medium">
+                              <span className="ml-1 text-[9px] text-blue-600 dark:text-blue-400 font-medium">
                                 ({<HighlightText text={group.comercial.toUpperCase()} highlight={highlights} />})
                               </span>
                             )}
                           </span>
-                          <div className="text-[9.5px] text-slate-500 dark:text-slate-400 font-normal truncate">
+                          <div className="text-[9px] text-slate-500 dark:text-slate-400 font-normal truncate">
                             <HighlightText text={group.referenceSummary} highlight={highlights} />
                           </div>
                         </div>
@@ -1864,10 +1960,10 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         <span className="text-[10.5px] font-semibold text-slate-900 dark:text-slate-100 block">
                           {group.totalQtyRequested.toLocaleString('pt-PT')} <span className="text-[8.5px] text-slate-500 dark:text-slate-400 font-normal">UN</span>
                         </span>
-                        <span className="text-[9.5px] text-slate-500 dark:text-slate-400 font-normal block">
+                        <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-normal block">
                           Aberto: {group.totalQtyOpen.toLocaleString('pt-PT')}
                         </span>
-                        <span className="text-[9.5px] text-slate-500 dark:text-slate-400 font-normal flex items-center gap-1 mt-0.5">
+                        <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-normal flex items-center gap-1 mt-0.5">
                           <Calendar size={9} className="text-slate-400" /> {formatDate(group.requestedDate)}
                           {(group.generalPredictedDate || group.mainOrder.generalPredictedDate) && (
                             <span 
@@ -1890,14 +1986,14 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         <div className="flex flex-col items-center justify-center gap-0.5">
                           {(group.generalClassification || group.mainOrder.generalClassification || group.mainOrder.sectorStopReasons?.['planeamento']) ? (
                             <span 
-                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8.5px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-900/60 max-w-full truncate"
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9.5px] font-medium bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200/80 dark:border-amber-900/60 max-w-full truncate"
                               title={group.generalClassification || group.mainOrder.generalClassification || group.mainOrder.sectorStopReasons?.['planeamento']}
                             >
                               <Tag size={8} className="shrink-0 text-amber-500" />
                               <span className="truncate">{group.generalClassification || group.mainOrder.generalClassification || group.mainOrder.sectorStopReasons?.['planeamento']}</span>
                             </span>
                           ) : (
-                            <span className="text-[8.5px] text-slate-500 dark:text-slate-400 italic">
+                            <span className="text-[9.5px] text-slate-500 dark:text-slate-400 italic">
                               Sem classificação
                             </span>
                           )}
@@ -1949,7 +2045,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                     {/* Subtabela de itens expandidos ao clicar no documento */}
                     {isExpanded && (
                       <tr className="bg-slate-50/70 dark:bg-slate-900/60 border-b border-blue-200 dark:border-blue-900/40">
-                        <td colSpan={user?.permissions?.orders === 'write' ? 10 : 9} className="p-0">
+                        <td colSpan={10} className="p-0">
                           <div className="p-2 pl-4 bg-gradient-to-r from-blue-50/40 via-slate-50/30 to-transparent dark:from-slate-900/50 dark:via-slate-900/30 dark:to-transparent border-l-4 border-l-blue-500 space-y-1">
                             <div className="flex items-center justify-between">
                               <span className="text-[8.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1">
@@ -1961,10 +2057,10 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                               </span>
                             </div>
 
-                            <table className="w-full text-left text-[10.5px] bg-white dark:bg-slate-950 rounded border border-slate-200 dark:border-slate-800 shadow-2xs table-fixed">
+                            <table className="w-full text-left text-[9.5px] bg-white dark:bg-slate-950 rounded border border-slate-200 dark:border-slate-800 shadow-2xs table-fixed">
                               <thead className="bg-slate-100/90 dark:bg-slate-900/90 text-[8.5px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-800">
                                 <tr>
-                                  <th className={`px-2 py-1 ${user?.permissions?.orders === 'write' ? 'w-[66px]' : 'w-[46px]'} text-center`}>Item</th>
+                                  <th className="px-2 py-1 w-[66px] text-center">Item</th>
                                   <th className="px-2.5 py-1 w-[25%]">Referência & Descrição</th>
                                   <th className="px-2 py-1 w-[12%]">Cor</th>
                                   <th className="px-2 py-1 w-[12%]">Medida</th>
@@ -2000,16 +2096,14 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                     >
                                     <td className="px-2 py-1 text-center font-bold text-slate-400 text-[9.5px]">
                                       <div className="flex items-center justify-center gap-1">
-                                        {user?.permissions?.orders === 'write' && (
-                                          <input
-                                            type="checkbox"
-                                            checked={isItemSelected}
-                                            onClick={(e) => e.stopPropagation()}
-                                            onChange={(e) => handleToggleItemSelect(item.id, e)}
-                                            className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3 h-3 bg-white dark:bg-slate-800"
-                                            title="Selecionar este item"
-                                          />
-                                        )}
+                                        <input
+                                          type="checkbox"
+                                          checked={isItemSelected}
+                                          onClick={(e) => e.stopPropagation()}
+                                          onChange={(e) => handleToggleItemSelect(item.id, e)}
+                                          className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3 h-3 bg-white dark:bg-slate-800"
+                                          title="Selecionar este item"
+                                        />
                                         <span>#{item.itemNr || idx + 1}</span>
                                       </div>
                                     </td>
@@ -2035,7 +2129,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                         {item.sizeDesc || item.size || '-'}
                                       </div>
                                     </td>
-                                    <td className="px-2 py-1 text-slate-500 dark:text-slate-400 uppercase text-[9px]">
+                                    <td className="px-2 py-1 text-slate-500 dark:text-slate-400 uppercase text-[9.5px]">
                                       <div className="truncate">
                                         {item.family || '-'}
                                       </div>
@@ -2055,7 +2149,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                       )}
                                     </td>
                                     <td className="px-2 py-1 text-center">
-                                      {getStatusBadge(item)}
+                                      {getStatusBadge(item, true)}
                                     </td>
                                     <td className="px-2 py-1 text-center" onClick={(e) => e.stopPropagation()}>
                                       <button
@@ -2130,17 +2224,15 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                 {/* Linha 1: DocNr + Flags + Status */}
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    {user?.permissions?.orders === 'write' && (
-                      <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                        <input 
-                          type="checkbox" 
-                          checked={isGroupSelected} 
-                          ref={el => { if (el) el.indeterminate = isGroupPartial; }}
-                          onChange={(e) => handleToggleDocSelect(group, e)}
-                          className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3.5 h-3.5 bg-white dark:bg-slate-800"
-                        />
-                      </div>
-                    )}
+                    <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                      <input 
+                        type="checkbox" 
+                        checked={isGroupSelected} 
+                        ref={el => { if (el) el.indeterminate = isGroupPartial; }}
+                        onChange={(e) => handleToggleDocSelect(group, e)}
+                        className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3.5 h-3.5 bg-white dark:bg-slate-800"
+                      />
+                    </div>
 
                     {/* Bandeira Prioridade & Manual */}
                     <div className="flex items-center gap-1 shrink-0 relative" onClick={(e) => e.stopPropagation()}>
@@ -2393,6 +2485,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                     <div className="space-y-1">
                       {group.items.map((item, itemIdx) => {
                         const isItemArchived = group.isArchived || isOrderDocumentArchived(item, archivedDocNrs);
+                        const isItemSelected = selectedOrderIds.has(item.id);
                         return (
                         <div 
                           key={item.id}
@@ -2401,10 +2494,18 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                             e.preventDefault();
                             onViewDetails(item);
                           }}
-                          className={`p-2 bg-slate-50 dark:bg-slate-850/60 hover:bg-blue-50/50 dark:hover:bg-slate-800 rounded-lg border border-slate-100 dark:border-slate-800 transition-colors cursor-pointer flex flex-col gap-1 active:scale-99 ${isItemArchived ? 'opacity-65' : ''}`}
+                          className={`p-2 hover:bg-blue-50/50 dark:hover:bg-slate-800 rounded-lg border transition-colors cursor-pointer flex flex-col gap-1 active:scale-99 ${isItemArchived ? 'opacity-65 ' : ''}${isItemSelected ? 'bg-blue-50/70 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700' : 'bg-slate-50 dark:bg-slate-850/60 border-slate-100 dark:border-slate-800'}`}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isItemSelected}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => handleToggleItemSelect(item.id, e)}
+                                className="rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 cursor-pointer w-3.5 h-3.5 bg-white dark:bg-slate-800 shrink-0"
+                                title="Selecionar este item"
+                              />
                               <span className="text-[9px] font-black text-slate-400 bg-white dark:bg-slate-800 px-1 rounded border border-slate-200 dark:border-slate-700 shrink-0">
                                 #{item.itemNr || itemIdx + 1}
                               </span>
@@ -2527,99 +2628,103 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
             </button>
           </div>
 
-          <div className="w-full md:w-px h-px md:h-6 bg-slate-800 my-1 md:my-0"></div>
+          {user?.permissions?.orders === 'write' && (
+            <>
+              <div className="w-full md:w-px h-px md:h-6 bg-slate-800 my-1 md:my-0"></div>
 
-          {/* Core Bulk Action Options */}
-          <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-center">
-            {/* Priority Select */}
-            {onUpdatePriority && (
-              <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
-                <Flag size={14} className="text-slate-400" />
-                <select
-                  className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer"
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value !== "") {
-                      handleBulkPriority(Number(e.target.value));
-                      e.target.value = "";
-                    }
-                  }}
-                >
-                  <option value="" disabled className="bg-slate-900 text-slate-400">Prioridade...</option>
-                  <option value="1" className="bg-slate-900 text-red-400 font-bold">Alta</option>
-                  <option value="2" className="bg-slate-900 text-orange-400 font-bold">Média</option>
-                  <option value="3" className="bg-slate-900 text-yellow-500 font-bold">Baixa</option>
-                  <option value="0" className="bg-slate-900 text-slate-300">Sem Prioridade</option>
-                </select>
-              </div>
-            )}
+              {/* Core Bulk Action Options */}
+              <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-center">
+                {/* Priority Select */}
+                {onUpdatePriority && (
+                  <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
+                    <Flag size={14} className="text-slate-400" />
+                    <select
+                      className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value !== "") {
+                          handleBulkPriority(Number(e.target.value));
+                          e.target.value = "";
+                        }
+                      }}
+                    >
+                      <option value="" disabled className="bg-slate-900 text-slate-400">Prioridade...</option>
+                      <option value="1" className="bg-slate-900 text-red-400 font-bold">Alta</option>
+                      <option value="2" className="bg-slate-900 text-orange-400 font-bold">Média</option>
+                      <option value="3" className="bg-slate-900 text-yellow-500 font-bold">Baixa</option>
+                      <option value="0" className="bg-slate-900 text-slate-300">Sem Prioridade</option>
+                    </select>
+                  </div>
+                )}
 
-            {/* Classification Option */}
-            {onUpdateStopReason && (
-              <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
-                <Tag size={14} className="text-slate-400" />
-                <select
-                  className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer max-w-[140px]"
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value !== "") {
-                      handleBulkStopReason(e.target.value);
-                      e.target.value = "";
-                    }
-                  }}
-                >
-                  <option value="" disabled className="bg-slate-900 text-slate-400">Classificação...</option>
-                  <option value="none" className="bg-slate-900 text-rose-400 font-bold">Limpar Classificação</option>
-                  {allReasonOptions.map(reason => (
-                    <option key={reason} value={reason} className="bg-slate-900 text-slate-200">{reason}</option>
-                  ))}
-                </select>
-              </div>
-            )}
+                {/* Classification Option */}
+                {onUpdateStopReason && (
+                  <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
+                    <Tag size={14} className="text-slate-400" />
+                    <select
+                      className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer max-w-[140px]"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value !== "") {
+                          handleBulkStopReason(e.target.value);
+                          e.target.value = "";
+                        }
+                      }}
+                    >
+                      <option value="" disabled className="bg-slate-900 text-slate-400">Classificação...</option>
+                      <option value="none" className="bg-slate-900 text-rose-400 font-bold">Limpar Classificação</option>
+                      {allReasonOptions.map(reason => (
+                        <option key={reason} value={reason} className="bg-slate-900 text-slate-200">{reason}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
 
-            {/* Manual Confection M Toggle */}
-            {onUpdateManual && (
-              <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
-                <span className="text-[10.5px] font-black text-indigo-400">M</span>
-                <select
-                  className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer"
-                  value=""
-                  onChange={(e) => {
-                    if (e.target.value !== "") {
-                      handleBulkManual(e.target.value === "true");
-                      e.target.value = "";
-                    }
-                  }}
-                >
-                  <option value="" disabled className="bg-slate-900 text-slate-400">Confeção Manual...</option>
-                  <option value="true" className="bg-slate-900 text-slate-200">Sim (Manual)</option>
-                  <option value="false" className="bg-slate-900 text-slate-200">Não (Auto)</option>
-                </select>
-              </div>
-            )}
+                {/* Manual Confection M Toggle */}
+                {onUpdateManual && (
+                  <div className="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-700/50 hover:border-slate-600 transition-colors">
+                    <span className="text-[10.5px] font-black text-indigo-400">M</span>
+                    <select
+                      className="bg-transparent outline-none text-[10.5px] font-bold text-slate-200 cursor-pointer"
+                      value=""
+                      onChange={(e) => {
+                        if (e.target.value !== "") {
+                          handleBulkManual(e.target.value === "true");
+                          e.target.value = "";
+                        }
+                      }}
+                    >
+                      <option value="" disabled className="bg-slate-900 text-slate-400">Confeção Manual...</option>
+                      <option value="true" className="bg-slate-900 text-slate-200">Sim (Manual)</option>
+                      <option value="false" className="bg-slate-900 text-slate-200">Não (Auto)</option>
+                    </select>
+                  </div>
+                )}
 
-            {/* Admin Archive Actions */}
-            {user?.role === 'admin' && onArchiveOrder && (
-              <div className="flex items-center gap-2 border-l border-slate-800 md:pl-2">
-                <button
-                  onClick={() => setBulkArchiveConfirm(true)}
-                  className="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600 border border-amber-500/30 hover:border-amber-500 text-amber-300 hover:text-white rounded-xl text-[10.5px] font-bold flex items-center gap-1.5 transition-all"
-                  title="Arquivar encomendas selecionadas"
-                >
-                  <Archive size={14} />
-                  <span>Arquivar</span>
-                </button>
-                <button
-                  onClick={() => setBulkUnarchiveConfirm(true)}
-                  className="px-3 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-[10.5px] font-bold flex items-center gap-1.5 transition-all"
-                  title="Desarquivar encomendas selecionadas"
-                >
-                  <ArchiveRestore size={14} />
-                  <span>Desarquivar</span>
-                </button>
+                {/* Admin Archive Actions */}
+                {user?.role === 'admin' && onArchiveOrder && (
+                  <div className="flex items-center gap-2 border-l border-slate-800 md:pl-2">
+                    <button
+                      onClick={() => setBulkArchiveConfirm(true)}
+                      className="px-3 py-1.5 bg-amber-600/20 hover:bg-amber-600 border border-amber-500/30 hover:border-amber-500 text-amber-300 hover:text-white rounded-xl text-[10.5px] font-bold flex items-center gap-1.5 transition-all"
+                      title="Arquivar encomendas selecionadas"
+                    >
+                      <Archive size={14} />
+                      <span>Arquivar</span>
+                    </button>
+                    <button
+                      onClick={() => setBulkUnarchiveConfirm(true)}
+                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-700 rounded-xl text-[10.5px] font-bold flex items-center gap-1.5 transition-all"
+                      title="Desarquivar encomendas selecionadas"
+                    >
+                      <ArchiveRestore size={14} />
+                      <span>Desarquivar</span>
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </>
+          )}
           </div>
         </div>
       )}
