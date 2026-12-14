@@ -31,7 +31,6 @@ import {
 } from 'lucide-react';
 import { User, Order } from '../types';
 import { SECTORS } from '../constants';
-import { formatDate } from '../utils/formatters';
 import { PWAInstallButton } from './PWAInstallButton';
 import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 import {
@@ -516,15 +515,18 @@ const Layout: React.FC<LayoutProps> = ({ children, activeView, setActiveView, on
   };
 
   const viewTransitionKey = activeView.startsWith('config') ? 'config' : activeView;
-  const [lastViewKey, setLastViewKey] = React.useState(viewTransitionKey);
-  const [slideDirection, setSlideDirection] = React.useState<'forward' | 'backward'>('forward');
-
-  if (viewTransitionKey !== lastViewKey) {
-    const prevIdx = getViewOrderIndex(lastViewKey);
+  const prevViewKeyRef = React.useRef(viewTransitionKey);
+  const slideDirection = React.useMemo<'forward' | 'backward'>(() => {
+    const prevKey = prevViewKeyRef.current;
+    if (prevKey === viewTransitionKey) return 'forward';
+    const prevIdx = getViewOrderIndex(prevKey);
     const nextIdx = getViewOrderIndex(viewTransitionKey);
-    setSlideDirection(nextIdx >= prevIdx ? 'forward' : 'backward');
-    setLastViewKey(viewTransitionKey);
-  }
+    return nextIdx >= prevIdx ? 'forward' : 'backward';
+  }, [viewTransitionKey]);
+
+  React.useEffect(() => {
+    prevViewKeyRef.current = viewTransitionKey;
+  }, [viewTransitionKey]);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

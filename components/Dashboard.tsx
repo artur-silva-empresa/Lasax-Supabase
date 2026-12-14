@@ -5,8 +5,8 @@ import {
   PieChart, Pie, Cell, Legend
 } from 'recharts';
 import { SafeResponsiveContainer as ResponsiveContainer } from './SafeResponsiveContainer';
-import { TrendingUp, AlertCircle, Calendar, CheckCircle2, BarChart3, Database, Clock } from 'lucide-react';
-import { Order, DashboardKPIs, LastErpUploadInfo, User } from '../types';
+import { TrendingUp, AlertCircle, Calendar, CheckCircle2, Database, Clock } from 'lucide-react';
+import { Order, LastErpUploadInfo, User } from '../types';
 import { calculateKPIs, getWeekRange } from '../services/dataService';
 import { SECTORS } from '../constants';
 import { ActiveFilterType } from './OrderTable';
@@ -557,10 +557,13 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                   <Tooltip 
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9', fontFamily: 'Inter, sans-serif' }} 
                     itemStyle={{ color: '#e2e8f0', fontSize: '10.5px', fontFamily: 'Inter, sans-serif' }}
-                    formatter={(value: number, name: string) => [
-                      `${value.toLocaleString('pt-PT')} Documentos (${((value / (onTimeVsDelayData.totalDocs || 1)) * 100).toFixed(1)}%)`,
-                      name
-                    ]}
+                    formatter={(value, name) => {
+                      const num = Number(value ?? 0);
+                      return [
+                        `${num.toLocaleString('pt-PT')} Documentos (${((num / (onTimeVsDelayData.totalDocs || 1)) * 100).toFixed(1)}%)`,
+                        String(name ?? '')
+                      ];
+                    }}
                   />
                   <Legend 
                     verticalAlign="bottom" 
@@ -841,7 +844,7 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
                     contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)', backgroundColor: '#1e293b', color: '#f1f5f9' }} 
                     itemStyle={{ color: '#e2e8f0' }}
                     labelStyle={{ color: '#94a3b8' }}
-                    formatter={(value: number) => [`${value}%`, 'Concluído']}
+                    formatter={(value) => [`${Number(value ?? 0)}%`, 'Concluído']}
                   />
                   <Bar dataKey="value" radius={[4, 4, 0, 0]} barSize={32} name="Concluído">
                     {sectorCompletionData.map((entry, index) => (

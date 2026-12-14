@@ -21,9 +21,9 @@ import {
   UNIVERSAL_PRIORITY_OPTIONS,
   getSearchHighlightClasses,
   getSearchIconHighlightClass,
-  getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
+import MultiSelectFilterDropdown from './MultiSelectFilterDropdown';
 
 export interface UniversalFilterBarProps {
   filters: UniversalListingFilters;
@@ -35,13 +35,13 @@ export interface UniversalFilterBarProps {
   onNextWeek: () => void;
   onHasObservationsChange: (val: boolean) => void;
   onManualChange: (val: boolean) => void;
-  onPriorityChange: (val: string) => void;
-  onDocSeriesChange: (val: string) => void;
-  onClientChange: (val: string) => void;
-  onComercialChange: (val: string) => void;
+  onPriorityChange: (val: string[]) => void;
+  onDocSeriesChange: (val: string[]) => void;
+  onClientChange: (val: string[]) => void;
+  onComercialChange: (val: string[]) => void;
   onFamiliesChange: (val: string[]) => void;
-  onReferenceChange: (val: string) => void;
-  onStatusChange: (val: string) => void;
+  onReferenceChange: (val: string[]) => void;
+  onStatusChange: (val: string[]) => void;
   onArchivedChange: (val: 'all' | 'active' | 'archived') => void;
   onResetFilters: () => void;
   hasActiveFilters: boolean;
@@ -100,17 +100,17 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
 }) => {
   const {
     searchTerm,
-    filterDocSeries,
-    filterClient,
-    filterComercial,
-    filterReference,
+    filterDocSeries = [],
+    filterClient = [],
+    filterComercial = [],
+    filterReference = [],
     filterFamilies = [],
-    filterStatus,
-    filterPriority,
+    filterStatus = [],
+    filterPriority = [],
     filterManual,
     filterHasObservations,
     filterWeekMode,
-    filterArchived,
+    filterArchived = 'active',
   } = filters;
 
   const SEARCH_DEBOUNCE_MS = 650;
@@ -344,115 +344,61 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
             <span>Conf. Manual</span>
           </button>
 
-          {/* Filtro Prioridade */}
-          <div
-            className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(
-              filterPriority !== 'All'
-            )}`}
-          >
-            <Flag
-              size={12}
-              className={`shrink-0 ${
-                filterPriority !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
-              }`}
-            />
-            <select
-              value={filterPriority}
-              onChange={(e) => onPriorityChange(e.target.value)}
-              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
-            >
-              {UNIVERSAL_PRIORITY_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id} className="dark:bg-slate-900">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Filtro Prioridade (Múltipla Seleção) */}
+          <MultiSelectFilterDropdown
+            options={UNIVERSAL_PRIORITY_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+            selectedValues={filterPriority}
+            onChange={onPriorityChange}
+            allLabel="Todas Prioridades"
+            pluralLabel="Prioridades"
+            headerTitle="Prioridade"
+            icon={Flag}
+            searchPlaceholder="Procurar prioridade..."
+            size="sm"
+          />
 
-          {/* Filtro Série */}
-          <div
-            className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(
-              filterDocSeries !== 'All'
-            )}`}
-          >
-            <FileText
-              size={12}
-              className={
-                filterDocSeries !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
-              }
-            />
-            <select
-              value={filterDocSeries}
-              onChange={(e) => onDocSeriesChange(e.target.value)}
-              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
-            >
-              <option value="All" className="dark:bg-slate-900">
-                Todas Séries
-              </option>
-              {seriesOptions.map((s) => (
-                <option key={s} value={s} className="dark:bg-slate-900">
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Filtro Série (Múltipla Seleção) */}
+          <MultiSelectFilterDropdown
+            options={seriesOptions}
+            selectedValues={filterDocSeries}
+            onChange={onDocSeriesChange}
+            allLabel="Todas Séries"
+            pluralLabel="Séries"
+            headerTitle="Série"
+            icon={FileText}
+            searchPlaceholder="Procurar série..."
+            emptyOptionsText="Nenhuma série encontrada"
+            size="sm"
+          />
 
-          {/* Filtro Cliente */}
-          <div
-            className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(
-              filterClient !== 'All'
-            )}`}
-          >
-            <Users
-              size={12}
-              className={
-                filterClient !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
-              }
-            />
-            <select
-              value={filterClient}
-              onChange={(e) => onClientChange(e.target.value)}
-              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer max-w-[140px] truncate"
-            >
-              <option value="All" className="dark:bg-slate-900">
-                Todos Clientes
-              </option>
-              {clientOptions.map((c) => (
-                <option key={c} value={c} className="dark:bg-slate-900">
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Filtro Cliente (Múltipla Seleção) */}
+          <MultiSelectFilterDropdown
+            options={clientOptions}
+            selectedValues={filterClient}
+            onChange={onClientChange}
+            allLabel="Todos Clientes"
+            pluralLabel="Clientes"
+            headerTitle="Cliente"
+            icon={Users}
+            searchPlaceholder="Procurar cliente..."
+            emptyOptionsText="Nenhum cliente encontrado"
+            size="sm"
+          />
 
-          {/* Filtro Comercial */}
-          <div
-            className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(
-              filterComercial !== 'All'
-            )}`}
-          >
-            <Users
-              size={12}
-              className={
-                filterComercial !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
-              }
-            />
-            <select
-              value={filterComercial}
-              onChange={(e) => onComercialChange(e.target.value)}
-              disabled={comercialOptions.length === 0 && filterDocSeries === 'All'}
-              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer max-w-[130px] truncate"
-            >
-              <option value="All" className="dark:bg-slate-900">
-                Todos Comerciais
-              </option>
-              {comercialOptions.map((c) => (
-                <option key={c} value={c} className="dark:bg-slate-900">
-                  {c}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Filtro Comercial (Múltipla Seleção) */}
+          <MultiSelectFilterDropdown
+            options={comercialOptions}
+            selectedValues={filterComercial}
+            onChange={onComercialChange}
+            allLabel="Todos Comerciais"
+            pluralLabel="Comerciais"
+            headerTitle="Comercial"
+            icon={Users}
+            searchPlaceholder="Procurar comercial..."
+            emptyOptionsText="Nenhum comercial encontrado"
+            disabled={comercialOptions.length === 0 && filterDocSeries.length === 0}
+            size="sm"
+          />
 
           {/* Filtro Família (Múltipla Seleção) */}
           <FamilyFilterDropdown
@@ -462,88 +408,63 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
             size="sm"
           />
 
-          {/* Filtro Referência */}
-          <div
-            className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(
-              filterReference !== 'All'
-            )}`}
-          >
-            <Tag
-              size={12}
-              className={
-                filterReference !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
-              }
-            />
-            <select
-              value={filterReference}
-              onChange={(e) => onReferenceChange(e.target.value)}
-              disabled={referenceOptions.length === 0}
-              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer max-w-[130px] truncate"
-            >
-              <option value="All" className="dark:bg-slate-900">
-                Todas Referências
-              </option>
-              {referenceOptions.map((r) => (
-                <option key={r} value={r} className="dark:bg-slate-900">
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Filtro Referência (Múltipla Seleção) */}
+          <MultiSelectFilterDropdown
+            options={referenceOptions}
+            selectedValues={filterReference}
+            onChange={onReferenceChange}
+            allLabel="Todas Referências"
+            pluralLabel="Referências"
+            headerTitle="Referência"
+            icon={Tag}
+            searchPlaceholder="Procurar referência..."
+            emptyOptionsText="Nenhuma referência encontrada"
+            disabled={referenceOptions.length === 0 && filterReference.length === 0}
+            size="sm"
+          />
 
-          {/* Filtro Estado */}
-          <div
-            className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(
-              filterStatus !== 'All'
-            )}`}
-          >
-            <Filter
-              size={12}
-              className={
-                filterStatus !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
-              }
-            />
-            <select
-              value={filterStatus}
-              onChange={(e) => onStatusChange(e.target.value)}
-              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
-            >
-              {UNIVERSAL_STATUS_OPTIONS.map((opt) => (
-                <option key={opt.id} value={opt.id} className="dark:bg-slate-900">
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Filtro Estado (Múltipla Seleção) */}
+          <MultiSelectFilterDropdown
+            options={UNIVERSAL_STATUS_OPTIONS.map((opt) => ({ value: opt.id, label: opt.label }))}
+            selectedValues={filterStatus}
+            onChange={onStatusChange}
+            allLabel="Todos os Estados"
+            pluralLabel="Estados"
+            headerTitle="Estado"
+            icon={Filter}
+            searchPlaceholder="Procurar estado..."
+            size="sm"
+          />
 
-          {/* Filtro Arquivo (Ativas / Arquivadas / Todas) */}
-          <div
-            className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(
-              filterArchived !== 'active'
-            )}`}
-          >
-            <Archive
-              size={12}
-              className={`shrink-0 ${
-                filterArchived !== 'active' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'
-              }`}
-            />
-            <select
-              value={filterArchived}
-              onChange={(e) => onArchivedChange(e.target.value as 'all' | 'active' | 'archived')}
-              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
-            >
-              <option value="active" className="dark:bg-slate-900">
-                Ativas
-              </option>
-              <option value="archived" className="dark:bg-slate-900">
-                Arquivadas
-              </option>
-              <option value="all" className="dark:bg-slate-900">
-                Todas
-              </option>
-            </select>
-          </div>
+          {/* Filtro Arquivo (Ativas / Arquivadas / Todas com Múltipla Seleção) */}
+          <MultiSelectFilterDropdown
+            options={[
+              { value: 'active', label: 'Ativas' },
+              { value: 'archived', label: 'Arquivadas' },
+            ]}
+            selectedValues={filterArchived === 'all' ? ['active', 'archived'] : [filterArchived]}
+            onChange={(vals) => {
+              const hasActive = vals.includes('active');
+              const hasArchived = vals.includes('archived');
+              if (hasActive && hasArchived) {
+                onArchivedChange('all');
+              } else if (hasArchived) {
+                onArchivedChange('archived');
+              } else if (hasActive) {
+                onArchivedChange('active');
+              } else {
+                onArchivedChange('all');
+              }
+            }}
+            allLabel="Todas"
+            allSelectedLabel="Todas"
+            pluralLabel="Arquivo"
+            headerTitle="Arquivo"
+            icon={Archive}
+            isActiveOverride={filterArchived !== 'active'}
+            resetValues={['active']}
+            size="sm"
+          />
 
           {extraControls}
 

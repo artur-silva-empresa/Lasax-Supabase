@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, ChevronRight, Plus, Edit2, Trash2, Check, X, GripVertical } from 'lucide-react';
+import { Clock, ChevronRight, Plus, Edit2, Trash2, Check, X } from 'lucide-react';
 
 interface StopReasonsProps {
   hierarchy: any[];

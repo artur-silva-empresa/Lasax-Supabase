@@ -11,9 +11,8 @@ import Settings from './components/Settings';
 import StopReasons from './components/StopReasons';
 import Login from './components/Login';
 import { Order, User, LastErpUploadInfo, LastImportNewDocsInfo } from './types';
-import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB } from './services/dataService';
+import { loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB } from './services/dataService';
 import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOrderItemArchived, normalizeDocumentArchiveConsistency, setLocalArchiveOverride } from './utils/orderArchiveUtils';
-import { UniversalListingFilters } from './utils/listingFilterUtils';
 import { usePersistentUniversalFilters } from './hooks/useUniversalFilters';
 import {
   loadDismissedNotificationMap,
@@ -559,8 +558,10 @@ const App: React.FC = () => {
             
             // Collect changes from final order vs old order
             SECTORS.forEach(s => {
-                const oDate = oldDates[s.id] ? new Date(oldDates[s.id]).getTime() : null;
-                const fDate = finalDates[s.id] ? new Date(finalDates[s.id]).getTime() : null;
+                const rawOldDate = oldDates[s.id];
+                const rawFinalDate = finalDates[s.id];
+                const oDate = rawOldDate ? new Date(rawOldDate).getTime() : null;
+                const fDate = rawFinalDate ? new Date(rawFinalDate).getTime() : null;
                 
                 if (oDate !== fDate) {
                     historyArray.push({
@@ -1243,11 +1244,11 @@ const App: React.FC = () => {
   const handleNavigateToOrders = (filter: ActiveFilterType) => {
       setActiveDashboardFilter(filter);
       if (filter === 'LATE') {
-        updateUniversalFilters({ filterStatus: 'Atrasadas', filterDate: null });
+        updateUniversalFilters({ filterStatus: ['Atrasadas'], filterDate: null });
       } else if (filter === 'WEEK_DELIVERIES') {
-        updateUniversalFilters({ filterStatus: 'All', filterDate: new Date(), filterWeekMode: 'exact' });
+        updateUniversalFilters({ filterStatus: [], filterDate: new Date(), filterWeekMode: 'exact' });
       } else if (filter === 'WEEK_COMPLETED') {
-        updateUniversalFilters({ filterStatus: 'Concluídas', filterDate: new Date(), filterWeekMode: 'exact' });
+        updateUniversalFilters({ filterStatus: ['Concluídas'], filterDate: new Date(), filterWeekMode: 'exact' });
       }
       setActiveView('orders');
   };
@@ -1306,6 +1307,17 @@ const App: React.FC = () => {
     [orders, archivedDocNrs]
   );
 
+  React.useEffect(() => {
+    if (isLoading || !currentUser) return;
+    if (activeView === 'order-details' || activeView === 'stop-reasons' || activeView === 'none') return;
+    if (!canUserAccessView(currentUser, activeView)) {
+      const fallback = getFirstAvailableView(currentUser);
+      if (fallback && fallback !== activeView) {
+        setActiveView(fallback);
+      }
+    }
+  }, [isLoading, currentUser, activeView, canUserAccessView]);
+
   const renderContent = () => {
     if (isLoading) {
       return (
@@ -1323,11 +1335,7 @@ const App: React.FC = () => {
         // Permission Check
         const sectors = currentUser?.permissions?.sectors || {};
         const permission = sectors[sectorId] || 'none';
-        if (permission === 'none') {
-            const nextView = getFirstAvailableView(currentUser);
-            if (nextView !== activeView) {
-                setActiveView(nextView);
-            }
+        if (permission === 'none' || !sector) {
             return null;
         }
 
@@ -1338,7 +1346,7 @@ const App: React.FC = () => {
                         key={sector.id}
                         orders={orders} 
                         allOrders={orders}
-                        sector={sector!}
+                        sector={sector}
                         onViewDetails={handleViewDetails} 
                         onUpdateOrder={handleUpdateOrder}
                         onUpdateMultipleOrders={handleUpdateMultipleOrders}
@@ -1358,8 +1366,7 @@ const App: React.FC = () => {
     switch (activeView) {
       case 'dashboard':
         if (!currentUser?.permissions?.dashboard || currentUser?.permissions?.dashboard === 'none') {
-            const fallback = getFirstAvailableView(currentUser);
-            if (fallback !== 'dashboard') { setActiveView(fallback); return null; }
+            return null;
         }
         return (
           <Dashboard
@@ -1373,8 +1380,7 @@ const App: React.FC = () => {
         );
       case 'orders':
         if (!currentUser?.permissions?.orders || currentUser?.permissions?.orders === 'none') {
-            const fallback = getFirstAvailableView(currentUser);
-            if (fallback !== 'orders') { setActiveView(fallback); return null; }
+            return null;
         }
         return <OrderTable 
           orders={orders} 
@@ -1398,8 +1404,7 @@ const App: React.FC = () => {
       case 'order-position': {
         const posPerm = currentUser?.permissions?.orderPosition ?? currentUser?.permissions?.orders;
         if (!posPerm || posPerm === 'none') {
-            const fallback = getFirstAvailableView(currentUser);
-            if (fallback !== 'order-position') { setActiveView(fallback); return null; }
+            return null;
         }
         return (
           <OrderPosition 
@@ -1416,8 +1421,7 @@ const App: React.FC = () => {
       }
       case 'timeline':
         if (!currentUser?.permissions?.timeline || currentUser?.permissions?.timeline === 'none') {
-            const fallback = getFirstAvailableView(currentUser);
-            if (fallback !== 'timeline') { setActiveView(fallback); return null; }
+            return null;
         }
         return (
           <OrderTimeline
@@ -1435,13 +1439,12 @@ const App: React.FC = () => {
       case 'config-notifications':
       case 'config-users':
       case 'config-stop-reasons':
-      case 'config-export-columns':
+      case 'config-export-columns': {
         const resolvedTabConfig = activeView === 'config' ? 'general' : activeView.replace('config-', '');
         const hasConfigPerm = currentUser?.permissions?.config && currentUser?.permissions?.config !== 'none';
         const hasStopPerm = currentUser?.permissions?.stopReasons && currentUser?.permissions?.stopReasons !== 'none';
         if (!hasConfigPerm && !hasStopPerm) {
-            const fallback = getFirstAvailableView(currentUser);
-            if (fallback !== 'config') { setActiveView(fallback); return null; }
+            return null;
         }
         return (
           <Settings
@@ -1463,6 +1466,7 @@ const App: React.FC = () => {
             onUpdateDefaultStartView={(v) => setDefaultStartView(v)}
           />
         );
+      }
       case 'bottleneck':
         if (currentUser?.role !== 'admin') return null;
         return (

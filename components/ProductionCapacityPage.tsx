@@ -1,17 +1,17 @@
 import React from 'react';
 import {
-  Plus, Trash2, Edit2, Save, X, Search, ChevronDown, Info, Zap, Filter, CheckCircle2, Target
+  Plus, Trash2, Edit2, Save, X, Search, Info, Zap, Filter, CheckCircle2, Target
 } from 'lucide-react';
 import { Order, ProductionCapacity } from '../types';
 import { SECTORS } from '../constants';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 import FamilyFilterDropdown from './FamilyFilterDropdown';
+import MultiSelectFilterDropdown from './MultiSelectFilterDropdown';
 import {
   buildFamilyOptions,
   matchesFamilyFilter,
   getSearchHighlightClasses,
   getSearchIconHighlightClass,
-  getSelectFilterHighlightClasses,
 } from '../utils/listingFilterUtils';
 import { FILTER_BOX_SURFACE_CLASS } from './UniversalFilterBar';
 
@@ -56,7 +56,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [showForm, setShowForm] = React.useState(false);
   const [form, setForm] = React.useState<Omit<ProductionCapacity, 'id'>>(EMPTY_FORM);
-  const [filterSector, setFilterSector] = React.useState<string>('all');
+  const [filterSectors, setFilterSectors] = React.useState<string[]>([]);
   const [filterFamilies, setFilterFamilies] = React.useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('texflow_capacity_family_filters');
@@ -145,7 +145,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
 
   const filtered = React.useMemo(() => {
     return items.filter(c => {
-      if (filterSector !== 'all' && c.sectorId !== filterSector) return false;
+      if (filterSectors.length > 0 && !filterSectors.includes(c.sectorId)) return false;
       if (!matchesFamilyFilter(c.family, filterFamilies)) return false;
       if (debouncedSearch) {
         const s = debouncedSearch.toLowerCase();
@@ -159,7 +159,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
       }
       return true;
     });
-  }, [items, filterSector, filterFamilies, debouncedSearch]);
+  }, [items, filterSectors, filterFamilies, debouncedSearch]);
 
   const persistUpdate = (updated: ProductionCapacity[]) => {
     setItems(updated);
@@ -170,7 +170,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
 
   const handleAdd = () => {
     setEditingId(null);
-    setForm({ ...EMPTY_FORM, sectorId: filterSector !== 'all' ? filterSector : SECTORS[0].id });
+    setForm({ ...EMPTY_FORM, sectorId: filterSectors.length === 1 ? filterSectors[0] : SECTORS[0].id });
     setShowForm(true);
   };
 
@@ -274,7 +274,7 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
           >
             <Filter size={12} className={showMobileFilters ? "fill-white/20" : "text-slate-400"} />
             <span>{showMobileFilters ? "Ocultar" : "Filtrar"}</span>
-            {(search || filterSector !== 'all' || filterFamilies.length > 0) && (
+            {(search || filterSectors.length > 0 || filterFamilies.length > 0) && (
               <span className="w-2 h-2 rounded-full bg-amber-400"></span>
             )}
           </button>
@@ -318,19 +318,17 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                 )}
               </div>
 
-              <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterSector !== 'all')}`}>
-                <Filter size={12} className={`shrink-0 ${filterSector !== 'all' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
-                <select
-                  value={filterSector}
-                  onChange={e => setFilterSector(e.target.value)}
-                  className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
-                >
-                  <option value="all" className="dark:bg-slate-900">Todos os Sectores</option>
-                  {SECTORS.map(s => (
-                    <option key={s.id} value={s.id} className="dark:bg-slate-900">{s.name}</option>
-                  ))}
-                </select>
-              </div>
+              <MultiSelectFilterDropdown
+                options={SECTORS.map(s => ({ value: s.id, label: s.name }))}
+                selectedValues={filterSectors}
+                onChange={setFilterSectors}
+                allLabel="Todos os Sectores"
+                pluralLabel="Sectores"
+                headerTitle="Sector"
+                icon={Filter}
+                searchPlaceholder="Procurar sector..."
+                size="sm"
+              />
 
               <FamilyFilterDropdown
                 options={familyOptions}
@@ -339,12 +337,12 @@ const ProductionCapacityPage: React.FC<ProductionCapacityPageProps> = ({ capacit
                 size="sm"
               />
 
-              {(search || filterSector !== 'all' || filterFamilies.length > 0) && (
+              {(search || filterSectors.length > 0 || filterFamilies.length > 0) && (
                 <button
                   type="button"
                   onClick={() => {
                     setSearch('');
-                    setFilterSector('all');
+                    setFilterSectors([]);
                     setFilterFamilies([]);
                     if (onClearGlobalSearch) onClearGlobalSearch();
                   }}

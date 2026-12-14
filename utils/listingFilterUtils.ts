@@ -6,13 +6,13 @@ export type WeekFilterMode = 'exact' | 'cumulative';
 
 export interface UniversalListingFilters {
   searchTerm: string;
-  filterDocSeries: string;
-  filterClient: string;
-  filterComercial: string;
-  filterReference: string;
+  filterDocSeries: string[];
+  filterClient: string[];
+  filterComercial: string[];
+  filterReference: string[];
   filterFamilies: string[];
-  filterStatus: string;
-  filterPriority: string;
+  filterStatus: string[];
+  filterPriority: string[];
   filterManual: boolean;
   filterHasObservations: boolean;
   filterDate: Date | null;
@@ -29,13 +29,13 @@ export const FAMILY_FILTER_PRESET: string[] = [
 
 export const DEFAULT_UNIVERSAL_FILTERS: UniversalListingFilters = {
   searchTerm: '',
-  filterDocSeries: 'All',
-  filterClient: 'All',
-  filterComercial: 'All',
-  filterReference: 'All',
+  filterDocSeries: [],
+  filterClient: [],
+  filterComercial: [],
+  filterReference: [],
   filterFamilies: [],
-  filterStatus: 'All',
-  filterPriority: 'All',
+  filterStatus: [],
+  filterPriority: [],
   filterManual: false,
   filterHasObservations: false,
   filterDate: null,
@@ -94,7 +94,6 @@ export const matchesFamilyFilter = (
 };
 
 export const UNIVERSAL_STATUS_OPTIONS = [
-  { id: 'All', label: 'Todos os Estados' },
   { id: 'Atrasadas', label: 'Atrasadas' },
   { id: 'Em produção', label: 'Em produção' },
   { id: 'Concluídas', label: 'Concluídas' },
@@ -103,7 +102,6 @@ export const UNIVERSAL_STATUS_OPTIONS = [
 ];
 
 export const UNIVERSAL_PRIORITY_OPTIONS = [
-  { id: 'All', label: 'Todas Prioridades' },
   { id: 'Any', label: 'Com Prioridade (Qualquer)' },
   { id: '1', label: 'Prioridade 1 (Alta)' },
   { id: '2', label: 'Prioridade 2 (Média)' },
@@ -127,8 +125,34 @@ export const getOrderSeriesValue = (order: Order): string | null => {
   return explicit || null;
 };
 
-export const matchesUniversalStatus = (order: Order, filterStatus: string): boolean => {
-  if (!filterStatus || filterStatus === 'All') return true;
+export const matchesSeriesFilter = (
+  order: Order,
+  selectedSeries?: string | string[]
+): boolean => {
+  const list = Array.isArray(selectedSeries)
+    ? selectedSeries.filter(v => v && v !== 'All')
+    : selectedSeries && selectedSeries !== 'All'
+    ? [selectedSeries]
+    : [];
+  if (list.length === 0) return true;
+  const series = getOrderSeriesValue(order);
+  return Boolean(series && list.includes(series));
+};
+
+export const matchesExactStringFilter = (
+  value: string | undefined | null,
+  selected?: string | string[]
+): boolean => {
+  const list = Array.isArray(selected)
+    ? selected.filter(v => v && v !== 'All')
+    : selected && selected !== 'All'
+    ? [selected]
+    : [];
+  if (list.length === 0) return true;
+  return Boolean(value && list.includes(value));
+};
+
+const matchesSingleUniversalStatus = (order: Order, filterStatus: string): boolean => {
   const state = getOrderState(order);
   switch (filterStatus) {
     case 'Atrasadas':
@@ -151,22 +175,38 @@ export const matchesUniversalStatus = (order: Order, filterStatus: string): bool
   }
 };
 
+export const matchesUniversalStatus = (
+  order: Order,
+  filterStatus: string | string[]
+): boolean => {
+  const list = Array.isArray(filterStatus)
+    ? filterStatus.filter(v => v && v !== 'All')
+    : filterStatus && filterStatus !== 'All'
+    ? [filterStatus]
+    : [];
+  if (list.length === 0) return true;
+  return list.some(status => matchesSingleUniversalStatus(order, status));
+};
+
 export const matchesPriorityAndManual = (
   order: Order,
-  filterPriority: string,
+  filterPriority: string | string[],
   filterManual: boolean
 ): boolean => {
-  const hasPriorityFilter = filterPriority !== 'All';
+  const priorityList = Array.isArray(filterPriority)
+    ? filterPriority.filter(v => v && v !== 'All')
+    : filterPriority && filterPriority !== 'All'
+    ? [filterPriority]
+    : [];
+  const hasPriorityFilter = priorityList.length > 0;
   const hasManualFilter = filterManual;
 
   let matchesPriority = true;
   if (hasPriorityFilter) {
     const p = order.priority || 0;
-    if (filterPriority === 'Any') {
-      matchesPriority = p > 0;
-    } else {
-      matchesPriority = p.toString() === filterPriority;
-    }
+    matchesPriority = priorityList.some(fp =>
+      fp === 'Any' ? p > 0 : p.toString() === fp
+    );
   }
 
   let matchesManual = true;
@@ -250,13 +290,13 @@ export const hasOrderAnyObservation = (order: Order): boolean => {
 export const hasActiveUniversalFilters = (f: UniversalListingFilters): boolean => {
   return (
     f.searchTerm !== '' ||
-    f.filterDocSeries !== 'All' ||
-    f.filterClient !== 'All' ||
-    f.filterComercial !== 'All' ||
-    f.filterReference !== 'All' ||
+    (f.filterDocSeries && f.filterDocSeries.length > 0) ||
+    (f.filterClient && f.filterClient.length > 0) ||
+    (f.filterComercial && f.filterComercial.length > 0) ||
+    (f.filterReference && f.filterReference.length > 0) ||
     (f.filterFamilies && f.filterFamilies.length > 0) ||
-    f.filterStatus !== 'All' ||
-    f.filterPriority !== 'All' ||
+    (f.filterStatus && f.filterStatus.length > 0) ||
+    (f.filterPriority && f.filterPriority.length > 0) ||
     f.filterManual ||
     f.filterHasObservations ||
     f.filterDate !== null ||
@@ -269,13 +309,13 @@ export const countActiveUniversalFilters = (f: UniversalListingFilters): number 
   let count = 0;
   if (f.searchTerm) count++;
   if (f.filterDate) count++;
-  if (f.filterPriority !== 'All') count++;
-  if (f.filterDocSeries !== 'All') count++;
-  if (f.filterClient !== 'All') count++;
-  if (f.filterComercial !== 'All') count++;
-  if (f.filterReference !== 'All') count++;
+  if (f.filterPriority && f.filterPriority.length > 0) count++;
+  if (f.filterDocSeries && f.filterDocSeries.length > 0) count++;
+  if (f.filterClient && f.filterClient.length > 0) count++;
+  if (f.filterComercial && f.filterComercial.length > 0) count++;
+  if (f.filterReference && f.filterReference.length > 0) count++;
   if (f.filterFamilies && f.filterFamilies.length > 0) count++;
-  if (f.filterStatus !== 'All') count++;
+  if (f.filterStatus && f.filterStatus.length > 0) count++;
   if (f.filterArchived !== 'active') count++;
   if (f.filterManual) count++;
   if (f.filterHasObservations) count++;
@@ -283,6 +323,26 @@ export const countActiveUniversalFilters = (f: UniversalListingFilters): number 
 };
 
 export const UNIVERSAL_FILTERS_STORAGE_KEY = 'texflow_universal_filters';
+
+const parseMultiSelectField = (rawVal: unknown, normalizeSpaces = false): string[] => {
+  if (Array.isArray(rawVal)) {
+    return Array.from(
+      new Set(
+        rawVal
+          .filter((v): v is string => typeof v === 'string')
+          .map(v => (normalizeSpaces ? v.replace(/\s+/g, ' ').trim() : v.trim()))
+          .filter(v => v !== '' && v !== 'All')
+      )
+    );
+  }
+  if (typeof rawVal === 'string') {
+    const clean = normalizeSpaces ? rawVal.replace(/\s+/g, ' ').trim() : rawVal.trim();
+    if (clean !== '' && clean !== 'All') {
+      return [clean];
+    }
+  }
+  return [];
+};
 
 export const deserializeUniversalFilters = (raw: unknown): UniversalListingFilters => {
   if (!raw || typeof raw !== 'object') {
@@ -303,25 +363,15 @@ export const deserializeUniversalFilters = (raw: unknown): UniversalListingFilte
   const archivedMode: ArchiveFilterMode =
     obj.filterArchived === 'archived' || obj.filterArchived === 'all' ? obj.filterArchived : 'active';
 
-  const parsedFamilies: string[] = Array.isArray(obj.filterFamilies)
-    ? Array.from(
-        new Set(
-          obj.filterFamilies
-            .filter((v): v is string => typeof v === 'string' && v.trim() !== '')
-            .map(v => v.replace(/\s+/g, ' ').trim())
-        )
-      )
-    : DEFAULT_UNIVERSAL_FILTERS.filterFamilies;
-
   return {
     searchTerm: typeof obj.searchTerm === 'string' ? obj.searchTerm : DEFAULT_UNIVERSAL_FILTERS.searchTerm,
-    filterDocSeries: typeof obj.filterDocSeries === 'string' ? obj.filterDocSeries : DEFAULT_UNIVERSAL_FILTERS.filterDocSeries,
-    filterClient: typeof obj.filterClient === 'string' ? obj.filterClient : DEFAULT_UNIVERSAL_FILTERS.filterClient,
-    filterComercial: typeof obj.filterComercial === 'string' ? obj.filterComercial : DEFAULT_UNIVERSAL_FILTERS.filterComercial,
-    filterReference: typeof obj.filterReference === 'string' ? obj.filterReference : DEFAULT_UNIVERSAL_FILTERS.filterReference,
-    filterFamilies: parsedFamilies,
-    filterStatus: typeof obj.filterStatus === 'string' ? obj.filterStatus : DEFAULT_UNIVERSAL_FILTERS.filterStatus,
-    filterPriority: typeof obj.filterPriority === 'string' ? obj.filterPriority : DEFAULT_UNIVERSAL_FILTERS.filterPriority,
+    filterDocSeries: parseMultiSelectField(obj.filterDocSeries),
+    filterClient: parseMultiSelectField(obj.filterClient),
+    filterComercial: parseMultiSelectField(obj.filterComercial),
+    filterReference: parseMultiSelectField(obj.filterReference),
+    filterFamilies: parseMultiSelectField(obj.filterFamilies, true),
+    filterStatus: parseMultiSelectField(obj.filterStatus),
+    filterPriority: parseMultiSelectField(obj.filterPriority),
     filterManual: typeof obj.filterManual === 'boolean' ? obj.filterManual : DEFAULT_UNIVERSAL_FILTERS.filterManual,
     filterHasObservations:
       typeof obj.filterHasObservations === 'boolean'
@@ -425,28 +475,31 @@ export const buildExportFilterTokens = (
   pushToken(globalSearchTerm);
   pushToken(filters.searchTerm);
 
-  if (filters.filterClient && filters.filterClient !== 'All') {
-    pushToken(filters.filterClient);
+  if (filters.filterClient && filters.filterClient.length > 0) {
+    pushToken(filters.filterClient.join(', '));
   }
-  if (filters.filterComercial && filters.filterComercial !== 'All') {
-    pushToken(filters.filterComercial);
+  if (filters.filterComercial && filters.filterComercial.length > 0) {
+    pushToken(filters.filterComercial.join(', '));
   }
-  if (filters.filterDocSeries && filters.filterDocSeries !== 'All') {
-    pushToken(filters.filterDocSeries);
+  if (filters.filterDocSeries && filters.filterDocSeries.length > 0) {
+    pushToken(filters.filterDocSeries.join(', '));
   }
-  if (filters.filterReference && filters.filterReference !== 'All') {
-    pushToken(filters.filterReference);
+  if (filters.filterReference && filters.filterReference.length > 0) {
+    pushToken(filters.filterReference.join(', '));
   }
   if (filters.filterFamilies && filters.filterFamilies.length > 0) {
     pushToken(filters.filterFamilies.join(', '));
   }
-  if (filters.filterStatus && filters.filterStatus !== 'All') {
-    pushToken(filters.filterStatus);
+  if (filters.filterStatus && filters.filterStatus.length > 0) {
+    pushToken(filters.filterStatus.join(', '));
   }
-  if (filters.filterPriority && filters.filterPriority !== 'All') {
-    if (filters.filterPriority === 'Any') pushToken('Com Prioridade');
-    else if (filters.filterPriority === '0') pushToken('Sem Prioridade');
-    else pushToken(`Prioridade ${filters.filterPriority}`);
+  if (filters.filterPriority && filters.filterPriority.length > 0) {
+    const prioTokens = filters.filterPriority.map(fp => {
+      if (fp === 'Any') return 'Com Prioridade';
+      if (fp === '0') return 'Sem Prioridade';
+      return `Prioridade ${fp}`;
+    });
+    pushToken(prioTokens.join(', '));
   }
   if (filters.filterManual) {
     pushToken('Conf Manual');

@@ -2,7 +2,7 @@
 import * as XLSX from 'xlsx';
 import initSqlJs from 'sql.js';
 import { supabase, supabaseAuthAdmin, isSupabaseConfigured } from '../src/services/supabase';
-import { Order, OrderState, SectorState, DashboardKPIs, User, UserRole, PermissionLevel, SectorAlertTolerances, ProductionCapacity, LastErpUploadInfo } from '../types';
+import { Order, OrderState, SectorState, DashboardKPIs, User, SectorAlertTolerances, ProductionCapacity, LastErpUploadInfo } from '../types';
 import { parseExcelDate, formatDate } from '../utils/formatters';
 import { createStyledWorkbook, createStyledWorksheetFromJson, appendStyledSheet, writeStyledWorkbookFile, ExcelSaveTarget } from '../utils/excelExportUtils';
 export { formatDate };

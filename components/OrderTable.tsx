@@ -32,8 +32,6 @@ import { Order, OrderState, SectorState, User, LastImportNewDocsInfo } from '../
 import { getOrderState, getSectorState, exportOrdersToSQLite, getDirectoryHandle, getWeekRange, exportOrdersToExcel, loadExportColumnsConfig, exportCustomColumns, DEFAULT_SELECTED_COLUMNS } from '../services/dataService';
 import { acquireExcelSaveTarget, ExcelSaveTarget } from '../utils/excelExportUtils';
 import { formatDate } from '../utils/formatters';
-import { SECTORS } from '../constants';
-import StopReasonSelector from './StopReasonSelector';
 import ConfirmModal from './ConfirmModal';
 import HighlightText from './HighlightText';
 import OrderChangeModal from './OrderChangeModal';
@@ -41,6 +39,8 @@ import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey } fro
 import {
   UniversalListingFilters,
   getOrderSeriesValue,
+  matchesSeriesFilter,
+  matchesExactStringFilter,
   matchesUniversalStatus,
   matchesPriorityAndManual,
   hasOrderAnyObservation,
@@ -123,26 +123,22 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const setSearchTerm = (val: string) => updateFilters({ searchTerm: val });
   const deferredSearch = React.useDeferredValue(searchTerm);
 
-  const filterDocSeries = filters.filterDocSeries;
-  const filterClient = filters.filterClient || 'All';
-  const filterComercial = filters.filterComercial;
-  const filterReference = filters.filterReference;
+  const filterDocSeries = filters.filterDocSeries || [];
+  const filterClient = filters.filterClient || [];
+  const filterComercial = filters.filterComercial || [];
+  const filterReference = filters.filterReference || [];
   const filterFamilies = filters.filterFamilies || [];
-  const filterStatus = filters.filterStatus;
-  const filterPriority = filters.filterPriority;
+  const filterStatus = filters.filterStatus || [];
+  const filterPriority = filters.filterPriority || [];
   const filterManual = filters.filterManual;
   const filterHasObservations = filters.filterHasObservations;
   const filterArchived = filters.filterArchived;
   const filterDate = filters.filterDate;
   const filterWeekMode = filters.filterWeekMode;
 
-  const setFilterDocSeries = (val: string) => updateFilters({ filterDocSeries: val, filterClient: 'All', filterComercial: 'All', filterReference: 'All' });
-  const setFilterClient = (val: string) => updateFilters({ filterClient: val, filterReference: 'All' });
-  const setFilterComercial = (val: string) => updateFilters({ filterComercial: val, filterReference: 'All' });
-  const setFilterReference = (val: string) => updateFilters({ filterReference: val });
   const setFilterFamilies = (val: string[]) => updateFilters({ filterFamilies: val });
-  const setFilterStatus = (val: string) => updateFilters({ filterStatus: val });
-  const setFilterPriority = (val: string) => updateFilters({ filterPriority: val });
+  const setFilterStatus = (val: string[]) => updateFilters({ filterStatus: val });
+  const setFilterPriority = (val: string[]) => updateFilters({ filterPriority: val });
   const setFilterManual = (val: boolean) => updateFilters({ filterManual: val });
   const setFilterHasObservations = (val: boolean) => updateFilters({ filterHasObservations: val });
   const setFilterArchived = (val: 'all' | 'active' | 'archived') => updateFilters({ filterArchived: val });
@@ -308,11 +304,11 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     if (activeFilter !== prevActiveFilterRef.current) {
       prevActiveFilterRef.current = activeFilter ?? null;
       if (activeFilter === 'LATE') {
-        updateFilters({ filterStatus: 'Atrasadas', filterDate: null });
+        updateFilters({ filterStatus: ['Atrasadas'], filterDate: null });
       } else if (activeFilter === 'WEEK_DELIVERIES') {
-        updateFilters({ filterStatus: 'All', filterDate: new Date() });
+        updateFilters({ filterStatus: [], filterDate: new Date() });
       } else if (activeFilter === 'WEEK_COMPLETED') {
-        updateFilters({ filterStatus: 'Concluídas', filterDate: new Date() });
+        updateFilters({ filterStatus: ['Concluídas'], filterDate: new Date() });
       }
     }
   }, [activeFilter, onUpdateUniversalFilters, updateFilters]);
@@ -414,63 +410,111 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     return orders;
   }, [orders, filterArchived, archivedDocNrs]);
 
+  const setFilterDocSeries = (val: string[]) => {
+    const bySeries = val.length > 0 ? scopedOrders.filter(o => matchesSeriesFilter(o, val)) : scopedOrders;
+    const validCom = new Set(bySeries.map(o => o.comercial).filter(Boolean));
+    const nextCom = filterComercial.filter(c => validCom.has(c));
+    const byCom = nextCom.length > 0 ? bySeries.filter(o => matchesExactStringFilter(o.comercial, nextCom)) : bySeries;
+    const validClients = new Set(byCom.map(o => o.clientName).filter(Boolean));
+    const nextClient = filterClient.filter(c => validClients.has(c));
+    const byClient = nextClient.length > 0 ? byCom.filter(o => matchesExactStringFilter(o.clientName, nextClient)) : byCom;
+    const validRefs = new Set(byClient.map(o => o.reference).filter(Boolean));
+    updateFilters({
+      filterDocSeries: val,
+      filterComercial: nextCom,
+      filterClient: nextClient,
+      filterReference: filterReference.filter(r => validRefs.has(r)),
+    });
+  };
+
+  const setFilterComercial = (val: string[]) => {
+    let filtered = filterDocSeries.length > 0 ? scopedOrders.filter(o => matchesSeriesFilter(o, filterDocSeries)) : scopedOrders;
+    if (val.length > 0) filtered = filtered.filter(o => matchesExactStringFilter(o.comercial, val));
+    const validClients = new Set(filtered.map(o => o.clientName).filter(Boolean));
+    const nextClient = filterClient.filter(c => validClients.has(c));
+    if (nextClient.length > 0) filtered = filtered.filter(o => matchesExactStringFilter(o.clientName, nextClient));
+    const validRefs = new Set(filtered.map(o => o.reference).filter(Boolean));
+    updateFilters({
+      filterComercial: val,
+      filterClient: nextClient,
+      filterReference: filterReference.filter(r => validRefs.has(r)),
+    });
+  };
+
+  const setFilterClient = (val: string[]) => {
+    let filtered = filterDocSeries.length > 0 ? scopedOrders.filter(o => matchesSeriesFilter(o, filterDocSeries)) : scopedOrders;
+    if (filterComercial.length > 0) filtered = filtered.filter(o => matchesExactStringFilter(o.comercial, filterComercial));
+    if (val.length > 0) filtered = filtered.filter(o => matchesExactStringFilter(o.clientName, val));
+    const validRefs = new Set(filtered.map(o => o.reference).filter(Boolean));
+    updateFilters({
+      filterClient: val,
+      filterReference: filterReference.filter(r => validRefs.has(r)),
+    });
+  };
+
+  const setFilterReference = (val: string[]) => updateFilters({ filterReference: val });
+
   const seriesOptions = React.useMemo(() => {
     const set = new Set(scopedOrders.map(getOrderSeriesValue).filter((v): v is string => v !== null));
-    return Array.from(set).sort();
-  }, [scopedOrders]);
-
-  const comercialOptions = React.useMemo(() => {
-    let filtered = scopedOrders;
-    if (filterDocSeries !== 'All') {
-        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
-    }
-    const set = new Set(filtered.map(o => o.comercial).filter(Boolean));
+    filterDocSeries.forEach(s => set.add(s));
     return Array.from(set).sort();
   }, [scopedOrders, filterDocSeries]);
 
-  const clientOptions = React.useMemo(() => {
+  const comercialOptions = React.useMemo(() => {
     let filtered = scopedOrders;
-    if (filterDocSeries !== 'All') {
-        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    if (filterDocSeries.length > 0) {
+        filtered = filtered.filter(o => matchesSeriesFilter(o, filterDocSeries));
     }
-    if (filterComercial !== 'All') {
-        filtered = filtered.filter(o => o.comercial === filterComercial);
-    }
-    const set = new Set(filtered.map(o => o.clientName).filter(Boolean));
+    const set = new Set(filtered.map(o => o.comercial).filter(Boolean));
+    filterComercial.forEach(c => set.add(c));
     return Array.from(set).sort();
   }, [scopedOrders, filterDocSeries, filterComercial]);
 
+  const clientOptions = React.useMemo(() => {
+    let filtered = scopedOrders;
+    if (filterDocSeries.length > 0) {
+        filtered = filtered.filter(o => matchesSeriesFilter(o, filterDocSeries));
+    }
+    if (filterComercial.length > 0) {
+        filtered = filtered.filter(o => matchesExactStringFilter(o.comercial, filterComercial));
+    }
+    const set = new Set(filtered.map(o => o.clientName).filter(Boolean));
+    filterClient.forEach(c => set.add(c));
+    return Array.from(set).sort();
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient]);
+
   const familyOptions = React.useMemo(() => {
     let filtered = scopedOrders;
-    if (filterDocSeries !== 'All') {
-        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    if (filterDocSeries.length > 0) {
+        filtered = filtered.filter(o => matchesSeriesFilter(o, filterDocSeries));
     }
-    if (filterComercial !== 'All') {
-        filtered = filtered.filter(o => o.comercial === filterComercial);
+    if (filterComercial.length > 0) {
+        filtered = filtered.filter(o => matchesExactStringFilter(o.comercial, filterComercial));
     }
-    if (filterClient !== 'All') {
-        filtered = filtered.filter(o => o.clientName === filterClient);
+    if (filterClient.length > 0) {
+        filtered = filtered.filter(o => matchesExactStringFilter(o.clientName, filterClient));
     }
     return buildFamilyOptions(filtered.map(o => o.family), filterFamilies);
   }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
 
   const referenceOptions = React.useMemo(() => {
     let filtered = scopedOrders;
-    if (filterDocSeries !== 'All') {
-        filtered = filtered.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    if (filterDocSeries.length > 0) {
+        filtered = filtered.filter(o => matchesSeriesFilter(o, filterDocSeries));
     }
-    if (filterComercial !== 'All') {
-        filtered = filtered.filter(o => o.comercial === filterComercial);
+    if (filterComercial.length > 0) {
+        filtered = filtered.filter(o => matchesExactStringFilter(o.comercial, filterComercial));
     }
-    if (filterClient !== 'All') {
-        filtered = filtered.filter(o => o.clientName === filterClient);
+    if (filterClient.length > 0) {
+        filtered = filtered.filter(o => matchesExactStringFilter(o.clientName, filterClient));
     }
     if (filterFamilies.length > 0) {
         filtered = filtered.filter(o => matchesFamilyFilter(o.family, filterFamilies));
     }
     const set = new Set(filtered.map(o => o.reference).filter(Boolean));
+    filterReference.forEach(r => set.add(r));
     return Array.from(set).sort();
-  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference]);
 
   const hasObservations = React.useCallback((order: Order) => hasOrderAnyObservation(order), []);
 
@@ -517,11 +561,11 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         if (!key || !newImportedDocKeySet.has(key)) return false;
       }
 
-      const matchesDocSeries = filterDocSeries === 'All' || getOrderSeriesValue(o) === filterDocSeries;
-      const matchesClient = filterClient === 'All' || o.clientName === filterClient;
-      const matchesComercial = filterComercial === 'All' || o.comercial === filterComercial;
+      const matchesDocSeries = matchesSeriesFilter(o, filterDocSeries);
+      const matchesClient = matchesExactStringFilter(o.clientName, filterClient);
+      const matchesComercial = matchesExactStringFilter(o.comercial, filterComercial);
       const matchesFamilies = matchesFamilyFilter(o.family, filterFamilies);
-      const matchesReference = filterReference === 'All' || o.reference === filterReference;
+      const matchesReference = matchesExactStringFilter(o.reference, filterReference);
 
       let matchesStatus = matchesUniversalStatus(o, filterStatus);
       const matchesFlags = matchesPriorityAndManual(o, filterPriority, filterManual);
@@ -585,10 +629,10 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   };
 
   const toggleHeaderPriorityFilter = () => {
-      if (filterPriority === 'All') {
-          setFilterPriority('Any');
+      if (filterPriority.length === 0) {
+          setFilterPriority(['Any']);
       } else {
-          setFilterPriority('All');
+          setFilterPriority([]);
       }
   };
 
@@ -1144,9 +1188,9 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const highlights = [
     globalSearchTerm,
     deferredSearch,
-    filterDocSeries !== 'All' ? filterDocSeries : undefined,
-    filterComercial !== 'All' ? filterComercial : undefined,
-    filterReference !== 'All' ? filterReference : undefined,
+    ...filterDocSeries,
+    ...filterComercial,
+    ...filterReference,
     ...filterFamilies
   ];
 
@@ -1527,12 +1571,12 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
                             <button 
                                 onClick={toggleHeaderPriorityFilter}
-                                className={`transition-all hover:scale-110 active:scale-95 ml-0.5 ${filterPriority !== 'All' ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`}
-                                title={filterPriority === 'All' ? "Filtrar por Prioridade" : "Limpar filtro de Prioridade"}
+                                className={`transition-all hover:scale-110 active:scale-95 ml-0.5 ${filterPriority.length > 0 ? 'opacity-100' : 'opacity-40 hover:opacity-100'}`}
+                                title={filterPriority.length === 0 ? "Filtrar por Prioridade" : "Limpar filtro de Prioridade"}
                             >
                                 <Flag 
                                     size={10} 
-                                    className={filterPriority === 'Any' || (filterPriority !== 'All' && filterPriority !== '0') ? 'fill-blue-500 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'} 
+                                    className={filterPriority.some(p => p !== '0') ? 'fill-blue-500 text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'} 
                                     strokeWidth={2.5}
                                 />
                             </button>

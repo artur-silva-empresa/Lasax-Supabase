@@ -2,23 +2,14 @@ import React, { useState, useMemo, useDeferredValue } from 'react';
 import { 
   Boxes, 
   FileSpreadsheet, 
-  Search, 
   Filter, 
-  RotateCcw, 
   CheckSquare, 
   Square, 
   ChevronDown, 
   ChevronRight, 
   ChevronLeft, 
   Eye, 
-  Tag, 
-  Users, 
-  FileText, 
   Layers,
-  Calendar,
-  Flag,
-  Archive,
-  X,
   Download,
   Loader2,
   Check
@@ -39,9 +30,9 @@ import HighlightText from './HighlightText';
 import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
 import {
   UniversalListingFilters,
-  UNIVERSAL_STATUS_OPTIONS,
-  UNIVERSAL_PRIORITY_OPTIONS,
   getOrderSeriesValue,
+  matchesSeriesFilter,
+  matchesExactStringFilter,
   matchesUniversalStatus,
   matchesPriorityAndManual,
   hasOrderAnyObservation,
@@ -49,13 +40,10 @@ import {
   countActiveUniversalFilters,
   buildFamilyOptions,
   matchesFamilyFilter,
-  getSearchHighlightClasses,
-  getSearchIconHighlightClass,
-  getSelectFilterHighlightClasses,
   matchesOrderTextSearch,
   buildExportFileName,
 } from '../utils/listingFilterUtils';
-import FamilyFilterDropdown from './FamilyFilterDropdown';
+import MultiSelectFilterDropdown from './MultiSelectFilterDropdown';
 import ExportableColumnsModal from './ExportableColumnsModal';
 import UniversalFilterBar from './UniversalFilterBar';
 import { useMobileHeader } from '../hooks/useMobileHeader';
@@ -234,44 +222,28 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const setSearchTerm = (val: string) => updateFilters({ searchTerm: val });
   const deferredSearch = useDeferredValue(searchTerm);
 
-  const filterDocSeries = filters.filterDocSeries;
-  const filterClient = filters.filterClient || 'All';
-  const filterComercial = filters.filterComercial;
-  const filterReference = filters.filterReference;
+  const filterDocSeries = filters.filterDocSeries || [];
+  const filterClient = filters.filterClient || [];
+  const filterComercial = filters.filterComercial || [];
+  const filterReference = filters.filterReference || [];
   const filterFamilies = filters.filterFamilies || [];
-  const filterStatus = filters.filterStatus;
-  const filterPriority = filters.filterPriority;
+  const filterStatus = filters.filterStatus || [];
+  const filterPriority = filters.filterPriority || [];
   const filterManual = filters.filterManual;
   const filterHasObservations = filters.filterHasObservations;
   const filterDate = filters.filterDate;
   const filterWeekMode = filters.filterWeekMode;
   const filterArchived = filters.filterArchived;
 
-  const setFilterDocSeries = (val: string) => {
-    updateFilters({ filterDocSeries: val, filterClient: 'All', filterComercial: 'All', filterReference: 'All' });
-    setCurrentPage(1);
-  };
-  const setFilterClient = (val: string) => {
-    updateFilters({ filterClient: val });
-    setCurrentPage(1);
-  };
-  const setFilterComercial = (val: string) => {
-    updateFilters({ filterComercial: val, filterReference: 'All' });
-    setCurrentPage(1);
-  };
-  const setFilterReference = (val: string) => {
-    updateFilters({ filterReference: val });
-    setCurrentPage(1);
-  };
   const setFilterFamilies = (val: string[]) => {
     updateFilters({ filterFamilies: val });
     setCurrentPage(1);
   };
-  const setFilterStatus = (val: string) => {
+  const setFilterStatus = (val: string[]) => {
     updateFilters({ filterStatus: val });
     setCurrentPage(1);
   };
-  const setFilterPriority = (val: string) => {
+  const setFilterPriority = (val: string[]) => {
     updateFilters({ filterPriority: val });
     setCurrentPage(1);
   };
@@ -297,7 +269,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   };
 
   // Filtros específicos desta vista
-  const [filterSector, setFilterSector] = useState('All'); // Filtro pelo setor onde há peças
+  const [filterSectors, setFilterSectors] = useState<string[]>([]); // Filtro múltiplo pelos sectores onde há peças
   const [showMobilePipeline, setShowMobilePipeline] = useState(false);
   const [isExportingTable, setIsExportingTable] = useState(false);
   const [tableExportSuccess, setTableExportSuccess] = useState(false);
@@ -346,12 +318,59 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const [itemsPerPage, setItemsPerPage] = useState(50);
 
   // Ordenação
-  const [sortField, setSortField] = useState<'date' | 'docNr' | 'client' | 'qtyRequested' | 'qtyOpen'>('date');
-  const [sortAsc, setSortAsc] = useState(true);
+  const [sortField] = useState<'date' | 'docNr' | 'client' | 'qtyRequested' | 'qtyOpen'>('date');
+  const [sortAsc] = useState(true);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterSector, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterSectors, filterDate, filterWeekMode, filterArchived]);
+
+  const setFilterDocSeries = (val: string[]) => {
+    const bySeries = val.length > 0 ? scopedOrders.filter(o => matchesSeriesFilter(o, val)) : scopedOrders;
+    const validCom = new Set(bySeries.map(o => o.comercial).filter(Boolean));
+    const nextCom = filterComercial.filter(c => validCom.has(c));
+    const byCom = nextCom.length > 0 ? bySeries.filter(o => matchesExactStringFilter(o.comercial, nextCom)) : bySeries;
+    const validClients = new Set(byCom.map(o => o.clientName).filter(Boolean));
+    const nextClient = filterClient.filter(c => validClients.has(c));
+    const byClient = nextClient.length > 0 ? byCom.filter(o => matchesExactStringFilter(o.clientName, nextClient)) : byCom;
+    const validRefs = new Set(byClient.map(o => o.reference).filter(Boolean));
+    updateFilters({
+      filterDocSeries: val,
+      filterComercial: nextCom,
+      filterClient: nextClient,
+      filterReference: filterReference.filter(r => validRefs.has(r)),
+    });
+    setCurrentPage(1);
+  };
+  const setFilterComercial = (val: string[]) => {
+    let filtered = filterDocSeries.length > 0 ? scopedOrders.filter(o => matchesSeriesFilter(o, filterDocSeries)) : scopedOrders;
+    if (val.length > 0) filtered = filtered.filter(o => matchesExactStringFilter(o.comercial, val));
+    const validClients = new Set(filtered.map(o => o.clientName).filter(Boolean));
+    const nextClient = filterClient.filter(c => validClients.has(c));
+    if (nextClient.length > 0) filtered = filtered.filter(o => matchesExactStringFilter(o.clientName, nextClient));
+    const validRefs = new Set(filtered.map(o => o.reference).filter(Boolean));
+    updateFilters({
+      filterComercial: val,
+      filterClient: nextClient,
+      filterReference: filterReference.filter(r => validRefs.has(r)),
+    });
+    setCurrentPage(1);
+  };
+  const setFilterClient = (val: string[]) => {
+    let filtered = filterDocSeries.length > 0 ? scopedOrders.filter(o => matchesSeriesFilter(o, filterDocSeries)) : scopedOrders;
+    if (filterComercial.length > 0) filtered = filtered.filter(o => matchesExactStringFilter(o.comercial, filterComercial));
+    if (val.length > 0) filtered = filtered.filter(o => matchesExactStringFilter(o.clientName, val));
+    const validRefs = new Set(filtered.map(o => o.reference).filter(Boolean));
+    updateFilters({
+      filterClient: val,
+      filterReference: filterReference.filter(r => validRefs.has(r)),
+    });
+    setCurrentPage(1);
+  };
+  const setFilterReference = (val: string[]) => {
+    updateFilters({ filterReference: val });
+    setCurrentPage(1);
+  };
 
   // Funções de Navegação de Semana
   const handlePrevWeek = () => {
@@ -377,10 +396,11 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       const s = getOrderSeriesValue(o);
       if (s) sSet.add(s);
     });
+    filterDocSeries.forEach(s => sSet.add(s));
 
     let bySeries = scopedOrders;
-    if (filterDocSeries !== 'All') {
-      bySeries = bySeries.filter(o => getOrderSeriesValue(o) === filterDocSeries);
+    if (filterDocSeries.length > 0) {
+      bySeries = bySeries.filter(o => matchesSeriesFilter(o, filterDocSeries));
     }
 
     const cSet = new Set<string>();
@@ -389,13 +409,15 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       if (o.clientName) cSet.add(o.clientName);
       if (o.comercial) comSet.add(o.comercial);
     });
+    filterClient.forEach(c => cSet.add(c));
+    filterComercial.forEach(c => comSet.add(c));
 
     let byComercial = bySeries;
-    if (filterComercial !== 'All') {
-      byComercial = byComercial.filter(o => o.comercial === filterComercial);
+    if (filterComercial.length > 0) {
+      byComercial = byComercial.filter(o => matchesExactStringFilter(o.comercial, filterComercial));
     }
-    if (filterClient !== 'All') {
-      byComercial = byComercial.filter(o => o.clientName === filterClient);
+    if (filterClient.length > 0) {
+      byComercial = byComercial.filter(o => matchesExactStringFilter(o.clientName, filterClient));
     }
 
     const computedFamilyOptions = buildFamilyOptions(byComercial.map(o => o.family), filterFamilies);
@@ -409,6 +431,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     byFamily.forEach(o => {
       if (o.reference) rSet.add(o.reference);
     });
+    filterReference.forEach(r => rSet.add(r));
 
     return {
       seriesOptions: Array.from(sSet).sort(),
@@ -417,7 +440,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       familyOptions: computedFamilyOptions,
       referenceOptions: Array.from(rSet).sort(),
     };
-  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies]);
+  }, [scopedOrders, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference]);
 
   // Filtragem
   const filteredOrders = useMemo(() => {
@@ -446,11 +469,11 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
       if (!matchesOrderTextSearch(o, globalSearch, extraSearchTexts)) return false;
 
-      if (filterDocSeries !== 'All' && getOrderSeriesValue(o) !== filterDocSeries) return false;
-      if (filterClient !== 'All' && o.clientName !== filterClient) return false;
-      if (filterComercial !== 'All' && o.comercial !== filterComercial) return false;
+      if (!matchesSeriesFilter(o, filterDocSeries)) return false;
+      if (!matchesExactStringFilter(o.clientName, filterClient)) return false;
+      if (!matchesExactStringFilter(o.comercial, filterComercial)) return false;
       if (!matchesFamilyFilter(o.family, filterFamilies)) return false;
-      if (filterReference !== 'All' && o.reference !== filterReference) return false;
+      if (!matchesExactStringFilter(o.reference, filterReference)) return false;
       if (!matchesUniversalStatus(o, filterStatus)) return false;
       if (!matchesPriorityAndManual(o, filterPriority, filterManual)) return false;
 
@@ -469,27 +492,30 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         if (!hasObs) return false;
       }
 
-      if (filterSector !== 'All') {
-        if (filterSector === 'open') {
-          if (!((o.qtyOpen || 0) > 0 && !(o.felpoCruQty || o.tinturariaQty || o.confRoupoesQty || o.confFelposQty || o.embAcabQty || o.stockCxQty))) return false;
-        } else {
-          const pieces = getOrderPiecesInSector(o);
-          switch (filterSector) {
-            case 'tecelagem': if (pieces.tecelagem <= 0) return false; break;
-            case 'felpo_cru': if (pieces.felpo_cru <= 0) return false; break;
-            case 'tinturaria': if (pieces.tinturaria <= 0) return false; break;
-            case 'confeccao': if (pieces.confeccao <= 0) return false; break;
-            case 'embalagem': if (pieces.embalagem <= 0) return false; break;
-            case 'expedicao': if (pieces.expedicao <= 0) return false; break;
+      if (filterSectors.length > 0) {
+        const pieces = getOrderPiecesInSector(o);
+        const matchesAnySector = filterSectors.some(sec => {
+          if (sec === 'open') {
+            return (o.qtyOpen || 0) > 0 && !(o.felpoCruQty || o.tinturariaQty || o.confRoupoesQty || o.confFelposQty || o.embAcabQty || o.stockCxQty);
           }
-        }
+          switch (sec) {
+            case 'tecelagem': return pieces.tecelagem > 0;
+            case 'felpo_cru': return pieces.felpo_cru > 0;
+            case 'tinturaria': return pieces.tinturaria > 0;
+            case 'confeccao': return pieces.confeccao > 0;
+            case 'embalagem': return pieces.embalagem > 0;
+            case 'expedicao': return pieces.expedicao > 0;
+            default: return false;
+          }
+        });
+        if (!matchesAnySector) return false;
       }
 
       if (!matchesOrderTextSearch(o, search, extraSearchTexts)) return false;
 
       return true;
     });
-  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, docNrsWithObservations, filterSector, filterDate, filterWeekMode, deferredSearch, globalSearchTerm]);
+  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, docNrsWithObservations, filterSectors, filterDate, filterWeekMode, deferredSearch, globalSearchTerm]);
 
   // Documentos agrupados para visão por documento
   interface PositionDocGroup {
@@ -797,18 +823,18 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   // Reset de Filtros
   const handleResetFilters = () => {
     resetFilters();
-    setFilterSector('All');
+    setFilterSectors([]);
     setCurrentPage(1);
   };
 
   const hasGlobalSearch = Boolean(globalSearchTerm && globalSearchTerm.trim() !== '');
 
   const hasActiveFilters = hasActiveUniversalFilters(filters) ||
-    filterSector !== 'All' ||
+    filterSectors.length > 0 ||
     hasGlobalSearch;
 
   const activeFiltersCount = countActiveUniversalFilters(filters) +
-    (filterSector !== 'All' ? 1 : 0) +
+    (filterSectors.length > 0 ? 1 : 0) +
     (hasGlobalSearch ? 1 : 0);
 
   // Exportação para Excel
@@ -969,10 +995,14 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     appendStyledSheet(workbook, ws2, 'Resumo Sectores');
 
     const extraSectorFilter =
-      filterSector !== 'All'
-        ? filterSector === 'open'
-          ? 'Em Aberto'
-          : SECTORS.find(s => s.id === filterSector)?.name || filterSector
+      filterSectors.length > 0
+        ? filterSectors
+            .map(sec =>
+              sec === 'open'
+                ? 'Em Aberto'
+                : SECTORS.find(s => s.id === sec)?.name || sec
+            )
+            .join(', ')
         : undefined;
     const filename = buildExportFileName(
       'Posicao_Encomendas',
@@ -987,10 +1017,14 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     const isFullList = orders.length === ordersToExport.length;
     const prefix = isFullList ? 'Posicao_Tabela_Completa' : 'Posicao_Tabela_Parcial';
     const extraSectorFilter =
-      filterSector !== 'All'
-        ? filterSector === 'open'
-          ? 'Em Aberto'
-          : SECTORS.find(s => s.id === filterSector)?.name || filterSector
+      filterSectors.length > 0
+        ? filterSectors
+            .map(sec =>
+              sec === 'open'
+                ? 'Em Aberto'
+                : SECTORS.find(s => s.id === sec)?.name || sec
+            )
+            .join(', ')
         : undefined;
 
     return buildExportFileName(
@@ -1050,9 +1084,9 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
     return [
       globalSearchTerm,
       deferredSearch,
-      filterDocSeries !== 'All' ? filterDocSeries : undefined,
-      filterComercial !== 'All' ? filterComercial : undefined,
-      filterReference !== 'All' ? filterReference : undefined,
+      ...filterDocSeries,
+      ...filterComercial,
+      ...filterReference,
       ...filterFamilies,
     ];
   }, [globalSearchTerm, deferredSearch, filterDocSeries, filterComercial, filterReference, filterFamilies]);
@@ -1245,13 +1279,18 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
               const pct = pipelineMetrics.totalRequested > 0 
                 ? Math.round((metric.qty / pipelineMetrics.totalRequested) * 100) 
                 : 0;
-              const isFiltered = filterSector === sec.id;
+              const isFiltered = filterSectors.includes(sec.id);
 
               return (
                 <button
                   key={sec.id}
                   type="button"
-                  onClick={() => setFilterSector(isFiltered ? 'All' : sec.id)}
+                  onClick={() => {
+                    setFilterSectors(prev =>
+                      prev.includes(sec.id) ? prev.filter(id => id !== sec.id) : [...prev, sec.id]
+                    );
+                    setCurrentPage(1);
+                  }}
                   className={`flex flex-col p-1.5 rounded-lg border text-left transition-all cursor-pointer ${
                     isFiltered 
                       ? 'bg-blue-50/90 dark:bg-blue-900/30 border-blue-400 dark:border-blue-600 ring-1 ring-blue-400/50' 
@@ -1311,7 +1350,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           >
             <Layers size={12} />
             <span>{showMobilePipeline ? 'Ocultar Sectores' : 'Sectores'}</span>
-            {filterSector !== 'All' && (
+            {filterSectors.length > 0 && (
               <span className="w-2 h-2 rounded-full bg-amber-400" />
             )}
           </button>
@@ -1370,23 +1409,25 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         showMobileFilters={showMobileFilters}
         onCloseMobileFilters={() => setShowMobileFilters(false)}
         extraControls={
-          <div className={`flex items-center gap-1 border rounded-md px-2 py-1 transition-colors ${getSelectFilterHighlightClasses(filterSector !== 'All')}`}>
-            <Layers size={12} className={filterSector !== 'All' ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'} />
-            <select
-              value={filterSector}
-              onChange={(e) => { setFilterSector(e.target.value); setCurrentPage(1); }}
-              className="bg-transparent text-[10.5px] font-medium outline-none cursor-pointer"
-            >
-              <option value="All" className="dark:bg-slate-900">Todos os Sectores</option>
-              <option value="tecelagem" className="dark:bg-slate-900">Peças em Tecelagem</option>
-              <option value="felpo_cru" className="dark:bg-slate-900">Peças em Felpo Cru</option>
-              <option value="tinturaria" className="dark:bg-slate-900">Peças em Tinturaria</option>
-              <option value="confeccao" className="dark:bg-slate-900">Peças em Confecção</option>
-              <option value="embalagem" className="dark:bg-slate-900">Peças em Embalagem</option>
-              <option value="expedicao" className="dark:bg-slate-900">Peças em Expedição/Stock</option>
-              <option value="open" className="dark:bg-slate-900">Ainda Sem Peças</option>
-            </select>
-          </div>
+          <MultiSelectFilterDropdown
+            options={[
+              { value: 'tecelagem', label: 'Peças em Tecelagem' },
+              { value: 'felpo_cru', label: 'Peças em Felpo Cru' },
+              { value: 'tinturaria', label: 'Peças em Tinturaria' },
+              { value: 'confeccao', label: 'Peças em Confecção' },
+              { value: 'embalagem', label: 'Peças em Embalagem' },
+              { value: 'expedicao', label: 'Peças em Expedição/Stock' },
+              { value: 'open', label: 'Ainda Sem Peças' },
+            ]}
+            selectedValues={filterSectors}
+            onChange={(vals) => { setFilterSectors(vals); setCurrentPage(1); }}
+            allLabel="Todos os Sectores"
+            pluralLabel="Sectores"
+            headerTitle="Sector"
+            icon={Layers}
+            searchPlaceholder="Procurar sector..."
+            size="sm"
+          />
         }
       />
 
