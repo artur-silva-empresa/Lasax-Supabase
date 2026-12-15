@@ -4,7 +4,8 @@ import { X, User, ShoppingBag, Palette, Ruler, CheckCircle, MessageSquare, Save,
 import { Order, Sector, SectorState, User as UserType } from '../types';
 import { getSectorState } from '../services/dataService';
 import { formatDate, formatDateTime } from '../utils/formatters';
-import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
+import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, getOrderLineArchiveStatus, getDocumentArchiveStatusMap } from '../utils/orderArchiveUtils';
+import { useArchivePendingTolerance } from '../hooks/useArchivePendingTolerance';
 import { SECTORS } from '../constants';
 import StopReasonSelector from './StopReasonSelector';
 import OrderChangeModal from './OrderChangeModal';
@@ -233,6 +234,19 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
 
   const archivedDocNrs = React.useMemo(() => getArchivedDocNrSet(allOrders || [order]), [allOrders, order]);
   const isArchived = isOrderDocumentArchived(order, archivedDocNrs);
+  const archivePendingTolerance = useArchivePendingTolerance();
+  const docArchiveStatusMap = React.useMemo(
+    () => getDocumentArchiveStatusMap(allOrders || [order], archivePendingTolerance),
+    [allOrders, order, archivePendingTolerance]
+  );
+  const lineArchiveQueueStatus = !isArchived ? getOrderLineArchiveStatus(order, archivePendingTolerance) : 'none';
+  const docArchiveSummary = !isArchived ? docArchiveStatusMap.get(getNormalizedDocKey(order)) : undefined;
+  const effectiveArchiveBadgeStatus =
+    lineArchiveQueueStatus !== 'none'
+      ? lineArchiveQueueStatus
+      : docArchiveSummary?.docStatus && docArchiveSummary.docStatus !== 'none'
+      ? docArchiveSummary.docStatus
+      : 'none';
 
   const missingQty = Math.max(0, order.qtyRequested - order.stockCxQty);
 
@@ -266,6 +280,22 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                 {isArchived && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wide bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0">
                     <Archive size={11} /> Arquivada
+                  </span>
+                )}
+                {!isArchived && effectiveArchiveBadgeStatus === 'awaiting' && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wide bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0"
+                    title="Em Aberto ≤ 0 (aguarda arquivamento)"
+                  >
+                    <Archive size={11} /> Aguarda Arquivamento
+                  </span>
+                )}
+                {!isArchived && effectiveArchiveBadgeStatus === 'pending' && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wide bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0"
+                    title={`Em Aberto até ${archivePendingTolerance}% da Qtd Pedida`}
+                  >
+                    <Archive size={11} /> Pendentes de Arquivo
                   </span>
                 )}
             </div>
@@ -514,6 +544,16 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                         <div className="px-3 py-1.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 flex items-center gap-2">
                             <Archive size={12} strokeWidth={2.5} />
                             <span className="text-[10.5px] font-black uppercase tracking-wide">Arquivada</span>
+                        </div>
+                    ) : effectiveArchiveBadgeStatus === 'awaiting' ? (
+                        <div className="px-3 py-1.5 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800 flex items-center gap-2">
+                            <Archive size={12} strokeWidth={2.5} />
+                            <span className="text-[10.5px] font-black uppercase tracking-wide">Aguarda Arquivamento</span>
+                        </div>
+                    ) : effectiveArchiveBadgeStatus === 'pending' ? (
+                        <div className="px-3 py-1.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 flex items-center gap-2">
+                            <Archive size={12} strokeWidth={2.5} />
+                            <span className="text-[10.5px] font-black uppercase tracking-wide">Pendentes de Arquivo</span>
                         </div>
                     ) : null}
                 </div>

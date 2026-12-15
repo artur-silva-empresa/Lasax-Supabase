@@ -4,7 +4,8 @@ import { Order, SectorState } from '../types';
 import { SECTORS, STATUS_COLORS } from '../constants';
 import { getSectorState, getWeekRange } from '../services/dataService';
 import { formatDate } from '../utils/formatters';
-import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
+import { getArchivedDocNrSet, isOrderDocumentArchived, getDocumentArchiveStatusMap, matchesArchiveQueueFilter } from '../utils/orderArchiveUtils';
+import { useArchivePendingTolerance } from '../hooks/useArchivePendingTolerance';
 import {
   UniversalListingFilters,
   getOrderSeriesValue,
@@ -77,6 +78,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
   const filterDate = filters.filterDate;
   const filterWeekMode = filters.filterWeekMode;
   const filterArchived = filters.filterArchived;
+  const filterArchiveQueue = filters.filterArchiveQueue || [];
 
   const setFilterFamilies = (val: string[]) => updateFilters({ filterFamilies: val });
   const setFilterStatus = (val: string[]) => updateFilters({ filterStatus: val });
@@ -86,6 +88,13 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
   const setFilterDate = (val: Date | null) => updateFilters({ filterDate: val });
   const setFilterWeekMode = (val: 'exact' | 'cumulative') => updateFilters({ filterWeekMode: val });
   const setFilterArchived = (val: 'all' | 'active' | 'archived') => updateFilters({ filterArchived: val });
+  const setFilterArchiveQueue = (val: string[]) => updateFilters({ filterArchiveQueue: val });
+
+  const archivePendingTolerance = useArchivePendingTolerance();
+  const docArchiveStatusMap = React.useMemo(
+    () => getDocumentArchiveStatusMap(allOrders || orders, archivePendingTolerance),
+    [allOrders, orders, archivePendingTolerance]
+  );
 
   // Hook partilhado para ocultar filtros e cabeçalhos ao fazer scroll no smartphone
   const {
@@ -289,15 +298,16 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
       }
 
       const matchesSearch = matchesOrderTextSearch(o, search, extraSearchTexts);
+      const matchesArchiveQueue = matchesArchiveQueueFilter(o, filterArchiveQueue, docArchiveStatusMap, archivePendingTolerance);
       
-      return matchesDocSeries && matchesComercial && matchesClient && matchesFamilies && matchesReference && matchesStatus && matchesFlags && matchesDate && matchesObservations && matchesGlobalSearch && matchesSearch;
+      return matchesDocSeries && matchesComercial && matchesClient && matchesFamilies && matchesReference && matchesStatus && matchesFlags && matchesDate && matchesObservations && matchesGlobalSearch && matchesSearch && matchesArchiveQueue;
     });
-  }, [scopedOrders, deferredSearch, filterStatus, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, docNrsWithObservations, globalSearchTerm]);
+  }, [scopedOrders, deferredSearch, filterStatus, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, docNrsWithObservations, filterArchiveQueue, docArchiveStatusMap, archivePendingTolerance, globalSearchTerm]);
 
   // Reset pagination on filter change
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterComercial, filterClient, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived, filterArchiveQueue]);
 
   // Helper para obter a data específica do setor
   const getSectorDate = (order: Order, sectorId: string): Date | null => {
@@ -418,6 +428,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
         onReferenceChange={setFilterReference}
         onStatusChange={setFilterStatus}
         onArchivedChange={setFilterArchived}
+        onArchiveQueueChange={setFilterArchiveQueue}
         onResetFilters={handleResetFilters}
         hasActiveFilters={hasActiveFilters}
         seriesOptions={seriesOptions}

@@ -43,6 +43,7 @@ export interface UniversalFilterBarProps {
   onReferenceChange: (val: string[]) => void;
   onStatusChange: (val: string[]) => void;
   onArchivedChange: (val: 'all' | 'active' | 'archived') => void;
+  onArchiveQueueChange?: (val: string[]) => void;
   onResetFilters: () => void;
   hasActiveFilters: boolean;
   seriesOptions: string[];
@@ -83,6 +84,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
   onReferenceChange,
   onStatusChange,
   onArchivedChange,
+  onArchiveQueueChange,
   onResetFilters,
   hasActiveFilters,
   seriesOptions,
@@ -111,6 +113,7 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
     filterHasObservations,
     filterWeekMode,
     filterArchived = 'active',
+    filterArchiveQueue = [],
   } = filters;
 
   const SEARCH_DEBOUNCE_MS = 650;
@@ -465,6 +468,24 @@ export const UniversalFilterBar: React.FC<UniversalFilterBarProps> = ({
             resetValues={['active']}
             size="sm"
           />
+
+          {/* Filtro Aguarda Arquivamento / Pendentes de Arquivo (ERP: Qtd Pedida vs Em Aberto) */}
+          {onArchiveQueueChange && (
+            <MultiSelectFilterDropdown
+              options={[
+                { value: 'awaiting', label: 'Aguarda Arquivamento' },
+                { value: 'pending', label: 'Pendentes de Arquivo' },
+              ]}
+              selectedValues={filterArchiveQueue}
+              onChange={onArchiveQueueChange}
+              allLabel="Aguarda / Pendentes"
+              allSelectedLabel="Aguarda e Pendentes"
+              pluralLabel="Pré-Arquivo"
+              headerTitle="Pré-Arquivo (ERP)"
+              icon={Archive}
+              size="sm"
+            />
+          )}
 
           {extraControls}
 

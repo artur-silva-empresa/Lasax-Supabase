@@ -18,6 +18,7 @@ export interface UniversalListingFilters {
   filterDate: Date | null;
   filterWeekMode: WeekFilterMode;
   filterArchived: ArchiveFilterMode;
+  filterArchiveQueue: string[];
 }
 
 export const FAMILY_FILTER_PRESET: string[] = [
@@ -41,6 +42,7 @@ export const DEFAULT_UNIVERSAL_FILTERS: UniversalListingFilters = {
   filterDate: null,
   filterWeekMode: 'exact',
   filterArchived: 'active',
+  filterArchiveQueue: [],
 };
 
 export const normalizeFamilyValue = (value?: string | null): string =>
@@ -301,7 +303,8 @@ export const hasActiveUniversalFilters = (f: UniversalListingFilters): boolean =
     f.filterHasObservations ||
     f.filterDate !== null ||
     f.filterWeekMode !== 'exact' ||
-    f.filterArchived !== 'active'
+    f.filterArchived !== 'active' ||
+    (f.filterArchiveQueue && f.filterArchiveQueue.length > 0)
   );
 };
 
@@ -317,6 +320,7 @@ export const countActiveUniversalFilters = (f: UniversalListingFilters): number 
   if (f.filterFamilies && f.filterFamilies.length > 0) count++;
   if (f.filterStatus && f.filterStatus.length > 0) count++;
   if (f.filterArchived !== 'active') count++;
+  if (f.filterArchiveQueue && f.filterArchiveQueue.length > 0) count++;
   if (f.filterManual) count++;
   if (f.filterHasObservations) count++;
   return count;
@@ -380,6 +384,9 @@ export const deserializeUniversalFilters = (raw: unknown): UniversalListingFilte
     filterDate: parsedDate,
     filterWeekMode: weekMode,
     filterArchived: archivedMode,
+    filterArchiveQueue: parseMultiSelectField(obj.filterArchiveQueue).filter(
+      v => v === 'awaiting' || v === 'pending'
+    ),
   };
 };
 
@@ -513,6 +520,12 @@ export const buildExportFilterTokens = (
   }
   if (filters.filterArchived && filters.filterArchived !== 'active') {
     pushToken(filters.filterArchived === 'archived' ? 'Arquivadas' : 'Todas');
+  }
+  if (filters.filterArchiveQueue && filters.filterArchiveQueue.length > 0) {
+    const queueTokens = filters.filterArchiveQueue.map(q =>
+      q === 'awaiting' ? 'Aguarda Arquivamento' : 'Pendentes de Arquivo'
+    );
+    pushToken(queueTokens.join(', '));
   }
 
   if (extraFilterValues && extraFilterValues.length > 0) {

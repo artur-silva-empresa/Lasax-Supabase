@@ -36,7 +36,15 @@ import {
   DEFAULT_SELECTED_COLUMNS,
 } from '../services/dataService';
 import HighlightText from './HighlightText';
-import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
+import {
+  getArchivedDocNrSet,
+  isOrderDocumentArchived,
+  getNormalizedDocKey,
+  getOrderLineArchiveStatus,
+  getDocumentArchiveStatusMap,
+  matchesArchiveQueueFilter,
+} from '../utils/orderArchiveUtils';
+import { useArchivePendingTolerance } from '../hooks/useArchivePendingTolerance';
 import {
   UniversalListingFilters,
   getOrderSeriesValue,
@@ -247,6 +255,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const filterDate = filters.filterDate;
   const filterWeekMode = filters.filterWeekMode;
   const filterArchived = filters.filterArchived;
+  const filterArchiveQueue = filters.filterArchiveQueue || [];
 
   const setFilterFamilies = (val: string[]) => {
     updateFilters({ filterFamilies: val });
@@ -279,6 +288,81 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   const setFilterArchived = (val: 'all' | 'active' | 'archived') => {
     updateFilters({ filterArchived: val });
     setCurrentPage(1);
+  };
+  const setFilterArchiveQueue = (val: string[]) => {
+    updateFilters({ filterArchiveQueue: val });
+    setCurrentPage(1);
+  };
+
+  const archivePendingTolerance = useArchivePendingTolerance();
+  const docArchiveStatusMap = useMemo(
+    () => getDocumentArchiveStatusMap(allOrders || orders, archivePendingTolerance),
+    [allOrders, orders, archivePendingTolerance]
+  );
+
+  const renderDocArchiveQueueBadge = (groupDocNr: string, isGroupArchived: boolean, fallbackOrder: Order) => {
+    if (isGroupArchived) return null;
+    const key = groupDocNr && groupDocNr !== '-' ? groupDocNr.trim() : getNormalizedDocKey(fallbackOrder);
+    const summary = key ? docArchiveStatusMap.get(key) : undefined;
+    if (!summary) return null;
+
+    if (summary.docStatus === 'awaiting') {
+      return (
+        <span
+          className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 whitespace-nowrap"
+          title="Todos os itens têm 'Em Aberto' ≤ 0 (aguarda arquivamento)"
+        >
+          Aguarda Arquivamento
+        </span>
+      );
+    }
+    if (summary.docStatus === 'pending') {
+      return (
+        <span
+          className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700 whitespace-nowrap"
+          title={`Todos os itens têm 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida'`}
+        >
+          Pendentes de Arquivo
+        </span>
+      );
+    }
+    if (summary.awaitingCount > 0 || summary.pendingCount > 0) {
+      return (
+        <span
+          className="inline-flex items-center px-1.5 py-0.2 rounded text-[8px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 whitespace-nowrap"
+          title={`${summary.awaitingCount} linha(s) a aguardar arquivamento e ${summary.pendingCount} pendente(s) de arquivo de ${summary.totalCount} total`}
+        >
+          {summary.awaitingCount > 0 ? `Aguarda Arq. (${summary.awaitingCount}/${summary.totalCount})` : `Pend. Arq. (${summary.pendingCount}/${summary.totalCount})`}
+        </span>
+      );
+    }
+    return null;
+  };
+
+  const renderLineArchiveQueueBadge = (item: Order, isItemArchived: boolean) => {
+    if (isItemArchived) return null;
+    const status = getOrderLineArchiveStatus(item, archivePendingTolerance);
+    if (status === 'awaiting') {
+      return (
+        <span
+          className="inline-flex items-center px-1.5 py-0.2 rounded text-[8px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 whitespace-nowrap"
+          title="Linha com 'Em Aberto' ≤ 0 (aguarda arquivamento)"
+        >
+          Aguarda Arquivamento
+        </span>
+      );
+    }
+    if (status === 'pending') {
+      return (
+        <span
+          className="inline-flex items-center px-1.5 py-0.2 rounded text-[8px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700 whitespace-nowrap"
+          title={`Linha com 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida'`}
+        >
+          Pendentes de Arquivo
+        </span>
+      );
+    }
+    return null;
   };
 
   // Filtros específicos desta vista
@@ -338,7 +422,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterSectors, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterSectors, filterDate, filterWeekMode, filterArchived, filterArchiveQueue]);
 
   const setFilterDocSeries = (val: string[]) => {
     const bySeries = val.length > 0 ? scopedOrders.filter(o => matchesSeriesFilter(o, val)) : scopedOrders;
@@ -526,11 +610,13 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         if (!matchesAnySector) return false;
       }
 
+      if (!matchesArchiveQueueFilter(o, filterArchiveQueue, docArchiveStatusMap, archivePendingTolerance)) return false;
+
       if (!matchesOrderTextSearch(o, search, extraSearchTexts)) return false;
 
       return true;
     });
-  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, docNrsWithObservations, filterSectors, filterDate, filterWeekMode, deferredSearch, globalSearchTerm]);
+  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, docNrsWithObservations, filterSectors, filterDate, filterWeekMode, filterArchiveQueue, docArchiveStatusMap, archivePendingTolerance, deferredSearch, globalSearchTerm]);
 
   // Documentos agrupados para visão por documento
   interface PositionDocGroup {
@@ -904,6 +990,13 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         'Classificação Geral': o.generalClassification || o.sectorStopReasons?.['planeamento'] || '',
         'Observação Geral': o.generalObservation || o.sectorObservations?.['planeamento'] || '',
         'Estado': getOrderState(o),
+        'Pré-Arquivo': (() => {
+          if (isOrderDocumentArchived(o, archivedDocNrs)) return 'Arquivada';
+          const lineQueueStatus = getOrderLineArchiveStatus(o, archivePendingTolerance);
+          if (lineQueueStatus === 'awaiting') return 'Aguarda Arquivamento';
+          if (lineQueueStatus === 'pending') return 'Pendentes de Arquivo';
+          return '';
+        })(),
         'Prioridade': o.priority === 1 ? 'Alta' : (o.priority === 2 ? 'Média' : (o.priority === 3 ? 'Baixa' : 'Normal'))
       };
     });
@@ -954,6 +1047,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       'Classificação Geral': '',
       'Observação Geral': '',
       'Estado': '',
+      'Pré-Arquivo': '',
       'Prioridade': ''
     };
 
@@ -1429,6 +1523,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         onReferenceChange={setFilterReference}
         onStatusChange={setFilterStatus}
         onArchivedChange={setFilterArchived}
+        onArchiveQueueChange={setFilterArchiveQueue}
         onResetFilters={handleResetFilters}
         hasActiveFilters={hasActiveFilters}
         seriesOptions={seriesOptions}
@@ -1624,9 +1719,12 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
                         {/* Posição Atual */}
                         <td className="px-2 py-1.5 align-middle">
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 truncate max-w-[150px]">
-                            {group.mainStage}
-                          </span>
+                          <div className="flex flex-col items-start gap-0.5">
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 truncate max-w-[150px]">
+                              {group.mainStage}
+                            </span>
+                            {group.items[0] && renderDocArchiveQueueBadge(group.docNr, group.isArchived, group.items[0])}
+                          </div>
                         </td>
 
                         {/* Tecelagem */}
@@ -1769,9 +1867,12 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                                           {item.qtyOpen !== undefined ? item.qtyOpen.toLocaleString('pt-PT') : '-'}
                                         </td>
                                         <td className="px-2 py-1">
-                                          <span className={`inline-flex px-1.5 py-0.2 rounded text-[8.5px] font-semibold border ${itemPos.colorClass}`}>
-                                            {itemPos.stageName} ({itemPos.piecesAtStage.toLocaleString('pt-PT')} UN)
-                                          </span>
+                                          <div className="flex flex-col items-start gap-0.5">
+                                            <span className={`inline-flex px-1.5 py-0.2 rounded text-[8.5px] font-semibold border ${itemPos.colorClass}`}>
+                                              {itemPos.stageName} ({itemPos.piecesAtStage.toLocaleString('pt-PT')} UN)
+                                            </span>
+                                            {renderLineArchiveQueueBadge(item, isItemArchived)}
+                                          </div>
                                         </td>
                                         <td className="px-2 py-1 text-center font-mono text-slate-700 dark:text-slate-300">
                                           {item.felpoCruQty ? item.felpoCruQty.toLocaleString('pt-PT') : '-'}
@@ -1957,9 +2058,12 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
 
                           {/* Posição Atual */}
                           <td className="px-2 py-1.5 align-middle">
-                            <span className={`inline-flex px-1.5 py-0.5 rounded text-[9.5px] font-medium border ${pos.colorClass} truncate max-w-[160px]`}>
-                              {pos.stageName} ({pos.piecesAtStage.toLocaleString('pt-PT')} UN)
-                            </span>
+                            <div className="flex flex-col items-start gap-0.5">
+                              <span className={`inline-flex px-1.5 py-0.5 rounded text-[9.5px] font-medium border ${pos.colorClass} truncate max-w-[160px]`}>
+                                {pos.stageName} ({pos.piecesAtStage.toLocaleString('pt-PT')} UN)
+                              </span>
+                              {renderLineArchiveQueueBadge(order, isArchived)}
+                            </div>
                           </td>
 
                           {/* Tecelagem */}

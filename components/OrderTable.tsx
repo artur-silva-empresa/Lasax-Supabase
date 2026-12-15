@@ -38,7 +38,15 @@ import StopReasonSelector from './StopReasonSelector';
 import ConfirmModal from './ConfirmModal';
 import HighlightText from './HighlightText';
 import OrderChangeModal from './OrderChangeModal';
-import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey } from '../utils/orderArchiveUtils';
+import {
+  getArchivedDocNrSet,
+  isOrderDocumentArchived,
+  getNormalizedDocKey,
+  getOrderLineArchiveStatus,
+  getDocumentArchiveStatusMap,
+  matchesArchiveQueueFilter,
+} from '../utils/orderArchiveUtils';
+import { useArchivePendingTolerance } from '../hooks/useArchivePendingTolerance';
 import {
   UniversalListingFilters,
   getOrderSeriesValue,
@@ -140,6 +148,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const filterManual = filters.filterManual;
   const filterHasObservations = filters.filterHasObservations;
   const filterArchived = filters.filterArchived;
+  const filterArchiveQueue = filters.filterArchiveQueue || [];
   const filterDate = filters.filterDate;
   const filterWeekMode = filters.filterWeekMode;
 
@@ -149,8 +158,80 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   const setFilterManual = (val: boolean) => updateFilters({ filterManual: val });
   const setFilterHasObservations = (val: boolean) => updateFilters({ filterHasObservations: val });
   const setFilterArchived = (val: 'all' | 'active' | 'archived') => updateFilters({ filterArchived: val });
+  const setFilterArchiveQueue = (val: string[]) => updateFilters({ filterArchiveQueue: val });
   const setFilterDate = (val: Date | null) => updateFilters({ filterDate: val });
   const setFilterWeekMode = (val: 'exact' | 'cumulative') => updateFilters({ filterWeekMode: val });
+
+  const archivePendingTolerance = useArchivePendingTolerance();
+  const docArchiveStatusMap = React.useMemo(
+    () => getDocumentArchiveStatusMap(allOrders || orders, archivePendingTolerance),
+    [allOrders, orders, archivePendingTolerance]
+  );
+
+  const renderDocArchiveQueueBadge = React.useCallback((groupDocNr: string, isGroupArchived: boolean, fallbackOrder: Order) => {
+    if (isGroupArchived) return null;
+    const key = groupDocNr && groupDocNr !== '-' ? groupDocNr.trim() : getNormalizedDocKey(fallbackOrder);
+    const summary = key ? docArchiveStatusMap.get(key) : undefined;
+    if (!summary) return null;
+
+    if (summary.docStatus === 'awaiting') {
+      return (
+        <span
+          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8.5px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 whitespace-nowrap"
+          title="Todos os itens têm 'Em Aberto' ≤ 0 (aguarda arquivamento)"
+        >
+          Aguarda Arquivamento
+        </span>
+      );
+    }
+    if (summary.docStatus === 'pending') {
+      return (
+        <span
+          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8.5px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700 whitespace-nowrap"
+          title={`Todos os itens têm 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida'`}
+        >
+          Pendentes de Arquivo
+        </span>
+      );
+    }
+    if (summary.awaitingCount > 0 || summary.pendingCount > 0) {
+      return (
+        <span
+          className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[8px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 whitespace-nowrap"
+          title={`${summary.awaitingCount} linha(s) a aguardar arquivamento e ${summary.pendingCount} pendente(s) de arquivo de ${summary.totalCount} total`}
+        >
+          {summary.awaitingCount > 0 ? `Aguarda Arq. (${summary.awaitingCount}/${summary.totalCount})` : `Pend. Arq. (${summary.pendingCount}/${summary.totalCount})`}
+        </span>
+      );
+    }
+    return null;
+  }, [docArchiveStatusMap, archivePendingTolerance]);
+
+  const renderLineArchiveQueueBadge = React.useCallback((item: Order, isItemArchived: boolean) => {
+    if (isItemArchived) return null;
+    const status = getOrderLineArchiveStatus(item, archivePendingTolerance);
+    if (status === 'awaiting') {
+      return (
+        <span
+          className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 whitespace-nowrap"
+          title="Linha com 'Em Aberto' ≤ 0 (aguarda arquivamento)"
+        >
+          Aguarda Arquivamento
+        </span>
+      );
+    }
+    if (status === 'pending') {
+      return (
+        <span
+          className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700 whitespace-nowrap"
+          title={`Linha com 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida'`}
+        >
+          Pendentes de Arquivo
+        </span>
+      );
+    }
+    return null;
+  }, [archivePendingTolerance]);
 
   // Estado para visualização separada dos novos documentos adicionados na última importação
   const [showOnlyNewImportedDocs, setShowOnlyNewImportedDocs] = React.useState(false);
@@ -626,14 +707,15 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
       const matchesGlobalSearch = matchesOrderTextSearch(o, globalSearch, extraSearchTexts);
       const matchesSearch = matchesOrderTextSearch(o, search, extraSearchTexts);
+      const matchesArchiveQueue = matchesArchiveQueueFilter(o, filterArchiveQueue, docArchiveStatusMap, archivePendingTolerance);
       
-      return matchesDocSeries && matchesClient && matchesComercial && matchesFamilies && matchesReference && matchesStatus && matchesGlobalSearch && matchesSearch && matchesObservations && matchesWeek && matchesFlags;
+      return matchesDocSeries && matchesClient && matchesComercial && matchesFamilies && matchesReference && matchesStatus && matchesGlobalSearch && matchesSearch && matchesObservations && matchesWeek && matchesFlags && matchesArchiveQueue;
     });
-  }, [scopedOrders, deferredSearch, globalSearchTerm, filterStatus, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterHasObservations, docNrsWithObservations, hasObservations, filterDate, filterWeekMode, filterPriority, filterManual, activeFilter, showOnlyNewImportedDocs, newImportedDocKeySet]);
+  }, [scopedOrders, deferredSearch, globalSearchTerm, filterStatus, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterHasObservations, docNrsWithObservations, hasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchiveQueue, docArchiveStatusMap, archivePendingTolerance, activeFilter, showOnlyNewImportedDocs, newImportedDocKeySet]);
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs, showOnlySelected]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, filterArchiveQueue, showOnlyNewImportedDocs, showOnlySelected]);
 
   const selectionFilterSig = React.useMemo(() => JSON.stringify([
     deferredSearch,
@@ -650,8 +732,9 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
     filterPriority,
     filterManual,
     filterArchived,
+    filterArchiveQueue,
     showOnlyNewImportedDocs
-  ]), [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, showOnlyNewImportedDocs]);
+  ]), [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterHasObservations, filterDate, filterWeekMode, filterPriority, filterManual, filterArchived, filterArchiveQueue, showOnlyNewImportedDocs]);
 
   const prevSelectionFilterSigRef = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -1312,6 +1395,21 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         A mostrar tudo
                     </span>
                 )}
+                {filterArchiveQueue.length > 0 && (
+                    <span className="bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 animate-in fade-in flex items-center gap-1">
+                        <Archive size={9} />
+                        <span>
+                          {filterArchiveQueue.map(v => v === 'awaiting' ? 'Aguarda Arquivamento' : 'Pendentes de Arquivo').join(' + ')}
+                        </span>
+                        <button
+                          onClick={() => setFilterArchiveQueue([])}
+                          className="ml-0.5 hover:text-emerald-900 dark:hover:text-white cursor-pointer"
+                          title="Remover filtro de pré-arquivo"
+                        >
+                          <X size={9} />
+                        </button>
+                    </span>
+                )}
                 {sortField && (
                     <span className="bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-800 animate-in fade-in flex items-center gap-1">
                         <span>
@@ -1470,6 +1568,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         onReferenceChange={setFilterReference}
         onStatusChange={setFilterStatus}
         onArchivedChange={setFilterArchived}
+        onArchiveQueueChange={setFilterArchiveQueue}
         onResetFilters={handleResetFilters}
         hasActiveFilters={hasActiveFilters}
         seriesOptions={seriesOptions}
@@ -2016,7 +2115,10 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         </div>
                       </td>
                       <td className="px-2 py-1.5 align-middle text-center">
-                        {getStatusBadge(group.mainOrder)}
+                        <div className="flex flex-col items-center gap-0.5">
+                          {getStatusBadge(group.mainOrder)}
+                          {renderDocArchiveQueueBadge(group.docNr, group.isArchived, group.mainOrder)}
+                        </div>
                       </td>
                       <td className="px-1.5 py-1.5 align-middle text-center w-[48px]" onClick={(e) => e.stopPropagation()}>
                         {user?.role === 'admin' && onArchiveOrder ? (
@@ -2149,7 +2251,10 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                       )}
                                     </td>
                                     <td className="px-2 py-1 text-center">
-                                      {getStatusBadge(item, true)}
+                                      <div className="flex flex-col items-center gap-0.5">
+                                        {getStatusBadge(item, true)}
+                                        {renderLineArchiveQueueBadge(item, isItemArchived)}
+                                      </div>
                                     </td>
                                     <td className="px-2 py-1 text-center" onClick={(e) => e.stopPropagation()}>
                                       <button
@@ -2308,6 +2413,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                         Arquivada
                       </span>
                     )}
+                    {renderDocArchiveQueueBadge(group.docNr, group.isArchived, group.mainOrder)}
 
                     {group.hasObservations && (
                       <Eye size={12} className="text-blue-500 shrink-0" title="Tem observações" />
@@ -2520,6 +2626,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                   Arquivada
                                 </span>
                               )}
+                              {renderLineArchiveQueueBadge(item, isItemArchived)}
                             </div>
                             <span className="text-[11px] font-black text-slate-900 dark:text-slate-100 shrink-0">
                               {item.qtyRequested.toLocaleString('pt-PT')} UN

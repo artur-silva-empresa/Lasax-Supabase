@@ -2521,4 +2521,89 @@ export const saveDefaultStartView = async (viewId: string, userId?: string): Pro
   }
 };
 
+// --- TOLERÂNCIA (%) PARA PENDENTES DE ARQUIVO (Qtd Pedida vs Em Aberto) ---
+
+export const ARCHIVE_PENDING_TOLERANCE_STORAGE_KEY = 'texflow_archive_pending_tolerance_pct';
+export const DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT = 5;
+
+export const clampArchivePendingTolerance = (val: unknown): number => {
+  const num = typeof val === 'number' ? val : parseFloat(String(val ?? '').replace(',', '.'));
+  if (!Number.isFinite(num) || Number.isNaN(num)) {
+    return DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT;
+  }
+  const rounded = Math.round(num * 100) / 100;
+  return Math.max(0, Math.min(100, rounded));
+};
+
+export const getArchivePendingTolerance = (): number => {
+  try {
+    const raw = localStorage.getItem(ARCHIVE_PENDING_TOLERANCE_STORAGE_KEY);
+    if (raw === null || raw === '') return DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT;
+    return clampArchivePendingTolerance(raw);
+  } catch (e) {
+    console.warn('Erro ao ler tolerância de pendentes de arquivo do localStorage:', e);
+    return DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT;
+  }
+};
+
+export const loadArchivePendingToleranceFromDB = async (): Promise<number> => {
+  const localVal = getArchivePendingTolerance();
+  const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL;
+  if (!supabaseUrl) return localVal;
+
+  try {
+    const { data, error } = await supabase
+      .from('app_state')
+      .select('value')
+      .eq('key', 'archive_pending_tolerance_pct')
+      .single();
+
+    if (!error && data && data.value !== undefined && data.value !== null) {
+      const rawVal =
+        typeof data.value === 'object' && data.value !== null
+          ? (data.value as any).pct ?? (data.value as any).value
+          : data.value;
+
+      if (rawVal !== undefined && rawVal !== null) {
+        const clamped = clampArchivePendingTolerance(rawVal);
+        try {
+          localStorage.setItem(ARCHIVE_PENDING_TOLERANCE_STORAGE_KEY, String(clamped));
+          window.dispatchEvent(new CustomEvent('archive_pending_tolerance_updated', { detail: clamped }));
+        } catch {}
+        return clamped;
+      }
+    }
+  } catch (e) {
+    console.warn('Erro ao carregar tolerância de pendentes de arquivo do Supabase:', e);
+  }
+
+  return localVal;
+};
+
+export const saveArchivePendingTolerance = async (pct: number): Promise<number> => {
+  const clamped = clampArchivePendingTolerance(pct);
+  try {
+    localStorage.setItem(ARCHIVE_PENDING_TOLERANCE_STORAGE_KEY, String(clamped));
+    window.dispatchEvent(new CustomEvent('archive_pending_tolerance_updated', { detail: clamped }));
+  } catch (e) {
+    console.warn('Erro ao guardar tolerância de pendentes de arquivo localmente:', e);
+  }
+
+  const supabaseUrl = (import.meta as any).env?.VITE_SUPABASE_URL;
+  if (supabaseUrl) {
+    try {
+      await supabase.from('app_state').upsert({
+        key: 'archive_pending_tolerance_pct',
+        value: { pct: clamped },
+        updated_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.warn('Erro ao guardar tolerância de pendentes de arquivo no Supabase:', e);
+    }
+  }
+
+  return clamped;
+};
+
+
 

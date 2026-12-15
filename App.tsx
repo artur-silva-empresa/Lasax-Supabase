@@ -11,8 +11,8 @@ import Settings from './components/Settings';
 import StopReasons from './components/StopReasons';
 import Login from './components/Login';
 import { Order, User, LastErpUploadInfo, LastImportNewDocsInfo } from './types';
-import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB } from './services/dataService';
-import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOrderItemArchived, normalizeDocumentArchiveConsistency, setLocalArchiveOverride } from './utils/orderArchiveUtils';
+import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB, getArchivePendingTolerance, loadArchivePendingToleranceFromDB } from './services/dataService';
+import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOrderItemArchived, normalizeDocumentArchiveConsistency, setLocalArchiveOverride, getDocumentArchiveStatusMap } from './utils/orderArchiveUtils';
 import { UniversalListingFilters } from './utils/listingFilterUtils';
 import { usePersistentUniversalFilters } from './hooks/useUniversalFilters';
 import {
@@ -384,7 +384,8 @@ const App: React.FC = () => {
           initializeDefaultUsers(),
           loadCapacitiesFromDB(),
           loadLastErpUploadFromDB(),
-          loadDefaultStartViewFromDB()
+          loadDefaultStartViewFromDB(),
+          loadArchivePendingToleranceFromDB()
         ]);
         if (savedStartView) {
           setDefaultStartView(savedStartView);
@@ -1161,6 +1162,24 @@ const App: React.FC = () => {
 
     if (newDocsInfo) {
       message = `${message} (${newDocsInfo.docKeys.length} ${newDocsInfo.docKeys.length === 1 ? 'novo documento adicionado' : 'novos documentos adicionados'})`;
+    }
+
+    const archiveSummaryMap = getDocumentArchiveStatusMap(finalOrders, getArchivePendingTolerance());
+    let awaitingArchiveDocs = 0;
+    let pendingArchiveDocs = 0;
+    archiveSummaryMap.forEach((summary) => {
+      if (summary.docStatus === 'awaiting') awaitingArchiveDocs++;
+      else if (summary.docStatus === 'pending') pendingArchiveDocs++;
+    });
+    const archiveNotices: string[] = [];
+    if (awaitingArchiveDocs > 0) {
+      archiveNotices.push(`${awaitingArchiveDocs} a aguardar arquivamento`);
+    }
+    if (pendingArchiveDocs > 0) {
+      archiveNotices.push(`${pendingArchiveDocs} ${pendingArchiveDocs === 1 ? 'pendente de arquivo' : 'pendentes de arquivo'}`);
+    }
+    if (archiveNotices.length > 0) {
+      message = `${message} • ${archiveNotices.join(' · ')}`;
     }
 
     setOrders(finalOrders);

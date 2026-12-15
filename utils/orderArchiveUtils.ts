@@ -161,3 +161,119 @@ export const normalizeDocumentArchiveConsistency = (orders: Order[]): Order[] =>
   });
 };
 
+// --- CLASSIFICAÇÃO AUTOMÁTICA: AGUARDA ARQUIVAMENTO vs PENDENTES DE ARQUIVO ---
+// Compara "Qtd Pedida" (qtyRequested) e "Em Aberto" (qtyOpen):
+// - 'awaiting' ("Aguarda Arquivamento"): Em Aberto <= 0 (zero ou negativo).
+//   Ao nível do documento, todos os itens têm de cumprir esta regra.
+// - 'pending' ("Pendentes de Arquivo"): Em Aberto > 0 e <= X% da Qtd Pedida.
+//   Ao nível do documento, todos os itens têm de estar <= X% (com pelo menos 1 item pendente).
+
+export type ArchiveQueueStatus = 'awaiting' | 'pending' | 'none';
+
+export interface DocumentArchiveSummary {
+  docStatus: ArchiveQueueStatus;
+  awaitingCount: number;
+  pendingCount: number;
+  totalCount: number;
+}
+
+export const getOrderLineArchiveStatus = (
+  order: Partial<Order> | null | undefined,
+  pendingTolerancePct: number
+): ArchiveQueueStatus => {
+  if (!order) return 'none';
+  if (isOrderItemArchived(order)) return 'none';
+
+  const qtyRequested = Number(order.qtyRequested ?? 0);
+  if (!Number.isFinite(qtyRequested) || qtyRequested <= 0) return 'none';
+
+  const rawOpen = order.qtyOpen;
+  if (rawOpen === undefined || rawOpen === null || Number.isNaN(Number(rawOpen))) {
+    return 'none';
+  }
+  const qtyOpen = Number(rawOpen);
+
+  if (qtyOpen <= 0) {
+    return 'awaiting';
+  }
+
+  const pct = Math.max(0, Math.min(100, Number(pendingTolerancePct) || 0));
+  if (pct <= 0) return 'none';
+
+  const maxPendingOpenQty = (qtyRequested * pct) / 100;
+  if (qtyOpen <= maxPendingOpenQty + 1e-9) {
+    return 'pending';
+  }
+
+  return 'none';
+};
+
+export const getDocumentArchiveStatusMap = (
+  orders: Order[],
+  pendingTolerancePct: number
+): Map<string, DocumentArchiveSummary> => {
+  const map = new Map<string, DocumentArchiveSummary>();
+  if (!orders || orders.length === 0) return map;
+
+  for (const order of orders) {
+    const docKey = getNormalizedDocKey(order);
+    if (!docKey) continue;
+
+    let entry = map.get(docKey);
+    if (!entry) {
+      entry = {
+        docStatus: 'none',
+        awaitingCount: 0,
+        pendingCount: 0,
+        totalCount: 0,
+      };
+      map.set(docKey, entry);
+    }
+
+    entry.totalCount += 1;
+    const lineStatus = getOrderLineArchiveStatus(order, pendingTolerancePct);
+    if (lineStatus === 'awaiting') {
+      entry.awaitingCount += 1;
+    } else if (lineStatus === 'pending') {
+      entry.pendingCount += 1;
+    }
+  }
+
+  for (const entry of map.values()) {
+    if (entry.totalCount === 0) {
+      entry.docStatus = 'none';
+    } else if (entry.awaitingCount === entry.totalCount) {
+      entry.docStatus = 'awaiting';
+    } else if (
+      entry.awaitingCount + entry.pendingCount === entry.totalCount &&
+      entry.pendingCount > 0
+    ) {
+      entry.docStatus = 'pending';
+    } else {
+      entry.docStatus = 'none';
+    }
+  }
+
+  return map;
+};
+
+export const matchesArchiveQueueFilter = (
+  order: Order,
+  selectedQueueStatuses: string[] | undefined,
+  docStatusMap: Map<string, DocumentArchiveSummary>,
+  pendingTolerancePct: number
+): boolean => {
+  const list = Array.isArray(selectedQueueStatuses)
+    ? selectedQueueStatuses.filter(v => v === 'awaiting' || v === 'pending')
+    : [];
+  if (list.length === 0) return true;
+
+  const docKey = getNormalizedDocKey(order);
+  const docSummary = docKey ? docStatusMap.get(docKey) : undefined;
+  const docStatus = docSummary?.docStatus || 'none';
+  const lineStatus = getOrderLineArchiveStatus(order, pendingTolerancePct);
+
+  return list.some(target => docStatus === target || lineStatus === target);
+};
+
+

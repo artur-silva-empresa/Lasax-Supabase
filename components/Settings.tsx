@@ -1,7 +1,7 @@
 
 import React from 'react';
-import { FolderInput, FolderOutput, Save, FolderOpen, AlertCircle, CheckCircle, Moon, Sun, Trash2, Users, ShieldCheck, UserPlus, Eye, EyeOff, User as UserIcon, Settings as SettingsIcon, Package, Boxes, Clock, Layers, ChevronRight, X, AlertTriangle, Keyboard, Plus, Minus, RotateCcw, Database, Activity, RefreshCw, Bell, Calendar, Sliders, Volume2, Check, Send, Waves, Droplets, Scissors, Truck, ShieldAlert, Home } from 'lucide-react';
-import { saveDirectoryHandle, getDirectoryHandle, getSectorAlertTolerances, saveSectorAlertTolerances, DEFAULT_SECTOR_ALERT_TOLERANCES, getDefaultStartView, saveDefaultStartView } from '../services/dataService';
+import { FolderInput, FolderOutput, Save, FolderOpen, AlertCircle, CheckCircle, Moon, Sun, Trash2, Users, ShieldCheck, UserPlus, Eye, EyeOff, User as UserIcon, Settings as SettingsIcon, Package, Boxes, Clock, Layers, ChevronRight, X, AlertTriangle, Keyboard, Plus, Minus, RotateCcw, Database, Activity, RefreshCw, Bell, Calendar, Sliders, Volume2, Check, Send, Waves, Droplets, Scissors, Truck, ShieldAlert, Home, Archive, Percent } from 'lucide-react';
+import { saveDirectoryHandle, getDirectoryHandle, getSectorAlertTolerances, saveSectorAlertTolerances, DEFAULT_SECTOR_ALERT_TOLERANCES, getDefaultStartView, saveDefaultStartView, DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT, getArchivePendingTolerance, loadArchivePendingToleranceFromDB, saveArchivePendingTolerance, clampArchivePendingTolerance } from '../services/dataService';
 import { notificationService, NotificationPreferences, DEFAULT_NOTIFICATION_PREFERENCES } from '../services/notificationService';
 import { User, PermissionLevel, UserPermissions, Order, SectorAlertTolerances } from '../types';
 import { SECTORS } from '../constants';
@@ -326,6 +326,54 @@ const Settings: React.FC<SettingsProps> = ({
     setTimeout(() => setStatusMsg(''), 3500);
   };
 
+  // Configuração de Tolerância (%) para Pendentes de Arquivo ("Qtd Pedida" vs "Em Aberto")
+  const [archivePendingTolerance, setArchivePendingTolerance] = React.useState<number>(() => getArchivePendingTolerance());
+  const [isSavingArchiveTolerance, setIsSavingArchiveTolerance] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    loadArchivePendingToleranceFromDB().then((dbVal) => {
+      if (active) setArchivePendingTolerance(dbVal);
+    });
+    const onUpdated = (e: Event) => {
+      const custom = e as CustomEvent<number>;
+      if (typeof custom.detail === 'number') {
+        setArchivePendingTolerance(custom.detail);
+      } else {
+        setArchivePendingTolerance(getArchivePendingTolerance());
+      }
+    };
+    window.addEventListener('archive_pending_tolerance_updated', onUpdated as EventListener);
+    return () => {
+      active = false;
+      window.removeEventListener('archive_pending_tolerance_updated', onUpdated as EventListener);
+    };
+  }, []);
+
+  const handleSaveArchivePendingTolerance = async () => {
+    setIsSavingArchiveTolerance(true);
+    try {
+      const saved = await saveArchivePendingTolerance(archivePendingTolerance);
+      setArchivePendingTolerance(saved);
+      setStatusMsg(`Margem de Pendentes de Arquivo guardada: ${saved}% de "Qtd Pedida".`);
+      setTimeout(() => setStatusMsg(''), 4000);
+    } finally {
+      setIsSavingArchiveTolerance(false);
+    }
+  };
+
+  const handleResetArchivePendingTolerance = async () => {
+    setIsSavingArchiveTolerance(true);
+    try {
+      const saved = await saveArchivePendingTolerance(DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT);
+      setArchivePendingTolerance(saved);
+      setStatusMsg(`Margem de Pendentes de Arquivo reposta para ${DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT}%.`);
+      setTimeout(() => setStatusMsg(''), 3500);
+    } finally {
+      setIsSavingArchiveTolerance(false);
+    }
+  };
+
   // Supabase Keep-Alive Cron Job States
   const [keepAliveConfig, setKeepAliveConfig] = React.useState<KeepAliveConfig>(() => getKeepAliveConfig());
   const [keepAliveLogs, setKeepAliveLogs] = React.useState<KeepAliveLog[]>(() => getKeepAliveLogs());
@@ -580,6 +628,157 @@ const Settings: React.FC<SettingsProps> = ({
     'users': 'Utilizadores',
     'stop-reasons': 'Motivos de Paragem',
     'export-columns': 'Tabelas Editáveis',
+  };
+
+  const renderArchivePendingToleranceSection = () => {
+    const exampleRequested = 1000;
+    const exampleMaxOpen = Math.round(((exampleRequested * archivePendingTolerance) / 100) * 100) / 100;
+    const presets = [0, 2, 5, 10, 15];
+
+    return (
+      <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
+          <div className="flex items-start gap-3.5">
+            <div className="p-2.5 bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-xl border border-amber-200/60 dark:border-amber-900/40">
+              <Archive size={22} />
+            </div>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-base font-black text-slate-800 dark:text-slate-100">
+                  Critérios de Arquivamento ERP (Qtd Pedida vs Em Aberto)
+                </h3>
+                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                  Margem Pendentes: até {archivePendingTolerance}%
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
+                Configure a percentagem <strong>"X"%</strong> usada ao importar o Excel do ERP para sinalizar automaticamente encomendas e linhas entre{' '}
+                <span className="font-bold text-emerald-600 dark:text-emerald-400">Aguarda Arquivamento</span> e{' '}
+                <span className="font-bold text-amber-600 dark:text-amber-400">Pendentes de Arquivo</span>.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={isSavingArchiveTolerance}
+              onClick={handleSaveArchivePendingTolerance}
+              className="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-all shadow-sm flex items-center gap-1.5 active:scale-95 disabled:opacity-50"
+            >
+              <Save size={13} /> Guardar Margem
+            </button>
+            <button
+              type="button"
+              disabled={isSavingArchiveTolerance}
+              onClick={handleResetArchivePendingTolerance}
+              className="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 disabled:opacity-50"
+              title={`Repor para ${DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT}%`}
+            >
+              <RotateCcw size={13} /> Repor ({DEFAULT_ARCHIVE_PENDING_TOLERANCE_PCT}%)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          {/* Rules summary */}
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-900/50 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span className="text-xs font-black text-emerald-800 dark:text-emerald-300">
+                  Aguarda Arquivamento
+                </span>
+              </div>
+              <p className="text-[11px] text-emerald-700/90 dark:text-emerald-300/80 leading-relaxed">
+                Quando a coluna <strong>" Em Aberto "</strong> é <strong>zero ou negativa (≤ 0)</strong>. A encomenda completa passa a este estado se todas as suas linhas cumprirem esta regra.
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-900/50 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span className="text-xs font-black text-amber-800 dark:text-amber-300">
+                  Pendentes de Arquivo
+                </span>
+              </div>
+              <p className="text-[11px] text-amber-700/90 dark:text-amber-300/80 leading-relaxed">
+                Quando <strong>" Em Aberto "</strong> é positivo mas <strong>até {archivePendingTolerance}%</strong> da <strong>"Qtd Pedida"</strong> (ex.: para {exampleRequested} un., ≤ {exampleMaxOpen} un. em aberto).
+              </p>
+            </div>
+          </div>
+
+          {/* Stepper & Presets */}
+          <div className="lg:col-span-5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-black text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                  <Percent size={13} className="text-amber-600 dark:text-amber-400" />
+                  <span>Valor de "X"% em Aberto</span>
+                </div>
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Intervalo admitido: 0% a 100%
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setArchivePendingTolerance(prev => clampArchivePendingTolerance(prev - 1))}
+                  disabled={archivePendingTolerance <= 0}
+                  className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+                  title="Diminuir 1%"
+                >
+                  <Minus size={12} />
+                </button>
+                <div className="relative flex items-center">
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.5"
+                    value={archivePendingTolerance}
+                    onChange={(e) => {
+                      const val = parseFloat(e.target.value);
+                      setArchivePendingTolerance(isNaN(val) ? 0 : clampArchivePendingTolerance(val));
+                    }}
+                    className="w-16 text-center py-1.5 pr-4 text-xs font-black bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                  />
+                  <span className="absolute right-2 text-[10px] font-black text-slate-400 pointer-events-none">%</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setArchivePendingTolerance(prev => clampArchivePendingTolerance(prev + 1))}
+                  disabled={archivePendingTolerance >= 100}
+                  className="w-8 h-8 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+                  title="Aumentar 1%"
+                >
+                  <Plus size={12} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 mr-1">Rápido:</span>
+              {presets.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setArchivePendingTolerance(p)}
+                  className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition-colors ${
+                    archivePendingTolerance === p
+                      ? 'bg-amber-600 text-white border-amber-600 shadow-2xs'
+                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-amber-400 hover:text-amber-600'
+                  }`}
+                >
+                  {p}%
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   const renderAlertToleranceSection = () => {
@@ -1292,6 +1491,9 @@ const Settings: React.FC<SettingsProps> = ({
 
         {/* Instalar Aplicação como PWA no Telemóvel */}
         <PWAInstallButton variant="card" />
+
+        {/* Critérios de Arquivamento ERP ("Qtd Pedida" vs "Em Aberto") */}
+        {renderArchivePendingToleranceSection()}
 
         {/* Secção de Configurações de Alertas & Tolerâncias por Sector */}
         {renderAlertToleranceSection()}

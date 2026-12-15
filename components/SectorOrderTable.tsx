@@ -28,7 +28,15 @@ import { calcOrderCapacityInfo } from '../utils/capacityUtils';
 import { SECTORS } from '../constants';
 import HighlightText from './HighlightText';
 import OrderChangeModal from './OrderChangeModal';
-import { getArchivedDocNrSet, isOrderDocumentArchived } from '../utils/orderArchiveUtils';
+import {
+  getArchivedDocNrSet,
+  isOrderDocumentArchived,
+  getNormalizedDocKey,
+  getOrderLineArchiveStatus,
+  getDocumentArchiveStatusMap,
+  matchesArchiveQueueFilter,
+} from '../utils/orderArchiveUtils';
+import { useArchivePendingTolerance } from '../hooks/useArchivePendingTolerance';
 import {
   UniversalListingFilters,
   getOrderSeriesValue,
@@ -268,6 +276,79 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   const filterHasObservations = filters.filterHasObservations;
   const filterWeekMode = filters.filterWeekMode;
   const filterArchived = filters.filterArchived;
+  const filterArchiveQueue = filters.filterArchiveQueue || [];
+  const setFilterArchiveQueue = (val: string[]) => updateFilters({ filterArchiveQueue: val });
+
+  const archivePendingTolerance = useArchivePendingTolerance();
+  const docArchiveStatusMap = React.useMemo(
+    () => getDocumentArchiveStatusMap(allOrders || orders, archivePendingTolerance),
+    [allOrders, orders, archivePendingTolerance]
+  );
+
+  const renderDocArchiveQueueBadge = (groupDocNr: string, isGroupArchived: boolean, fallbackOrder: Order) => {
+    if (isGroupArchived) return null;
+    const key = groupDocNr && groupDocNr !== '-' ? groupDocNr.trim() : getNormalizedDocKey(fallbackOrder);
+    const summary = key ? docArchiveStatusMap.get(key) : undefined;
+    if (!summary) return null;
+
+    if (summary.docStatus === 'awaiting') {
+      return (
+        <span
+          className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 shrink-0 whitespace-nowrap"
+          title="Todos os itens têm 'Em Aberto' ≤ 0 (aguarda arquivamento)"
+        >
+          Aguarda Arquivamento
+        </span>
+      );
+    }
+    if (summary.docStatus === 'pending') {
+      return (
+        <span
+          className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700 shrink-0 whitespace-nowrap"
+          title={`Todos os itens têm 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida'`}
+        >
+          Pendentes de Arquivo
+        </span>
+      );
+    }
+    if (summary.awaitingCount > 0 || summary.pendingCount > 0) {
+      return (
+        <span
+          className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0 whitespace-nowrap"
+          title={`${summary.awaitingCount} linha(s) a aguardar arquivamento e ${summary.pendingCount} pendente(s) de arquivo de ${summary.totalCount} total`}
+        >
+          {summary.awaitingCount > 0 ? `Aguarda Arq. (${summary.awaitingCount}/${summary.totalCount})` : `Pend. Arq. (${summary.pendingCount}/${summary.totalCount})`}
+        </span>
+      );
+    }
+    return null;
+  };
+
+  const renderLineArchiveQueueBadge = (item: Order, isItemArchived: boolean) => {
+    if (isItemArchived) return null;
+    const status = getOrderLineArchiveStatus(item, archivePendingTolerance);
+    if (status === 'awaiting') {
+      return (
+        <span
+          className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 shrink-0 whitespace-nowrap"
+          title="Linha com 'Em Aberto' ≤ 0 (aguarda arquivamento)"
+        >
+          Aguarda Arquivamento
+        </span>
+      );
+    }
+    if (status === 'pending') {
+      return (
+        <span
+          className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700 shrink-0 whitespace-nowrap"
+          title={`Linha com 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida'`}
+        >
+          Pendentes de Arquivo
+        </span>
+      );
+    }
+    return null;
+  };
 
   const setFilterDocSeries = (val: string[]) => {
     const bySeries = val.length > 0 ? scopedOrders.filter(o => matchesSeriesFilter(o, val)) : scopedOrders;
@@ -446,7 +527,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived]);
+  }, [deferredSearch, globalSearchTerm, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterHasObservations, filterDate, filterWeekMode, filterArchived, filterArchiveQueue]);
 
   const filteredOrders = React.useMemo(() => {
     let weekStart: Date, weekEnd: Date;
@@ -495,6 +576,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
 
       const matchesGlobalSearch = matchesOrderTextSearch(o, globalSearch, extraSearchTexts);
       const matchesSearch = matchesOrderTextSearch(o, search, extraSearchTexts);
+      const matchesArchiveQueue = matchesArchiveQueueFilter(o, filterArchiveQueue, docArchiveStatusMap, archivePendingTolerance);
 
       return matchesDocSeries && 
              matchesClient &&
@@ -506,9 +588,10 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
              matchesDate &&
              matchesObservations &&
              matchesGlobalSearch &&
-             matchesSearch;
+             matchesSearch &&
+             matchesArchiveQueue;
     });
-  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);
+  }, [scopedOrders, filterDocSeries, filterClient, filterComercial, filterFamilies, filterReference, filterStatus, filterPriority, filterManual, filterDate, filterWeekMode, filterHasObservations, filterArchiveQueue, docArchiveStatusMap, archivePendingTolerance, deferredSearch, globalSearchTerm, sector.id, hasSectorObservations, docNrsWithSectorObservations]);
 
   // Definição do grupo por Documento no setor
   interface SectorDocumentGroup {
@@ -1027,6 +1110,21 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                           A mostrar tudo
                         </span>
                       )}
+                      {filterArchiveQueue.length > 0 && (
+                        <span className="bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold px-1.5 py-0.5 rounded border border-emerald-200 dark:border-emerald-800 animate-in fade-in flex items-center gap-1">
+                          <Archive size={9} />
+                          <span>
+                            {filterArchiveQueue.map(v => v === 'awaiting' ? 'Aguarda Arquivamento' : 'Pendentes de Arquivo').join(' + ')}
+                          </span>
+                          <button
+                            onClick={() => setFilterArchiveQueue([])}
+                            className="ml-0.5 hover:text-emerald-900 dark:hover:text-white cursor-pointer"
+                            title="Remover filtro de pré-arquivo"
+                          >
+                            <X size={9} />
+                          </button>
+                        </span>
+                      )}
                     </div>
                     <p className="text-[10px] sm:text-[11px] text-slate-500 dark:text-slate-400">
                       {sectorDocumentGroups.length} documentos ({filteredOrders.length} linhas)
@@ -1107,6 +1205,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         onReferenceChange={setFilterReference}
         onStatusChange={setFilterStatus}
         onArchivedChange={setFilterArchived}
+        onArchiveQueueChange={setFilterArchiveQueue}
         onResetFilters={handleResetFilters}
         hasActiveFilters={hasActiveFilters}
         seriesOptions={seriesOptions}
@@ -1240,6 +1339,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                 Arquivada
                               </span>
                             )}
+                            {renderDocArchiveQueueBadge(group.docNr, group.isArchived, group.mainOrder)}
                           </div>
                           <span className="text-[9.5px] text-slate-500 dark:text-slate-400 font-normal whitespace-nowrap block">
                             PO: {group.po ? <HighlightText text={group.po} highlight={highlights} /> : '-'}
@@ -1516,6 +1616,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                               Arquivada
                                             </span>
                                           )}
+                                          {renderLineArchiveQueueBadge(item, isItemArchived)}
                                         </div>
                                         <span className="text-[9px] font-normal text-slate-500 dark:text-slate-400 truncate">{item.colorDesc || ''}</span>
                                       </div>
@@ -1677,6 +1778,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                           Arquivada
                         </span>
                       )}
+                      {renderDocArchiveQueueBadge(group.docNr, group.isArchived, group.mainOrder)}
 
                       {groupHasObs && (
                         <span 
@@ -1799,6 +1901,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                     Arquivada
                                   </span>
                                 )}
+                                {renderLineArchiveQueueBadge(order, isItemArchived)}
                               </div>
 
                               <div className="flex items-center gap-1 shrink-0" onClick={e => e.stopPropagation()}>
