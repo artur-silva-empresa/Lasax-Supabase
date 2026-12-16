@@ -293,7 +293,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                 {!isArchived && effectiveArchiveBadgeStatus === 'pending' && (
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wide bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0"
-                    title={`Em Aberto até ${archivePendingTolerance}% da Qtd Pedida`}
+                    title={`Pendente de arquivo (Em Aberto até ${archivePendingTolerance}% da Qtd Pedida ou encomenda com itens ainda por faturar)`}
                   >
                     <Archive size={11} /> Pendentes de Arquivo
                   </span>

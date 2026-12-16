@@ -167,8 +167,10 @@ export const normalizeDocumentArchiveConsistency = (orders: Order[]): Order[] =>
 //     1) "Facturada" >= "Qtd Pedida" ou até menos X% (qtyBilled >= qtyRequested * (1 - X/100)); OU
 //     2) "Em Aberto" <= 0 (zero ou negativo).
 //   Ao nível do documento, todos os itens têm de cumprir esta regra.
-// - 'pending' ("Pendentes de Arquivo"): não cumpre 'awaiting', e "Em Aberto" > 0 e <= X% da Qtd Pedida.
-//   Ao nível do documento, todos os itens têm de estar <= X% (com pelo menos 1 item pendente).
+// - 'pending' ("Pendentes de Arquivo"):
+//     1) Ao nível da linha: não cumpre 'awaiting', e "Em Aberto" > 0 e <= X% da Qtd Pedida.
+//     2) Ao nível do documento: nem todos os itens cumprem 'awaiting', mas pelo menos 1 item
+//        já cumpre 'awaiting' ou 'pending' (ainda faltam itens para arquivar a encomenda completa).
 
 export type ArchiveQueueStatus = 'awaiting' | 'pending' | 'none';
 
@@ -255,10 +257,7 @@ export const getDocumentArchiveStatusMap = (
       entry.docStatus = 'none';
     } else if (entry.awaitingCount === entry.totalCount) {
       entry.docStatus = 'awaiting';
-    } else if (
-      entry.awaitingCount + entry.pendingCount === entry.totalCount &&
-      entry.pendingCount > 0
-    ) {
+    } else if (entry.awaitingCount > 0 || entry.pendingCount > 0) {
       entry.docStatus = 'pending';
     } else {
       entry.docStatus = 'none';

@@ -302,22 +302,19 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
       );
     }
     if (summary.docStatus === 'pending') {
+      const hasPartialAwaiting = summary.awaitingCount > 0 && summary.awaitingCount < summary.totalCount;
       return (
         <span
           className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700 shrink-0 whitespace-nowrap"
-          title={`Todos os itens têm 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida'`}
+          title={
+            hasPartialAwaiting
+              ? `${summary.awaitingCount} de ${summary.totalCount} itens cumprem o critério de arquivamento; restantes itens por concluir/faturar até ${100 - archivePendingTolerance}%`
+              : `Encomenda com 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida' ou itens ainda por concluir`
+          }
         >
-          Pendentes de Arquivo
-        </span>
-      );
-    }
-    if (summary.awaitingCount > 0 || summary.pendingCount > 0) {
-      return (
-        <span
-          className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-semibold bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 shrink-0 whitespace-nowrap"
-          title={`${summary.awaitingCount} linha(s) a aguardar arquivamento e ${summary.pendingCount} pendente(s) de arquivo de ${summary.totalCount} total`}
-        >
-          {summary.awaitingCount > 0 ? `Aguarda Arq. (${summary.awaitingCount}/${summary.totalCount})` : `Pend. Arq. (${summary.pendingCount}/${summary.totalCount})`}
+          {hasPartialAwaiting
+            ? `Pendentes de Arquivo (${summary.awaitingCount}/${summary.totalCount})`
+            : 'Pendentes de Arquivo'}
         </span>
       );
     }

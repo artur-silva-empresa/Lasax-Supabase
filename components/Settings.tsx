@@ -704,7 +704,7 @@ const Settings: React.FC<SettingsProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-amber-700/90 dark:text-amber-300/80 leading-relaxed">
-                Quando ainda não atinge a faturação acima e <strong>" Em Aberto "</strong> é positivo mas <strong>até {archivePendingTolerance}%</strong> da <strong>"Qtd Pedida"</strong> (ex.: ≤ {exampleMaxOpen} un. em aberto).
+                Quando nem todos os itens da encomenda atingiram ainda a faturação acima (pelo menos 1 item já pronto ou com <strong>" Em Aberto "</strong> positivo até <strong>{archivePendingTolerance}%</strong> — ex.: ≤ {exampleMaxOpen} un. em aberto).
               </p>
             </div>
           </div>
