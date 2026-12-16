@@ -166,11 +166,11 @@ export const normalizeDocumentArchiveConsistency = (orders: Order[]): Order[] =>
 // - 'awaiting' ("Aguarda Arquivamento"):
 //     1) "Facturada" >= "Qtd Pedida" ou até menos X% (qtyBilled >= qtyRequested * (1 - X/100)); OU
 //     2) "Em Aberto" <= 0 (zero ou negativo).
-//   Ao nível do documento, todos os itens têm de cumprir esta regra.
+//   SÓ as encomendas em que TODOS os itens cumpram os critérios são classificadas como "Aguarda Arquivamento".
 // - 'pending' ("Pendentes de Arquivo"):
 //     1) Ao nível da linha: não cumpre 'awaiting', e "Em Aberto" > 0 e <= X% da Qtd Pedida.
-//     2) Ao nível do documento: nem todos os itens cumprem 'awaiting', mas pelo menos 1 item
-//        já cumpre 'awaiting' ou 'pending' (ainda faltam itens para arquivar a encomenda completa).
+//     2) Ao nível da encomenda (e de todos os seus itens): caso a encomenda tenha pelo menos 1 item que
+//        cumpra 'awaiting' ou 'pending', mas tenha algum item que não cumpra 'awaiting'.
 
 export type ArchiveQueueStatus = 'awaiting' | 'pending' | 'none';
 
@@ -267,6 +267,20 @@ export const getDocumentArchiveStatusMap = (
   return map;
 };
 
+export const getEffectiveOrderArchiveStatus = (
+  order: Partial<Order> | null | undefined,
+  docStatusMap: Map<string, DocumentArchiveSummary>,
+  pendingTolerancePct: number
+): ArchiveQueueStatus => {
+  if (!order || isOrderItemArchived(order)) return 'none';
+  const docKey = getNormalizedDocKey(order);
+  const docSummary = docKey ? docStatusMap.get(docKey) : undefined;
+  if (docSummary) {
+    return docSummary.docStatus;
+  }
+  return getOrderLineArchiveStatus(order, pendingTolerancePct);
+};
+
 export const matchesArchiveQueueFilter = (
   order: Order,
   selectedQueueStatuses: string[] | undefined,
@@ -278,12 +292,8 @@ export const matchesArchiveQueueFilter = (
     : [];
   if (list.length === 0) return true;
 
-  const docKey = getNormalizedDocKey(order);
-  const docSummary = docKey ? docStatusMap.get(docKey) : undefined;
-  const docStatus = docSummary?.docStatus || 'none';
-  const lineStatus = getOrderLineArchiveStatus(order, pendingTolerancePct);
-
-  return list.some(target => docStatus === target || lineStatus === target);
+  const effectiveStatus = getEffectiveOrderArchiveStatus(order, docStatusMap, pendingTolerancePct);
+  return effectiveStatus !== 'none' && list.includes(effectiveStatus);
 };
 
 

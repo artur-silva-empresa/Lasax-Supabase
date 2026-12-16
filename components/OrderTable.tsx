@@ -44,6 +44,7 @@ import {
   getNormalizedDocKey,
   getOrderLineArchiveStatus,
   getDocumentArchiveStatusMap,
+  getEffectiveOrderArchiveStatus,
   matchesArchiveQueueFilter,
 } from '../utils/orderArchiveUtils';
 import { useArchivePendingTolerance } from '../hooks/useArchivePendingTolerance';
@@ -206,29 +207,34 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
 
   const renderLineArchiveQueueBadge = React.useCallback((item: Order, isItemArchived: boolean) => {
     if (isItemArchived) return null;
-    const status = getOrderLineArchiveStatus(item, archivePendingTolerance);
+    const status = getEffectiveOrderArchiveStatus(item, docArchiveStatusMap, archivePendingTolerance);
     if (status === 'awaiting') {
       return (
         <span
           className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 whitespace-nowrap"
-          title={`Linha com 'Facturada' ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da 'Qtd Pedida' ou 'Em Aberto' ≤ 0 (aguarda arquivamento)`}
+          title={`Todos os itens da encomenda cumprem os critérios ('Facturada' ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da 'Qtd Pedida' ou 'Em Aberto' ≤ 0)`}
         >
           Aguarda Arquivamento
         </span>
       );
     }
     if (status === 'pending') {
+      const lineStatus = getOrderLineArchiveStatus(item, archivePendingTolerance);
       return (
         <span
           className="inline-flex items-center px-1.5 py-0.5 rounded text-[8px] font-bold bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-700 whitespace-nowrap"
-          title={`Linha com 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida'`}
+          title={
+            lineStatus === 'awaiting'
+              ? 'Este item cumpre o critério, mas a encomenda tem outros itens que ainda não cumprem (Pendentes de Arquivo)'
+              : `Encomenda com 'Em Aberto' até ${archivePendingTolerance}% da 'Qtd Pedida' ou nem todos os itens cumprem os critérios de arquivamento`
+          }
         >
           Pendentes de Arquivo
         </span>
       );
     }
     return null;
-  }, [archivePendingTolerance]);
+  }, [docArchiveStatusMap, archivePendingTolerance]);
 
   // Estado para visualização separada dos novos documentos adicionados na última importação
   const [showOnlyNewImportedDocs, setShowOnlyNewImportedDocs] = React.useState(false);

@@ -692,7 +692,7 @@ const Settings: React.FC<SettingsProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-emerald-700/90 dark:text-emerald-300/80 leading-relaxed">
-                Quando <strong>" Facturada "</strong> é igual à <strong>"Qtd Pedida"</strong> ou até menos <strong>{archivePendingTolerance}%</strong> (ex.: ≥ {exampleMinBilled} un. de {exampleRequested} un.), ou quando <strong>" Em Aberto " ≤ 0</strong>, em todos os itens da encomenda.
+                Apenas quando <strong>todos os itens</strong> da encomenda têm <strong>" Facturada "</strong> igual à <strong>"Qtd Pedida"</strong> ou até menos <strong>{archivePendingTolerance}%</strong> (ex.: ≥ {exampleMinBilled} un. de {exampleRequested} un.), ou <strong>" Em Aberto " ≤ 0</strong>.
               </p>
             </div>
 
@@ -704,7 +704,7 @@ const Settings: React.FC<SettingsProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-amber-700/90 dark:text-amber-300/80 leading-relaxed">
-                Quando nem todos os itens da encomenda atingiram ainda a faturação acima (pelo menos 1 item já pronto ou com <strong>" Em Aberto "</strong> positivo até <strong>{archivePendingTolerance}%</strong> — ex.: ≤ {exampleMaxOpen} un. em aberto).
+                Quando a encomenda tem algum item que ainda não cumpre os critérios acima (com pelo menos 1 item já pronto ou com <strong>" Em Aberto "</strong> positivo até <strong>{archivePendingTolerance}%</strong> — ex.: ≤ {exampleMaxOpen} un.).
               </p>
             </div>
           </div>

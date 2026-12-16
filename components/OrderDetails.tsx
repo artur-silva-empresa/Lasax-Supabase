@@ -4,7 +4,7 @@ import { X, User, ShoppingBag, Palette, Ruler, CheckCircle, MessageSquare, Save,
 import { Order, Sector, SectorState, User as UserType } from '../types';
 import { getSectorState } from '../services/dataService';
 import { formatDate, formatDateTime } from '../utils/formatters';
-import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, getOrderLineArchiveStatus, getDocumentArchiveStatusMap } from '../utils/orderArchiveUtils';
+import { getArchivedDocNrSet, isOrderDocumentArchived, getDocumentArchiveStatusMap, getEffectiveOrderArchiveStatus } from '../utils/orderArchiveUtils';
 import { useArchivePendingTolerance } from '../hooks/useArchivePendingTolerance';
 import { SECTORS } from '../constants';
 import StopReasonSelector from './StopReasonSelector';
@@ -239,14 +239,9 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
     () => getDocumentArchiveStatusMap(allOrders || [order], archivePendingTolerance),
     [allOrders, order, archivePendingTolerance]
   );
-  const lineArchiveQueueStatus = !isArchived ? getOrderLineArchiveStatus(order, archivePendingTolerance) : 'none';
-  const docArchiveSummary = !isArchived ? docArchiveStatusMap.get(getNormalizedDocKey(order)) : undefined;
-  const effectiveArchiveBadgeStatus =
-    lineArchiveQueueStatus !== 'none'
-      ? lineArchiveQueueStatus
-      : docArchiveSummary?.docStatus && docArchiveSummary.docStatus !== 'none'
-      ? docArchiveSummary.docStatus
-      : 'none';
+  const effectiveArchiveBadgeStatus = !isArchived
+    ? getEffectiveOrderArchiveStatus(order, docArchiveStatusMap, archivePendingTolerance)
+    : 'none';
 
   const missingQty = Math.max(0, order.qtyRequested - order.stockCxQty);
 
