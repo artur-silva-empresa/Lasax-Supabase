@@ -633,6 +633,7 @@ const Settings: React.FC<SettingsProps> = ({
   const renderArchivePendingToleranceSection = () => {
     const exampleRequested = 1000;
     const exampleMaxOpen = Math.round(((exampleRequested * archivePendingTolerance) / 100) * 100) / 100;
+    const exampleMinBilled = Math.round((exampleRequested * (1 - archivePendingTolerance / 100)) * 100) / 100;
     const presets = [0, 2, 5, 10, 15];
 
     return (
@@ -645,10 +646,10 @@ const Settings: React.FC<SettingsProps> = ({
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-base font-black text-slate-800 dark:text-slate-100">
-                  Critérios de Arquivamento ERP (Qtd Pedida vs Em Aberto)
+                  Critérios de Arquivamento ERP (Qtd Pedida, Facturada e Em Aberto)
                 </h3>
                 <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                  Margem Pendentes: até {archivePendingTolerance}%
+                  Margem "X": até {archivePendingTolerance}%
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
@@ -691,7 +692,7 @@ const Settings: React.FC<SettingsProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-emerald-700/90 dark:text-emerald-300/80 leading-relaxed">
-                Quando a coluna <strong>" Em Aberto "</strong> é <strong>zero ou negativa (≤ 0)</strong>. A encomenda completa passa a este estado se todas as suas linhas cumprirem esta regra.
+                Quando <strong>" Facturada "</strong> é igual à <strong>"Qtd Pedida"</strong> ou até menos <strong>{archivePendingTolerance}%</strong> (ex.: ≥ {exampleMinBilled} un. de {exampleRequested} un.), ou quando <strong>" Em Aberto " ≤ 0</strong>, em todos os itens da encomenda.
               </p>
             </div>
 
@@ -703,7 +704,7 @@ const Settings: React.FC<SettingsProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-amber-700/90 dark:text-amber-300/80 leading-relaxed">
-                Quando <strong>" Em Aberto "</strong> é positivo mas <strong>até {archivePendingTolerance}%</strong> da <strong>"Qtd Pedida"</strong> (ex.: para {exampleRequested} un., ≤ {exampleMaxOpen} un. em aberto).
+                Quando ainda não atinge a faturação acima e <strong>" Em Aberto "</strong> é positivo mas <strong>até {archivePendingTolerance}%</strong> da <strong>"Qtd Pedida"</strong> (ex.: ≤ {exampleMaxOpen} un. em aberto).
               </p>
             </div>
           </div>
@@ -714,7 +715,7 @@ const Settings: React.FC<SettingsProps> = ({
               <div>
                 <div className="text-xs font-black text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                   <Percent size={13} className="text-amber-600 dark:text-amber-400" />
-                  <span>Valor de "X"% em Aberto</span>
+                  <span>Margem "X"% (Facturada / Em Aberto)</span>
                 </div>
                 <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                   Intervalo admitido: 0% a 100%

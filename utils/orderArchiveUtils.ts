@@ -162,10 +162,12 @@ export const normalizeDocumentArchiveConsistency = (orders: Order[]): Order[] =>
 };
 
 // --- CLASSIFICAÇÃO AUTOMÁTICA: AGUARDA ARQUIVAMENTO vs PENDENTES DE ARQUIVO ---
-// Compara "Qtd Pedida" (qtyRequested) e "Em Aberto" (qtyOpen):
-// - 'awaiting' ("Aguarda Arquivamento"): Em Aberto <= 0 (zero ou negativo).
+// Compara "Qtd Pedida" (qtyRequested), "Facturada" (qtyBilled) e "Em Aberto" (qtyOpen):
+// - 'awaiting' ("Aguarda Arquivamento"):
+//     1) "Facturada" >= "Qtd Pedida" ou até menos X% (qtyBilled >= qtyRequested * (1 - X/100)); OU
+//     2) "Em Aberto" <= 0 (zero ou negativo).
 //   Ao nível do documento, todos os itens têm de cumprir esta regra.
-// - 'pending' ("Pendentes de Arquivo"): Em Aberto > 0 e <= X% da Qtd Pedida.
+// - 'pending' ("Pendentes de Arquivo"): não cumpre 'awaiting', e "Em Aberto" > 0 e <= X% da Qtd Pedida.
 //   Ao nível do documento, todos os itens têm de estar <= X% (com pelo menos 1 item pendente).
 
 export type ArchiveQueueStatus = 'awaiting' | 'pending' | 'none';
@@ -187,22 +189,31 @@ export const getOrderLineArchiveStatus = (
   const qtyRequested = Number(order.qtyRequested ?? 0);
   if (!Number.isFinite(qtyRequested) || qtyRequested <= 0) return 'none';
 
-  const rawOpen = order.qtyOpen;
-  if (rawOpen === undefined || rawOpen === null || Number.isNaN(Number(rawOpen))) {
-    return 'none';
-  }
-  const qtyOpen = Number(rawOpen);
+  const pct = Math.max(0, Math.min(100, Number(pendingTolerancePct) || 0));
 
-  if (qtyOpen <= 0) {
+  const rawOpen = order.qtyOpen;
+  const hasValidOpen = rawOpen !== undefined && rawOpen !== null && !Number.isNaN(Number(rawOpen));
+  const qtyOpen = hasValidOpen ? Number(rawOpen) : NaN;
+
+  if (hasValidOpen && qtyOpen <= 0) {
     return 'awaiting';
   }
 
-  const pct = Math.max(0, Math.min(100, Number(pendingTolerancePct) || 0));
-  if (pct <= 0) return 'none';
+  const rawBilled = order.qtyBilled;
+  const hasValidBilled = rawBilled !== undefined && rawBilled !== null && !Number.isNaN(Number(rawBilled));
+  if (hasValidBilled) {
+    const qtyBilled = Number(rawBilled);
+    const minBilledForAwaiting = qtyRequested * (1 - pct / 100);
+    if (qtyBilled >= minBilledForAwaiting - 1e-9) {
+      return 'awaiting';
+    }
+  }
 
-  const maxPendingOpenQty = (qtyRequested * pct) / 100;
-  if (qtyOpen <= maxPendingOpenQty + 1e-9) {
-    return 'pending';
+  if (pct > 0 && hasValidOpen && qtyOpen > 0) {
+    const maxPendingOpenQty = (qtyRequested * pct) / 100;
+    if (qtyOpen <= maxPendingOpenQty + 1e-9) {
+      return 'pending';
+    }
   }
 
   return 'none';

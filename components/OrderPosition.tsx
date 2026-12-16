@@ -310,7 +310,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       return (
         <span
           className="inline-flex items-center px-1.5 py-0.2 rounded text-[8.5px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 whitespace-nowrap"
-          title="Todos os itens têm 'Em Aberto' ≤ 0 (aguarda arquivamento)"
+          title={`Todos os itens têm 'Facturada' ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da 'Qtd Pedida' ou 'Em Aberto' ≤ 0 (aguarda arquivamento)`}
         >
           Aguarda Arquivamento
         </span>
@@ -346,7 +346,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
       return (
         <span
           className="inline-flex items-center px-1.5 py-0.2 rounded text-[8px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 whitespace-nowrap"
-          title="Linha com 'Em Aberto' ≤ 0 (aguarda arquivamento)"
+          title={`Linha com 'Facturada' ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da 'Qtd Pedida' ou 'Em Aberto' ≤ 0 (aguarda arquivamento)`}
         >
           Aguarda Arquivamento
         </span>

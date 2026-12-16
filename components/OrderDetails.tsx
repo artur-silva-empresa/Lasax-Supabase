@@ -285,7 +285,7 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                 {!isArchived && effectiveArchiveBadgeStatus === 'awaiting' && (
                   <span
                     className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-black uppercase tracking-wide bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shrink-0"
-                    title="Em Aberto ≤ 0 (aguarda arquivamento)"
+                    title={`Facturada ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da Qtd Pedida ou Em Aberto ≤ 0 (aguarda arquivamento)`}
                   >
                     <Archive size={11} /> Aguarda Arquivamento
                   </span>
