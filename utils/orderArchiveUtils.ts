@@ -161,11 +161,100 @@ export const normalizeDocumentArchiveConsistency = (orders: Order[]): Order[] =>
   });
 };
 
+// --- REGISTO LOCAL/REMOTO DE ENCOMENDAS AUSENTES DO EXCEL DO ERP ---
+export const ERP_MISSING_ARCHIVE_STORAGE_KEY = 'texflow_awaiting_archive_erp_keys_v1';
+
+export interface ErpMissingArchiveRegistry {
+  ids: string[];
+  compositeKeys: string[];
+}
+
+export const getOrderCompositeArchiveKey = (order: Partial<Order> | null | undefined): string => {
+  if (!order) return '';
+  const docNr = typeof order.docNr === 'string' ? order.docNr.trim() : String(order.docNr || '').trim();
+  if (!docNr) return '';
+  const itemNr = order.itemNr !== undefined && order.itemNr !== null ? String(order.itemNr).trim() : '';
+  return itemNr !== '' ? `${docNr}-${itemNr}` : docNr;
+};
+
+export const buildErpMissingArchiveRegistry = (orders: Order[]): ErpMissingArchiveRegistry => {
+  const ids = new Set<string>();
+  const compositeKeys = new Set<string>();
+  for (const order of orders) {
+    if (isOrderItemArchived(order)) continue;
+    if (parseArchiveBool((order as any).awaitingArchiveFromErp ?? (order as any).awaiting_archive_from_erp)) {
+      if (order.id) ids.add(String(order.id).trim());
+      const ck = getOrderCompositeArchiveKey(order);
+      if (ck) compositeKeys.add(ck);
+    }
+  }
+  return {
+    ids: Array.from(ids),
+    compositeKeys: Array.from(compositeKeys),
+  };
+};
+
+export const getLocalErpMissingArchiveRegistry = (): ErpMissingArchiveRegistry => {
+  try {
+    const raw = localStorage.getItem(ERP_MISSING_ARCHIVE_STORAGE_KEY);
+    if (!raw) return { ids: [], compositeKeys: [] };
+    const parsed = JSON.parse(raw);
+    return {
+      ids: Array.isArray(parsed?.ids) ? parsed.ids.map(String) : [],
+      compositeKeys: Array.isArray(parsed?.compositeKeys) ? parsed.compositeKeys.map(String) : [],
+    };
+  } catch {
+    return { ids: [], compositeKeys: [] };
+  }
+};
+
+export const setLocalErpMissingArchiveRegistry = (registry: ErpMissingArchiveRegistry): void => {
+  try {
+    localStorage.setItem(ERP_MISSING_ARCHIVE_STORAGE_KEY, JSON.stringify(registry));
+  } catch (err) {
+    console.warn('Falha ao guardar registo local de encomendas ausentes no ERP:', err);
+  }
+};
+
+export const clearLocalErpMissingArchiveRegistry = (): void => {
+  try {
+    localStorage.removeItem(ERP_MISSING_ARCHIVE_STORAGE_KEY);
+  } catch {}
+};
+
+export const applyErpMissingArchiveRegistry = (
+  orders: Order[],
+  registry?: ErpMissingArchiveRegistry | null
+): Order[] => {
+  if (!orders || orders.length === 0) return [];
+  const effectiveRegistry = registry || getLocalErpMissingArchiveRegistry();
+  const idSet = new Set(effectiveRegistry?.ids || []);
+  const compositeSet = new Set(effectiveRegistry?.compositeKeys || []);
+  if (idSet.size === 0 && compositeSet.size === 0) {
+    return orders;
+  }
+
+  return orders.map(order => {
+    if (isOrderItemArchived(order)) {
+      return order.awaitingArchiveFromErp ? { ...order, awaitingArchiveFromErp: false } : order;
+    }
+    if (order.awaitingArchiveFromErp) return order;
+    const idStr = order.id ? String(order.id).trim() : '';
+    const ck = getOrderCompositeArchiveKey(order);
+    if ((idStr && idSet.has(idStr)) || (ck && compositeSet.has(ck))) {
+      return { ...order, awaitingArchiveFromErp: true };
+    }
+    return order;
+  });
+};
+
 // --- CLASSIFICAÇÃO AUTOMÁTICA: AGUARDA ARQUIVAMENTO vs PENDENTES DE ARQUIVO ---
-// Compara "Qtd Pedida" (qtyRequested), "Facturada" (qtyBilled) e "Em Aberto" (qtyOpen):
+// Compara "Qtd Pedida" (qtyRequested), "Facturada" (qtyBilled), "Em Aberto" (qtyOpen)
+// e ausência no último ficheiro Excel do ERP externo (awaitingArchiveFromErp):
 // - 'awaiting' ("Aguarda Arquivamento"):
-//     1) "Facturada" >= "Qtd Pedida" ou até menos X% (qtyBilled >= qtyRequested * (1 - X/100)); OU
-//     2) "Em Aberto" <= 0 (zero ou negativo).
+//     1) Encomenda estava na BD mas não consta no ficheiro Excel do ERP carregado (já arquivada no ERP); OU
+//     2) "Facturada" >= "Qtd Pedida" ou até menos X% (qtyBilled >= qtyRequested * (1 - X/100)); OU
+//     3) "Em Aberto" <= 0 (zero ou negativo).
 //   SÓ as encomendas em que TODOS os itens cumpram os critérios são classificadas como "Aguarda Arquivamento".
 // - 'pending' ("Pendentes de Arquivo"):
 //     1) Ao nível da linha: não cumpre 'awaiting', e "Em Aberto" > 0 e <= X% da Qtd Pedida.
@@ -179,6 +268,7 @@ export interface DocumentArchiveSummary {
   awaitingCount: number;
   pendingCount: number;
   totalCount: number;
+  fromErpMissingCount: number;
 }
 
 export const getOrderLineArchiveStatus = (
@@ -187,6 +277,11 @@ export const getOrderLineArchiveStatus = (
 ): ArchiveQueueStatus => {
   if (!order) return 'none';
   if (isOrderItemArchived(order)) return 'none';
+
+  const raw = order as Record<string, unknown>;
+  if (parseArchiveBool(raw.awaitingArchiveFromErp ?? raw.awaiting_archive_from_erp)) {
+    return 'awaiting';
+  }
 
   const qtyRequested = Number(order.qtyRequested ?? 0);
   if (!Number.isFinite(qtyRequested) || qtyRequested <= 0) return 'none';
@@ -239,11 +334,17 @@ export const getDocumentArchiveStatusMap = (
         awaitingCount: 0,
         pendingCount: 0,
         totalCount: 0,
+        fromErpMissingCount: 0,
       };
       map.set(docKey, entry);
     }
 
     entry.totalCount += 1;
+    const raw = order as unknown as Record<string, unknown>;
+    if (!isOrderItemArchived(order) && parseArchiveBool(order.awaitingArchiveFromErp ?? raw.awaiting_archive_from_erp)) {
+      entry.fromErpMissingCount += 1;
+    }
+
     const lineStatus = getOrderLineArchiveStatus(order, pendingTolerancePct);
     if (lineStatus === 'awaiting') {
       entry.awaitingCount += 1;

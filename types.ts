@@ -118,6 +118,9 @@ export interface Order {
   archivedAt?: Date | null;
   archivedBy?: string;
 
+  // Automatic queue flag when order is in DB but missing from uploaded external ERP Excel
+  awaitingArchiveFromErp?: boolean;
+
   // Stop Reasons per Sector
   sectorStopReasons?: Record<string, string>;
 

@@ -11,7 +11,7 @@ import Settings from './components/Settings';
 import StopReasons from './components/StopReasons';
 import Login from './components/Login';
 import { Order, User, LastErpUploadInfo, LastImportNewDocsInfo } from './types';
-import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB, getArchivePendingTolerance, loadArchivePendingToleranceFromDB } from './services/dataService';
+import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, saveErpMissingArchiveRegistryToDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB, getArchivePendingTolerance, loadArchivePendingToleranceFromDB } from './services/dataService';
 import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOrderItemArchived, normalizeDocumentArchiveConsistency, setLocalArchiveOverride, getDocumentArchiveStatusMap } from './utils/orderArchiveUtils';
 import { UniversalListingFilters } from './utils/listingFilterUtils';
 import { usePersistentUniversalFilters } from './hooks/useUniversalFilters';
@@ -690,21 +690,24 @@ const App: React.FC = () => {
 
     const targetIds = orders.filter(isTargetOrder).map(o => o.id);
 
-    setOrders(prev =>
-      normalizeDocumentArchiveConsistency(
+    setOrders(prev => {
+      const nextOrders = normalizeDocumentArchiveConsistency(
         prev.map(o => {
           if (isTargetOrder(o)) {
             return {
               ...o,
               isArchived: archive,
               archivedAt: archive ? now : null,
-              archivedBy: archivedByVal
+              archivedBy: archivedByVal,
+              awaitingArchiveFromErp: archive ? false : o.awaitingArchiveFromErp,
             };
           }
           return o;
         })
-      )
-    );
+      );
+      saveErpMissingArchiveRegistryToDB(nextOrders);
+      return nextOrders;
+    });
 
     const primaryDocKey = (targetKey && targetKey !== '-') ? targetKey : (Array.from(matchedDocKeys)[0] || docNr);
     updateOrderArchiveStatusInDB(
@@ -871,8 +874,8 @@ const App: React.FC = () => {
   };
 
   const handleImport = (
-    baseData: { orders: Order[], headers: Record<string, string> } | null, 
-    newData: { orders: Order[], headers: Record<string, string> } | null,
+    baseData: { orders: Order[], headers: Record<string, string>, isAppExport?: boolean } | null, 
+    newData: { orders: Order[], headers: Record<string, string>, isAppExport?: boolean } | null,
     meta?: { source?: string; fileName?: string }
   ) => {
     let finalOrders: Order[] = [];
@@ -926,9 +929,16 @@ const App: React.FC = () => {
     if (newData?.orders) recordArchived(newData.orders);
 
     const getCompositeKey = (o: Order) => `${String(o.docNr || '').trim()}-${o.itemNr}`;
+    const isExternalErpUpload = Boolean(newData && newData.orders.length > 0 && !newData.isAppExport);
+    const uploadedCompositeKeys = new Set<string>();
+    if (isExternalErpUpload && newData) {
+      newData.orders.forEach(o => {
+        if (o.docNr) uploadedCompositeKeys.add(getCompositeKey(o));
+      });
+    }
 
     // Função de fusão que preserva estritamente o estado de arquivo e alterações manuais do utilizador
-    const mergeWithExisting = (newOrder: Order, existing?: Order): Order => {
+    const mergeWithExisting = (newOrder: Order, existing?: Order, fromExternalErpFile = false): Order => {
       const docKey = String(newOrder.docNr || '').trim();
       const itemKey = getCompositeKey(newOrder);
       const idKey = String(newOrder.id || '').trim();
@@ -960,12 +970,20 @@ const App: React.FC = () => {
         existingDocArchive?.archivedBy ||
         (isArchived ? (existing?.archivedBy || currentUser?.name || 'Admin') : undefined);
 
+      // Se a linha consta no ficheiro Excel do ERP externo carregado agora, não está ausente do ERP
+      const awaitingArchiveFromErp = isArchived
+        ? false
+        : fromExternalErpFile
+        ? false
+        : Boolean(newOrder.awaitingArchiveFromErp ?? existing?.awaitingArchiveFromErp);
+
       if (!existing) {
         return {
           ...newOrder,
           isArchived,
           archivedAt,
-          archivedBy
+          archivedBy,
+          awaitingArchiveFromErp,
         };
       }
 
@@ -999,9 +1017,12 @@ const App: React.FC = () => {
         deliveryWeek: effectiveReqDate ? getISOWeek(effectiveReqDate) : newOrder.deliveryWeek,
         isArchived,
         archivedAt,
-        archivedBy
+        archivedBy,
+        awaitingArchiveFromErp,
       };
     };
+
+    const newlyFlaggedMissingDocKeys = new Set<string>();
 
     if (baseData && newData) {
       // 1. Fusão de SQLite Base com Novos Dados Excel
@@ -1019,12 +1040,25 @@ const App: React.FC = () => {
         const existing = mergedMap.get(key);
         if (existing) {
           updatedCount++;
-          mergedMap.set(key, mergeWithExisting(newOrder, existing));
+          mergedMap.set(key, mergeWithExisting(newOrder, existing, isExternalErpUpload));
         } else {
           addedCount++;
-          mergedMap.set(key, mergeWithExisting(newOrder));
+          mergedMap.set(key, mergeWithExisting(newOrder, undefined, isExternalErpUpload));
         }
       });
+
+      // Encomendas presentes na BD que não estão no ficheiro ERP externo -> sinalizar "Aguarda Arquivamento"
+      if (isExternalErpUpload) {
+        mergedMap.forEach((order, key) => {
+          if (!uploadedCompositeKeys.has(key) && !isOrderItemArchived(order)) {
+            if (!order.awaitingArchiveFromErp) {
+              const dk = getNormalizedDocKey(order);
+              if (dk) newlyFlaggedMissingDocKeys.add(dk);
+            }
+            mergedMap.set(key, { ...order, awaitingArchiveFromErp: true });
+          }
+        });
+      }
 
       // Preservar encomendas arquivadas do estado da app que não constem no baseData nem no newData
       orders.forEach(o => {
@@ -1059,12 +1093,25 @@ const App: React.FC = () => {
           const existing = mergedMap.get(key);
           if (existing) {
             updatedCount++;
-            mergedMap.set(key, mergeWithExisting(newOrder, existing));
+            mergedMap.set(key, mergeWithExisting(newOrder, existing, isExternalErpUpload));
           } else {
             addedCount++;
-            mergedMap.set(key, mergeWithExisting(newOrder));
+            mergedMap.set(key, mergeWithExisting(newOrder, undefined, isExternalErpUpload));
           }
         });
+
+        // Encomendas presentes na BD que não estão no ficheiro ERP externo -> sinalizar "Aguarda Arquivamento"
+        if (isExternalErpUpload) {
+          mergedMap.forEach((order, key) => {
+            if (!uploadedCompositeKeys.has(key) && !isOrderItemArchived(order)) {
+              if (!order.awaitingArchiveFromErp) {
+                const dk = getNormalizedDocKey(order);
+                if (dk) newlyFlaggedMissingDocKeys.add(dk);
+              }
+              mergedMap.set(key, { ...order, awaitingArchiveFromErp: true });
+            }
+          });
+        }
 
         // Garantir que encomendas arquivadas pré-existentes na app nunca desaparecem
         orders.forEach(o => {
@@ -1082,7 +1129,7 @@ const App: React.FC = () => {
         const archivedCount = finalOrders.filter(o => o.isArchived).length;
         message = `Dados atualizados com sucesso: ${updatedCount} linhas atualizadas, ${addedCount} novas (${archivedCount} arquivadas preservadas).`;
       } else {
-        finalOrders = newData.orders.map(o => mergeWithExisting(o));
+        finalOrders = newData.orders.map(o => mergeWithExisting(o, undefined, isExternalErpUpload));
         finalHeaders = newData.headers;
         const archivedCount = finalOrders.filter(o => o.isArchived).length;
         message = `Dados importados com ${finalOrders.length} registos (${archivedCount} arquivadas).`;
@@ -1125,7 +1172,8 @@ const App: React.FC = () => {
           ...order,
           isArchived: true,
           archivedAt: order.archivedAt || docArchive?.archivedAt || itemArchive?.archivedAt || new Date(),
-          archivedBy: order.archivedBy || docArchive?.archivedBy || itemArchive?.archivedBy || currentUser?.name || 'Admin'
+          archivedBy: order.archivedBy || docArchive?.archivedBy || itemArchive?.archivedBy || currentUser?.name || 'Admin',
+          awaitingArchiveFromErp: false,
         };
       }
       return order;
@@ -1172,6 +1220,11 @@ const App: React.FC = () => {
       else if (summary.docStatus === 'pending') pendingArchiveDocs++;
     });
     const archiveNotices: string[] = [];
+    if (newlyFlaggedMissingDocKeys.size > 0) {
+      archiveNotices.push(
+        `${newlyFlaggedMissingDocKeys.size} ${newlyFlaggedMissingDocKeys.size === 1 ? 'ausente do ficheiro ERP' : 'ausentes do ficheiro ERP'} (Aguarda Arquivamento)`
+      );
+    }
     if (awaitingArchiveDocs > 0) {
       archiveNotices.push(`${awaitingArchiveDocs} a aguardar arquivamento`);
     }

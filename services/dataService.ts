@@ -12,7 +12,12 @@ import {
   filterOutArchivedOrders,
   normalizeDocumentArchiveConsistency,
   setLocalArchiveOverride,
-  clearLocalArchiveOverrides
+  clearLocalArchiveOverrides,
+  buildErpMissingArchiveRegistry,
+  setLocalErpMissingArchiveRegistry,
+  clearLocalErpMissingArchiveRegistry,
+  applyErpMissingArchiveRegistry,
+  ErpMissingArchiveRegistry,
 } from '../utils/orderArchiveUtils';
 
 // --- PERSISTÊNCIA (IndexedDB) ---
@@ -355,10 +360,18 @@ export const saveOrdersToDB = async (orders: Order[], headers: Record<string, st
         console.warn("Error caching orders locally:", e);
     }
 
+    const erpRegistry = buildErpMissingArchiveRegistry(orders);
+    setLocalErpMissingArchiveRegistry(erpRegistry);
+
     if (!isSupabaseConfigured) return;
 
-    // save headers
+    // save headers & registry of orders missing from last ERP Excel upload
     await supabase.from('app_state').upsert({ key: 'main_headers', value: headers });
+    await supabase.from('app_state').upsert({
+        key: 'awaiting_archive_erp_keys',
+        value: erpRegistry,
+        updated_at: new Date().toISOString()
+    });
     
     // filter incomplete fields that could cause problems
     const toInsert = orders.map(o => ({
@@ -405,6 +418,7 @@ export const saveOrdersToDB = async (orders: Order[], headers: Record<string, st
         is_archived: o.isArchived || false,
         archived_at: o.archivedAt instanceof Date ? o.archivedAt.toISOString() : (o.archivedAt || null),
         archived_by: o.archivedBy || null,
+        awaiting_archive_from_erp: Boolean(o.awaitingArchiveFromErp),
         sector_stop_reasons: o.sectorStopReasons || {},
         sector_observations: o.sectorObservations || {},
         sector_predicted_dates: o.sectorPredictedDates || {},
@@ -425,7 +439,7 @@ export const saveOrdersToDB = async (orders: Order[], headers: Record<string, st
         // Fallback gracioso se as novas colunas ainda não tiverem sido migradas no Supabase
         if (error && error.message?.includes('column')) {
             const strippedBatch = batch.map(b => {
-                const { general_classification, general_predicted_date, general_observation, original_requested_date, ...rest } = b;
+                const { general_classification, general_predicted_date, general_observation, original_requested_date, awaiting_archive_from_erp, ...rest } = b;
                 return rest;
             });
             const fallbackRes = await supabase.from('orders').upsert(strippedBatch);
@@ -508,6 +522,7 @@ export const saveOrderToDB = async (order: Order) => {
         is_archived: o.isArchived || false,
         archived_at: o.archivedAt instanceof Date ? o.archivedAt.toISOString() : (o.archivedAt || null),
         archived_by: o.archivedBy || null,
+        awaiting_archive_from_erp: Boolean(o.awaitingArchiveFromErp),
         sector_stop_reasons: o.sectorStopReasons || {},
         sector_observations: o.sectorObservations || {},
         sector_predicted_dates: o.sectorPredictedDates || {},
@@ -522,7 +537,7 @@ export const saveOrderToDB = async (order: Order) => {
     
     // Fallback gracioso se as novas colunas ainda não existirem no Supabase
     if (error && error.message?.includes('column')) {
-        const { general_classification, general_predicted_date, general_observation, original_requested_date, ...rest } = toInsert;
+        const { general_classification, general_predicted_date, general_observation, original_requested_date, awaiting_archive_from_erp, ...rest } = toInsert;
         const fallbackRes = await supabase.from('orders').upsert(rest);
         error = fallbackRes.error;
     }
@@ -605,6 +620,33 @@ export const updateOrderArchiveStatusInDB = async (
     }
 };
 
+export const saveErpMissingArchiveRegistryToDB = async (orders: Order[]) => {
+    const registry = buildErpMissingArchiveRegistry(orders);
+    setLocalErpMissingArchiveRegistry(registry);
+
+    try {
+        const db = await initDB();
+        await new Promise<void>((resolve) => {
+            const tx = db.transaction(STORE_ORDERS, 'readwrite');
+            tx.objectStore(STORE_ORDERS).put(orders, 'all');
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+        });
+    } catch {}
+
+    if (!isSupabaseConfigured) return;
+
+    try {
+        await supabase.from('app_state').upsert({
+            key: 'awaiting_archive_erp_keys',
+            value: registry,
+            updated_at: new Date().toISOString()
+        });
+    } catch (err) {
+        console.warn('Erro ao sincronizar registo awaiting_archive_erp_keys no Supabase:', err);
+    }
+};
+
 export const saveOrdersBatchToDB = async (orders: Order[]) => {
     if (!orders || orders.length === 0) return;
 
@@ -671,6 +713,7 @@ export const saveOrdersBatchToDB = async (orders: Order[]) => {
         is_archived: o.isArchived || false,
         archived_at: o.archivedAt instanceof Date ? o.archivedAt.toISOString() : (o.archivedAt || null),
         archived_by: o.archivedBy || null,
+        awaiting_archive_from_erp: Boolean(o.awaitingArchiveFromErp),
         sector_stop_reasons: o.sectorStopReasons || {},
         sector_observations: o.sectorObservations || {},
         sector_predicted_dates: o.sectorPredictedDates || {},
@@ -689,7 +732,7 @@ export const saveOrdersBatchToDB = async (orders: Order[]) => {
 
         if (error && error.message?.includes('column')) {
             const strippedBatch = batch.map(b => {
-                const { general_classification, general_predicted_date, general_observation, original_requested_date, ...rest } = b;
+                const { general_classification, general_predicted_date, general_observation, original_requested_date, awaiting_archive_from_erp, ...rest } = b;
                 return rest;
             });
             const fallbackRes = await supabase.from('orders').upsert(strippedBatch);
@@ -733,21 +776,24 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
                     req.onerror = () => resolve({});
                 })
             ]);
-            const hydrated = normalizeDocumentArchiveConsistency(
-                localOrders.map((o: any) => ({
-                    ...o,
-                    issueDate: o.issueDate ? new Date(o.issueDate) : null,
-                    requestedDate: o.requestedDate ? new Date(o.requestedDate) : null,
-                    dataTec: o.dataTec ? new Date(o.dataTec) : null,
-                    felpoCruDate: o.felpoCruDate ? new Date(o.felpoCruDate) : null,
-                    tinturariaDate: o.tinturariaDate ? new Date(o.tinturariaDate) : null,
-                    confDate: o.confDate ? new Date(o.confDate) : null,
-                    armExpDate: o.armExpDate ? new Date(o.armExpDate) : null,
-                    dataEnt: o.dataEnt ? new Date(o.dataEnt) : null,
-                    archivedAt: o.archivedAt ? new Date(o.archivedAt) : null,
-                    generalPredictedDate: o.generalPredictedDate ? new Date(o.generalPredictedDate) : null,
-                    originalRequestedDate: o.originalRequestedDate ? new Date(o.originalRequestedDate) : null,
-                }))
+            const hydrated = applyErpMissingArchiveRegistry(
+                normalizeDocumentArchiveConsistency(
+                    localOrders.map((o: any) => ({
+                        ...o,
+                        issueDate: o.issueDate ? new Date(o.issueDate) : null,
+                        requestedDate: o.requestedDate ? new Date(o.requestedDate) : null,
+                        dataTec: o.dataTec ? new Date(o.dataTec) : null,
+                        felpoCruDate: o.felpoCruDate ? new Date(o.felpoCruDate) : null,
+                        tinturariaDate: o.tinturariaDate ? new Date(o.tinturariaDate) : null,
+                        confDate: o.confDate ? new Date(o.confDate) : null,
+                        armExpDate: o.armExpDate ? new Date(o.armExpDate) : null,
+                        dataEnt: o.dataEnt ? new Date(o.dataEnt) : null,
+                        archivedAt: o.archivedAt ? new Date(o.archivedAt) : null,
+                        generalPredictedDate: o.generalPredictedDate ? new Date(o.generalPredictedDate) : null,
+                        originalRequestedDate: o.originalRequestedDate ? new Date(o.originalRequestedDate) : null,
+                        awaitingArchiveFromErp: Boolean(o.awaitingArchiveFromErp),
+                    }))
+                )
             );
             return { orders: hydrated, headers: localHeaders };
         } catch (e) {
@@ -782,18 +828,36 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
         if(data && data.length < limit) hasMore = false;
     }
     
-    const { data: headersData } = await supabase.from('app_state').select('value').eq('key', 'main_headers').single();
+    const { data: appStateRows } = await supabase
+        .from('app_state')
+        .select('key, value')
+        .in('key', ['main_headers', 'awaiting_archive_erp_keys']);
+
     if (ordersError) {
         console.error("Error loading orders, falling back to local cache", ordersError);
         return loadLocalOrders();
     }
     
-    const headers = headersData ? headersData.value : {};
+    const headersRow = appStateRows?.find((r: any) => r.key === 'main_headers');
+    const erpMissingRow = appStateRows?.find((r: any) => r.key === 'awaiting_archive_erp_keys');
+    const headers = headersRow ? headersRow.value : {};
+
+    let remoteErpRegistry: ErpMissingArchiveRegistry | null = null;
+    if (erpMissingRow && erpMissingRow.value && typeof erpMissingRow.value === 'object') {
+        remoteErpRegistry = {
+            ids: Array.isArray(erpMissingRow.value.ids) ? erpMissingRow.value.ids.map(String) : [],
+            compositeKeys: Array.isArray(erpMissingRow.value.compositeKeys) ? erpMissingRow.value.compositeKeys.map(String) : [],
+        };
+        setLocalErpMissingArchiveRegistry(remoteErpRegistry);
+    }
     
     // Return null completely if there is really no data and it's initialized clean, though empty array is better
     if (allOrdersData.length === 0) return { orders: [], headers };
 
-    const hydratedOrders = normalizeDocumentArchiveConsistency(allOrdersData.map(hydrateOrder));
+    const hydratedOrders = applyErpMissingArchiveRegistry(
+        normalizeDocumentArchiveConsistency(allOrdersData.map(hydrateOrder)),
+        remoteErpRegistry
+    );
 
     return { orders: hydratedOrders, headers };
 };
@@ -841,6 +905,7 @@ export const hydrateOrder = (o: any): Order => ({
     isArchived: parseArchiveBool(o.is_archived) || (Boolean(o.archived_at) && o.is_archived !== false && o.is_archived !== 'false' && o.is_archived !== 0),
     archivedAt: o.archived_at ? new Date(o.archived_at) : null,
     archivedBy: o.archived_by || undefined,
+    awaitingArchiveFromErp: parseArchiveBool(o.awaiting_archive_from_erp),
     sectorStopReasons: o.sector_stop_reasons || {},
     sectorObservations: o.sector_observations || {},
     sectorPredictedDates: (() => {
@@ -876,8 +941,10 @@ export const clearOrdersFromDB = async () => {
         await supabase.from('orders').delete().not('id', 'is', null);
         await supabase.from('app_state').delete().eq('key', 'main_headers');
         await supabase.from('app_state').delete().eq('key', 'last_erp_upload');
+        await supabase.from('app_state').delete().eq('key', 'awaiting_archive_erp_keys');
     }
     clearLocalArchiveOverrides();
+    clearLocalErpMissingArchiveRegistry();
     try {
       localStorage.removeItem(LAST_ERP_UPLOAD_STORAGE_KEY);
     } catch {}
@@ -1118,7 +1185,7 @@ export const calculateKPIs = (orders: Order[]): DashboardKPIs => {
 //   Detetado pela presença de "docNr" E/OU "qtyBilled" como valores de cabeçalho.
 //   Leitura por NOME DE CAMPO via mapa invertido cabeçalho→letra.
 //
-export const parseExcelFile = async (file: File): Promise<{ orders: Order[], headers: Record<string, string> }> => {
+export const parseExcelFile = async (file: File): Promise<{ orders: Order[], headers: Record<string, string>, isAppExport?: boolean }> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -1272,6 +1339,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     })(),
                     archivedAt:  parseExcelDate(getApp(row, 'archivedAt') ?? getApp(row, 'archived_at') ?? getApp(row, 'dataArquivo') ?? getApp(row, 'Data Arquivo')),
                     archivedBy:  String(getApp(row, 'archivedBy') ?? getApp(row, 'archived_by') ?? getApp(row, 'arquivadoPor') ?? getApp(row, 'Arquivado Por') ?? '').trim() || undefined,
+                    awaitingArchiveFromErp: parseBool(getApp(row, 'awaitingArchiveFromErp') ?? getApp(row, 'awaiting_archive_from_erp')),
                     generalClassification: genClass,
                     generalPredictedDate: genPredDate,
                     generalObservation: genObs,
@@ -1347,7 +1415,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
 
             mappedOrders.push(order);
         }
-        resolve({ orders: mappedOrders, headers: extractedHeaders });
+        resolve({ orders: mappedOrders, headers: extractedHeaders, isAppExport });
       } catch (err) {
           console.error("Erro no processamento Excel:", err);
           reject(new Error("Erro ao processar ficheiro Excel."));
@@ -1437,6 +1505,8 @@ export const parseSQLiteFile = async (file: File): Promise<{ orders: Order[], he
 
             obj.isManual   = obj.isManual  === 1 || obj.isManual  === true || obj.isManual  === '1' || String(obj.isManual).toLowerCase() === 'sim';
             obj.isArchived = obj.isArchived === 1 || obj.isArchived === true || obj.isArchived === '1' || String(obj.isArchived).toLowerCase() === 'sim' || String(obj.isArchived).toLowerCase() === 'true';
+            const rawAwaitingErp = obj.awaitingArchiveFromErp ?? obj.awaiting_archive_from_erp;
+            obj.awaitingArchiveFromErp = rawAwaitingErp === 1 || rawAwaitingErp === true || rawAwaitingErp === '1' || String(rawAwaitingErp).toLowerCase() === 'sim' || String(rawAwaitingErp).toLowerCase() === 'true';
 
             // Valores por omissão para campos que possam estar ausentes em ficheiros antigos
             if (!obj.priority)   obj.priority  = 0;
@@ -1499,14 +1569,15 @@ export const exportOrdersToSQLite = async (orders: Order[], headers: Record<stri
       sectorObservations TEXT, sectorPredictedDates TEXT, sectorStopReasons TEXT,
       isArchived INTEGER, archivedAt INTEGER, archivedBy TEXT,
       size TEXT,
-      generalClassification TEXT, generalPredictedDate INTEGER, generalObservation TEXT, originalRequestedDate INTEGER
+      generalClassification TEXT, generalPredictedDate INTEGER, generalObservation TEXT, originalRequestedDate INTEGER,
+      awaitingArchiveFromErp INTEGER
     )
   `);
 
   db.run("BEGIN TRANSACTION");
   const stmt = db.prepare(`
     INSERT INTO orders VALUES (
-      ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
+      ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?
     )
   `);
 
@@ -1542,6 +1613,7 @@ export const exportOrdersToSQLite = async (orders: Order[], headers: Record<stri
         ts(o.generalPredictedDate || o.sectorPredictedDates?.['planeamento']),
         o.generalObservation || o.sectorObservations?.['planeamento'] || null,
         ts(o.originalRequestedDate || o.requestedDate),
+        o.awaitingArchiveFromErp ? 1 : 0,
       ]);
   });
 
@@ -1666,6 +1738,7 @@ export const exportOrdersToExcel = async (
         'isArchived':                   o.isArchived ? 1 : 0,                   // AQ
         'archivedAt':                   ts(o.archivedAt),                       // AR
         'archivedBy':                   o.archivedBy || '',                     // AS
+        'awaitingArchiveFromErp':       o.awaitingArchiveFromErp ? 1 : 0,       // AT
         'generalClassification':        o.generalClassification || o.sectorStopReasons?.['planeamento'] || '',
         'generalPredictedDate':         ts(o.generalPredictedDate || o.sectorPredictedDates?.['planeamento']),
         'generalObservation':           o.generalObservation || o.sectorObservations?.['planeamento'] || '',
@@ -2159,7 +2232,7 @@ export const generateMockOrders = (count: number = 20): Order[] => {
   }));
 };
 
-export const parseDataFile = async (file: File): Promise<{ orders: Order[], headers: Record<string, string> }> => {
+export const parseDataFile = async (file: File): Promise<{ orders: Order[], headers: Record<string, string>, isAppExport?: boolean }> => {
     if (file.name.endsWith('.sqlite') || file.name.endsWith('.db')) {
         return parseSQLiteFile(file);
     }

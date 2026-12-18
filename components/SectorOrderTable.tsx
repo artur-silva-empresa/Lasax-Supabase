@@ -293,10 +293,16 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
     if (!summary) return null;
 
     if (summary.docStatus === 'awaiting') {
+      const tooltipText =
+        summary.fromErpMissingCount === summary.totalCount
+          ? 'Encomenda ausente no último ficheiro Excel do ERP externo (já arquivada no ERP) — Aguarda Arquivamento'
+          : summary.fromErpMissingCount > 0
+          ? 'Todos os itens cumprem os critérios ou já saíram do ficheiro Excel do ERP — Aguarda Arquivamento'
+          : `Todos os itens têm 'Facturada' ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da 'Qtd Pedida' ou 'Em Aberto' ≤ 0 (aguarda arquivamento)`;
       return (
         <span
           className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 shrink-0 whitespace-nowrap"
-          title={`Todos os itens têm 'Facturada' ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da 'Qtd Pedida' ou 'Em Aberto' ≤ 0 (aguarda arquivamento)`}
+          title={tooltipText}
         >
           Aguarda Arquivamento
         </span>
@@ -329,7 +335,11 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
       return (
         <span
           className="inline-flex items-center px-1 py-0.2 rounded text-[8px] font-bold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 shrink-0 whitespace-nowrap"
-          title={`Todos os itens da encomenda cumprem os critérios ('Facturada' ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da 'Qtd Pedida' ou 'Em Aberto' ≤ 0)`}
+          title={
+            item.awaitingArchiveFromErp
+              ? 'Encomenda ausente no último ficheiro Excel do ERP externo (já arquivada no ERP) — Aguarda Arquivamento'
+              : `Todos os itens da encomenda cumprem os critérios ('Facturada' ≥ ${Math.round((100 - archivePendingTolerance) * 100) / 100}% da 'Qtd Pedida' ou 'Em Aberto' ≤ 0)`
+          }
         >
           Aguarda Arquivamento
         </span>

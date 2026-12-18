@@ -7,8 +7,8 @@ import { Order } from '../types';
 interface ImportModalProps {
   onClose: () => void;
   onImport: (
-    baseData: { orders: Order[], headers: Record<string, string> } | null,
-    newData: { orders: Order[], headers: Record<string, string> } | null,
+    baseData: { orders: Order[], headers: Record<string, string>, isAppExport?: boolean } | null,
+    newData: { orders: Order[], headers: Record<string, string>, isAppExport?: boolean } | null,
     meta?: { source?: string; fileName?: string }
   ) => void;
 }

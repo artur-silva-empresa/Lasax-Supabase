@@ -692,7 +692,7 @@ const Settings: React.FC<SettingsProps> = ({
                 </span>
               </div>
               <p className="text-[11px] text-emerald-700/90 dark:text-emerald-300/80 leading-relaxed">
-                Apenas quando <strong>todos os itens</strong> da encomenda têm <strong>" Facturada "</strong> igual à <strong>"Qtd Pedida"</strong> ou até menos <strong>{archivePendingTolerance}%</strong> (ex.: ≥ {exampleMinBilled} un. de {exampleRequested} un.), ou <strong>" Em Aberto " ≤ 0</strong>.
+                Apenas quando <strong>todos os itens</strong> da encomenda têm <strong>" Facturada "</strong> igual à <strong>"Qtd Pedida"</strong> ou até menos <strong>{archivePendingTolerance}%</strong> (ex.: ≥ {exampleMinBilled} un. de {exampleRequested} un.), <strong>" Em Aberto " ≤ 0</strong>, ou quando a encomenda já não consta no ficheiro Excel do ERP carregado.
               </p>
             </div>
 
