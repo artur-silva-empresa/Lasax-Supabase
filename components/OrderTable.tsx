@@ -1,4 +1,6 @@
 import React from 'react';
+import { useTableFontScale } from '../hooks/useTableFontScale';
+import TableFontScaleSlider from './TableFontScaleSlider';
 import { 
   ListFilter, 
   Calendar,
@@ -125,6 +127,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   selectedOrderIds: externalSelectedOrderIds,
   onSelectedOrderIdsChange
 }) => {
+  const { scalePct, setScalePct, resetScale } = useTableFontScale();
   const {
     filters,
     updateFilters,
@@ -1883,7 +1886,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-950 text-[10.5px] transition-colors">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-950 text-[10.5px] transition-colors table-body-scaled" data-tbl-scale={scalePct}>
               {paginatedGroups.map((group, index) => {
                 const isExpanded = expandedDocNrs.has(group.docNr);
                 const isAllGroupSelected = isDocGroupSelected(group);
@@ -2188,7 +2191,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                   <th className="px-2 py-1 text-center w-[84px]">Ação</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 table-body-scaled tbl-base-95" data-tbl-scale={scalePct}>
                                 {(() => {
                                   const displayItems = sortField === 'date'
                                     ? [...group.items].sort((a, b) => {
@@ -2307,7 +2310,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         </div>
         
         {/* Mobile Grid - 1 Cartão por Documento com expansão ao clicar (Vertical e Landscape sem scroll lateral) */}
-        <div className="compact-mobile-grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 pb-24 w-full max-w-full overflow-x-hidden">
+        <div className="compact-mobile-grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 pb-24 w-full max-w-full overflow-x-hidden table-body-scaled" data-tbl-scale={scalePct}>
           {paginatedGroups.map((group, index) => {
             const isExpanded = expandedDocNrs.has(group.docNr);
             const isGroupSelected = isDocGroupSelected(group);
@@ -2683,29 +2686,36 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
       </div>
 
       {/* Pagination Footer */}
-      {totalPages > 1 && (
-        <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 flex items-center justify-between shrink-0 safe-bottom transition-colors">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium pl-2">
-                Página <strong>{currentPage}</strong> de <strong>{totalPages}</strong>
-            </span>
-            <div className="flex gap-1.5">
-                <button 
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
-                >
-                    <ChevronLeft size={18} />
-                </button>
-                <button 
-                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    disabled={currentPage >= totalPages}
-                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
-                >
-                    <ChevronRight size={18} />
-                </button>
-            </div>
-        </div>
-      )}
+      <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 flex items-center justify-between gap-2 shrink-0 safe-bottom transition-colors">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium pl-2 whitespace-nowrap">
+              Página <strong>{currentPage}</strong> de <strong>{totalPages}</strong>
+          </span>
+          <div className="flex items-center gap-1.5">
+              <TableFontScaleSlider
+                scalePct={scalePct}
+                onChange={setScalePct}
+                onReset={resetScale}
+              />
+              <button 
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
+                  title="Página anterior"
+                  aria-label="Página anterior"
+              >
+                  <ChevronLeft size={18} />
+              </button>
+              <button 
+                  onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                  disabled={currentPage >= totalPages}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
+                  title="Próxima página"
+                  aria-label="Próxima página"
+              >
+                  <ChevronRight size={18} />
+              </button>
+          </div>
+      </div>
       
       {orderToArchive && (
         <ConfirmModal 
@@ -2969,7 +2979,7 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                       <th className="px-3 py-2 text-right">Ação</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 table-body-scaled" data-tbl-scale={scalePct}>
                     {newImportedDocGroups.map(grp => (
                       <tr key={grp.docKey} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
                         <td className="px-3 py-2 font-black text-slate-800 dark:text-white whitespace-nowrap">

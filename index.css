@@ -246,3 +246,64 @@ html, body, #root {
   }
 }
 
+/* ========================================================
+   ESCALA TIPOGRÁFICA DO CONTEÚDO DAS TABELAS (SEM CABEÇALHOS)
+   - Controlada pelo slider no canto inferior direito das tabelas
+   - Aplica-se apenas a .table-body-scaled (nunca altera <thead>)
+   ======================================================== */
+.table-body-scaled[data-tbl-scale="80"]  { --tbl-scale: 0.8; }
+.table-body-scaled[data-tbl-scale="85"]  { --tbl-scale: 0.85; }
+.table-body-scaled[data-tbl-scale="90"]  { --tbl-scale: 0.9; }
+.table-body-scaled[data-tbl-scale="95"]  { --tbl-scale: 0.95; }
+.table-body-scaled[data-tbl-scale="100"] { --tbl-scale: 1; }
+.table-body-scaled[data-tbl-scale="105"] { --tbl-scale: 1.05; }
+.table-body-scaled[data-tbl-scale="110"] { --tbl-scale: 1.1; }
+.table-body-scaled[data-tbl-scale="115"] { --tbl-scale: 1.15; }
+.table-body-scaled[data-tbl-scale="120"] { --tbl-scale: 1.2; }
+.table-body-scaled[data-tbl-scale="125"] { --tbl-scale: 1.25; }
+.table-body-scaled[data-tbl-scale="130"] { --tbl-scale: 1.3; }
+.table-body-scaled[data-tbl-scale="135"] { --tbl-scale: 1.35; }
+.table-body-scaled[data-tbl-scale="140"] { --tbl-scale: 1.4; }
+
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) {
+  font-size: calc(10.5px * var(--tbl-scale, 1));
+}
+.table-body-scaled.tbl-base-11[data-tbl-scale]:not([data-tbl-scale="100"]) {
+  font-size: calc(11px * var(--tbl-scale, 1));
+}
+.table-body-scaled.tbl-base-95[data-tbl-scale]:not([data-tbl-scale="100"]) {
+  font-size: calc(9.5px * var(--tbl-scale, 1));
+}
+
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-\[8px\]   { font-size: calc(8px * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-\[8\.5px\] { font-size: calc(8.5px * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-\[9px\]   { font-size: calc(9px * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-\[9\.5px\] { font-size: calc(9.5px * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-\[10px\]  { font-size: calc(10px * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-\[10\.5px\] { font-size: calc(10.5px * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-\[11px\]  { font-size: calc(11px * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-xs        { font-size: calc(0.75rem * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-sm        { font-size: calc(0.875rem * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-base      { font-size: calc(1rem * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-lg        { font-size: calc(1.125rem * var(--tbl-scale, 1)) !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) .text-xl        { font-size: calc(1.25rem * var(--tbl-scale, 1)) !important; }
+
+/* Garantir que cabeçalhos (incluindo sub-tabelas expandidas dentro do <tbody>) nunca escalam */
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead {
+  font-size: 8.5px !important;
+}
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead.text-\[8\.5px\]  { font-size: 8.5px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead.text-\[9\.5px\]  { font-size: 9.5px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead.text-\[10\.5px\] { font-size: 10.5px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-\[8px\]    { font-size: 8px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-\[8\.5px\] { font-size: 8.5px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-\[9px\]    { font-size: 9px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-\[9\.5px\] { font-size: 9.5px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-\[10px\]   { font-size: 10px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-\[10\.5px\] { font-size: 10.5px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-\[11px\]   { font-size: 11px !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-xs         { font-size: 0.75rem !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-sm         { font-size: 0.875rem !important; }
+.table-body-scaled[data-tbl-scale]:not([data-tbl-scale="100"]) thead .text-base       { font-size: 1rem !important; }
+
+

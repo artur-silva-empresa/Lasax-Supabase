@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useDeferredValue } from 'react';
+import { useTableFontScale } from '../hooks/useTableFontScale';
+import TableFontScaleSlider from './TableFontScaleSlider';
 import { 
   Boxes, 
   FileSpreadsheet, 
@@ -230,6 +232,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
   selectedOrderIds: externalSelectedOrderIds,
   onSelectedOrderIdsChange,
 }) => {
+  const { scalePct, setScalePct, resetScale } = useTableFontScale();
   const {
     filters,
     updateFilters,
@@ -1664,7 +1667,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                   <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[68px] border-b border-slate-200 dark:border-slate-800">Ação</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[10.5px]">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[10.5px] table-body-scaled" data-tbl-scale={scalePct}>
                 {paginatedDocGroups.map(group => {
                   const isExpanded = expandedDocs.has(group.docNr);
                   const isGroupSelected = group.items.every(it => selectedOrderIds.has(it.id));
@@ -1832,7 +1835,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                                     <th className="px-2 py-1 text-center w-[50px]">Detalhes</th>
                                   </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800 table-body-scaled tbl-base-95" data-tbl-scale={scalePct}>
                                   {group.items.map(item => {
                                     const itemPos = getOrderPositionStage(item);
                                     const itemConf = (item.confRoupoesQty || 0) + (item.confFelposQty || 0);
@@ -1998,7 +2001,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
                       <th className="sticky top-0 z-20 bg-slate-100 dark:bg-slate-950 px-2 py-2 text-center w-[58px] border-b border-slate-200 dark:border-slate-800">Ação</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[10.5px]">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-[10.5px] table-body-scaled" data-tbl-scale={scalePct}>
                     {paginatedOrders.map(order => {
                       const isSelected = selectedOrderIds.has(order.id);
                       const pos = getOrderPositionStage(order);
@@ -2176,16 +2179,22 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
           </div>
 
           <div className="flex items-center gap-1 font-semibold">
+            <TableFontScaleSlider
+              scalePct={scalePct}
+              onChange={setScalePct}
+              onReset={resetScale}
+            />
             <button
               type="button"
               disabled={currentPage <= 1}
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               className="p-1 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               title="Página anterior"
+              aria-label="Página anterior"
             >
               <ChevronLeft size={14} />
             </button>
-            <span className="px-2">
+            <span className="px-2 whitespace-nowrap">
               Página {currentPage} de {totalPages}
             </span>
             <button
@@ -2194,6 +2203,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               className="p-1 rounded border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               title="Próxima página"
+              aria-label="Próxima página"
             >
               <ChevronRight size={14} />
             </button>

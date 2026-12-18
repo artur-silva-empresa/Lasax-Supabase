@@ -1,5 +1,7 @@
 
 import React from 'react';
+import { useTableFontScale } from '../hooks/useTableFontScale';
+import TableFontScaleSlider from './TableFontScaleSlider';
 import { Order, SectorState } from '../types';
 import { SECTORS, STATUS_COLORS } from '../constants';
 import { getSectorState, getWeekRange } from '../services/dataService';
@@ -51,6 +53,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
   onUpdateUniversalFilters,
   onResetUniversalFilters,
 }) => {
+  const { scalePct, setScalePct, resetScale } = useTableFontScale();
   const {
     filters,
     updateFilters,
@@ -464,7 +467,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
               </div>
 
               {/* Rows */}
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 table-body-scaled" data-tbl-scale={scalePct}>
                 {paginatedOrders.length === 0 ? (
                   <div className="p-12 text-center text-slate-400">
                     <p className="text-sm font-medium">Nenhuma encomenda corresponde aos filtros selecionados.</p>
@@ -558,7 +561,7 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
           </div>
 
           {/* Mobile / Landscape Cards View (Zero horizontal scroll) */}
-          <div className="compact-mobile-only overflow-y-auto flex-1 p-2 pb-24 space-y-2 w-full max-w-full overflow-x-hidden" {...scrollHandlers}>
+          <div className="compact-mobile-only overflow-y-auto flex-1 p-2 pb-24 space-y-2 w-full max-w-full overflow-x-hidden table-body-scaled" data-tbl-scale={scalePct} {...scrollHandlers}>
             {paginatedOrders.length === 0 ? (
               <div className="p-8 text-center text-slate-400 text-[10.5px]">
                 Nenhuma encomenda corresponde aos filtros selecionados.
@@ -630,29 +633,36 @@ const OrderTimeline: React.FC<OrderTimelineProps> = ({
           </div>
           
            {/* Pagination Footer */}
-            {totalPages > 1 && (
-                <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 flex items-center justify-between shrink-0 transition-colors">
-                    <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium pl-2">
-                        Página <strong>{currentPage}</strong> de <strong>{totalPages}</strong>
-                    </span>
-                    <div className="flex gap-2">
-                        <button 
-                            onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                            disabled={currentPage === 1}
-                            className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
-                        >
-                            <ChevronLeft size={20} />
-                        </button>
-                        <button 
-                            onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                            disabled={currentPage === totalPages}
-                            className="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
-                        >
-                            <ChevronRight size={20} />
-                        </button>
-                    </div>
+            <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 flex items-center justify-between gap-2 shrink-0 transition-colors">
+                <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium pl-2 whitespace-nowrap">
+                    Página <strong>{currentPage}</strong> de <strong>{Math.max(1, totalPages)}</strong>
+                </span>
+                <div className="flex items-center gap-1.5">
+                    <TableFontScaleSlider
+                      scalePct={scalePct}
+                      onChange={setScalePct}
+                      onReset={resetScale}
+                    />
+                    <button 
+                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                        disabled={currentPage <= 1}
+                        className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
+                        title="Página anterior"
+                        aria-label="Página anterior"
+                    >
+                        <ChevronLeft size={20} />
+                    </button>
+                    <button 
+                        onClick={() => setCurrentPage(p => Math.min(Math.max(1, totalPages), p + 1))}
+                        disabled={currentPage >= Math.max(1, totalPages)}
+                        className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
+                        title="Próxima página"
+                        aria-label="Próxima página"
+                    >
+                        <ChevronRight size={20} />
+                    </button>
                 </div>
-            )}
+            </div>
         </div>
       </div>
     </div>

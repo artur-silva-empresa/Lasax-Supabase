@@ -1,4 +1,6 @@
 import React from 'react';
+import { useTableFontScale } from '../hooks/useTableFontScale';
+import TableFontScaleSlider from './TableFontScaleSlider';
 import { 
   ChevronLeft, 
   ChevronRight,
@@ -132,6 +134,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   onUpdateUniversalFilters,
   onResetUniversalFilters
 }) => {
+  const { scalePct, setScalePct, resetScale } = useTableFontScale();
   const {
     filters,
     updateFilters,
@@ -1287,7 +1290,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-950">
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-950 table-body-scaled" data-tbl-scale={scalePct}>
             {paginatedGroups.map((group, index) => {
               const isExpanded = expandedDocNrs.has(group.docNr);
               const isFocused = focusedRowIndex === index;
@@ -1599,7 +1602,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                 <th className="px-2 py-1 text-center w-[9%]">Ação</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 table-body-scaled" data-tbl-scale={scalePct}>
                               {group.items.map((item, idx) => {
                                 const itemProdQty = getSectorProducedQty(item);
                                 const itemExitDate = getSectorDate(item);
@@ -1734,7 +1737,7 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
             - Tipografia e espaçamentos reduzidos para maximizar painel de leitura
             - Colapsa todos os itens da mesma encomenda (docNr) numa só linha
             - Duplo clique no número do documento (docNr) expande todos os itens */}
-        <div className="compact-mobile-grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 pb-24 w-full max-w-full overflow-x-hidden">
+        <div className="compact-mobile-grid grid-cols-1 gap-1.5 p-1.5 sm:p-2 pb-24 w-full max-w-full overflow-x-hidden table-body-scaled" data-tbl-scale={scalePct}>
           {mobilePaginatedGroups.map((group, index) => {
             const isExpanded = expandedDocNrs.has(group.docNr);
             const groupHasObs = group.items.some(o => hasSectorObservations(o));
@@ -2017,29 +2020,36 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
       </div>
 
       {/* Pagination */}
-      {(mobileTotalPages > 1 || totalPages > 1) && (
-        <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 flex items-center justify-between shrink-0 safe-bottom transition-colors">
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium pl-2">
-                Página <strong>{currentPage}</strong> de <strong>{typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTotalPages : totalPages}</strong>
-            </span>
-            <div className="flex gap-1.5">
-                <button 
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
-                >
-                    <ChevronLeft size={18} />
-                </button>
-                <button 
-                    onClick={() => setCurrentPage(p => Math.min(typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTotalPages : totalPages, p + 1))}
-                    disabled={currentPage >= (typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTotalPages : totalPages)}
-                    className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
-                >
-                    <ChevronRight size={18} />
-                </button>
-            </div>
-        </div>
-      )}
+      <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 p-2.5 flex items-center justify-between gap-2 shrink-0 safe-bottom transition-colors">
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium pl-2 whitespace-nowrap">
+              Página <strong>{currentPage}</strong> de <strong>{typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTotalPages : totalPages}</strong>
+          </span>
+          <div className="flex items-center gap-1.5">
+              <TableFontScaleSlider
+                scalePct={scalePct}
+                onChange={setScalePct}
+                onReset={resetScale}
+              />
+              <button 
+                  onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
+                  title="Página anterior"
+                  aria-label="Página anterior"
+              >
+                  <ChevronLeft size={18} />
+              </button>
+              <button 
+                  onClick={() => setCurrentPage(p => Math.min(typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTotalPages : totalPages, p + 1))}
+                  disabled={currentPage >= (typeof window !== 'undefined' && window.innerWidth < 768 ? mobileTotalPages : totalPages)}
+                  className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-transparent text-slate-600 dark:text-slate-400"
+                  title="Próxima página"
+                  aria-label="Próxima página"
+              >
+                  <ChevronRight size={18} />
+              </button>
+          </div>
+      </div>
       {/* Modal de Validação Obrigatória de Observações e Seleção de Âmbito de Itens */}
       {pendingChange && (
         <OrderChangeModal

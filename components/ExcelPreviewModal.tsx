@@ -1,4 +1,6 @@
 import React from 'react';
+import { useTableFontScale } from '../hooks/useTableFontScale';
+import TableFontScaleSlider from './TableFontScaleSlider';
 import { createPortal } from 'react-dom';
 import * as XLSX from 'xlsx';
 import {
@@ -39,6 +41,7 @@ const formatBytes = (bytes: number): string => {
 };
 
 const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }) => {
+  const { scalePct, setScalePct, resetScale } = useTableFontScale();
   const [sheets, setSheets] = React.useState<ParsedSheet[]>([]);
   const [activeSheetIdx, setActiveSheetIdx] = React.useState(0);
   const [displayFileName, setDisplayFileName] = React.useState('');
@@ -307,7 +310,7 @@ const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }
                   ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="table-body-scaled tbl-base-11" data-tbl-scale={scalePct}>
                 {paginatedRows.map((row, rowIdx) => {
                   const absoluteIdx = (safePage - 1) * ROWS_PER_PAGE + rowIdx + 1;
                   return (
@@ -346,17 +349,24 @@ const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }
         </div>
 
         {/* Footer Pagination */}
-        {activeSheet && totalPages > 1 && (
-          <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 shrink-0">
-            <span>
+        {activeSheet && (
+          <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300 shrink-0">
+            <span className="whitespace-nowrap">
               Página {safePage} de {totalPages} ({filteredRows.length} linhas)
             </span>
             <div className="flex items-center gap-1.5">
+              <TableFontScaleSlider
+                scalePct={scalePct}
+                onChange={setScalePct}
+                onReset={resetScale}
+              />
               <button
                 type="button"
                 disabled={safePage <= 1}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 className="p-1 rounded-md border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:cursor-not-allowed"
+                title="Página anterior"
+                aria-label="Página anterior"
               >
                 <ChevronLeft size={14} />
               </button>
@@ -365,6 +375,8 @@ const ExcelPreviewModal: React.FC<ExcelPreviewModalProps> = ({ record, onClose }
                 disabled={safePage >= totalPages}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 className="p-1 rounded-md border border-slate-200 dark:border-slate-700 disabled:opacity-40 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer disabled:cursor-not-allowed"
+                title="Próxima página"
+                aria-label="Próxima página"
               >
                 <ChevronRight size={14} />
               </button>
