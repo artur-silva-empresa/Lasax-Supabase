@@ -937,7 +937,38 @@ const App: React.FC = () => {
       });
     }
 
-    // Função de fusão que preserva estritamente o estado de arquivo e alterações manuais do utilizador
+    // Helpers para comparação/normalização de datas por dia civil (evita falsos positivos por fuso/ms)
+    const toValidDate = (v: Date | string | null | undefined): Date | null => {
+      if (!v) return null;
+      const d = v instanceof Date ? v : new Date(v);
+      return isNaN(d.getTime()) ? null : d;
+    };
+    const toDateKey = (v: Date | string | null | undefined): string => {
+      const d = toValidDate(v);
+      if (!d) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+
+    const ERP_DATE_FIELDS: (keyof Order)[] = [
+      'issueDate',
+      'dataTec',
+      'felpoCruDate',
+      'tinturariaDate',
+      'confDate',
+      'armExpDate',
+      'dataEnt',
+      'dataEspecial',
+      'dataPrinter',
+      'dataDebuxo',
+      'dataAmostras',
+      'dataBordados',
+    ];
+
+    let updatedDatesLinesCount = 0;
+    let preservedUserDatesLinesCount = 0;
+
+    // Função de fusão que preserva estritamente o estado de arquivo e datas/alterações manuais do utilizador,
+    // atualizando todas as restantes datas a partir do ficheiro Excel do ERP
     const mergeWithExisting = (newOrder: Order, existing?: Order, fromExternalErpFile = false): Order => {
       const docKey = String(newOrder.docNr || '').trim();
       const itemKey = getCompositeKey(newOrder);
@@ -988,17 +1019,53 @@ const App: React.FC = () => {
       }
 
       const mergedSectorObs = { ...(existing.sectorObservations || {}), ...(newOrder.sectorObservations || {}) };
-      const mergedSectorDates = { ...(existing.sectorPredictedDates || {}), ...(newOrder.sectorPredictedDates || {}) };
+      const mergedSectorDates: Record<string, Date | null> = {};
+      Object.entries(existing.sectorPredictedDates || {}).forEach(([k, v]) => {
+        const d = toValidDate(v);
+        if (d) mergedSectorDates[k] = d;
+      });
+      if (!fromExternalErpFile) {
+        Object.entries(newOrder.sectorPredictedDates || {}).forEach(([k, v]) => {
+          const d = toValidDate(v);
+          if (d) mergedSectorDates[k] = d;
+          else if (v === null) delete mergedSectorDates[k];
+        });
+      }
       const mergedSectorPending = { ...(existing.sectorPredictedDatesPending || {}), ...(newOrder.sectorPredictedDatesPending || {}) };
       const mergedSectorReasons = { ...(existing.sectorStopReasons || {}), ...(newOrder.sectorStopReasons || {}) };
 
       const genClass = existing.generalClassification || newOrder.generalClassification;
-      const genPredDate = existing.generalPredictedDate || newOrder.generalPredictedDate;
       const genObs = existing.generalObservation || newOrder.generalObservation;
-      const origReqDate = existing.originalRequestedDate || newOrder.originalRequestedDate || newOrder.requestedDate;
 
-      // Se houver nova data de planeamento, sobrepõe-se à data prevista
-      const effectiveReqDate = genPredDate || newOrder.requestedDate;
+      // Data prevista geral alterada manualmente pelo utilizador (planeamento)
+      const existingUserGenPredDate = toValidDate(existing.generalPredictedDate) || toValidDate(existing.sectorPredictedDates?.['planeamento']);
+      const newGenPredDate = toValidDate(newOrder.generalPredictedDate) || toValidDate(newOrder.sectorPredictedDates?.['planeamento']);
+      const genPredDate = existingUserGenPredDate || newGenPredDate || null;
+
+      // Data pedida original do ERP: em uploads externos do ERP atualiza sempre para a data do Excel
+      const newErpReqDate = toValidDate(newOrder.originalRequestedDate) || toValidDate(newOrder.requestedDate);
+      const existingErpReqDate = toValidDate(existing.originalRequestedDate) || toValidDate(existing.requestedDate);
+      const origReqDate = fromExternalErpFile
+        ? (newErpReqDate ?? null)
+        : (existingErpReqDate || newErpReqDate || null);
+
+      // Se o utilizador alterou a data geral na aplicação, mantém essa data; caso contrário usa a do Excel
+      const effectiveReqDate = genPredDate || toValidDate(newOrder.requestedDate);
+
+      // Contabilizar alterações de datas vindas do ficheiro Excel do ERP
+      if (fromExternalErpFile) {
+        let lineHadErpDateChange = toDateKey(existingErpReqDate) !== toDateKey(newErpReqDate);
+        if (!lineHadErpDateChange) {
+          lineHadErpDateChange = ERP_DATE_FIELDS.some(
+            field => toDateKey(existing[field] as Date | null | undefined) !== toDateKey(newOrder[field] as Date | null | undefined)
+          );
+        }
+        const hasUserDateOverride = Boolean(genPredDate) || Object.keys(mergedSectorDates).length > 0;
+        if (lineHadErpDateChange) {
+          updatedDatesLinesCount++;
+          if (hasUserDateOverride) preservedUserDatesLinesCount++;
+        }
+      }
 
       return {
         ...newOrder,
@@ -1009,12 +1076,13 @@ const App: React.FC = () => {
         sectorPredictedDates: mergedSectorDates,
         sectorPredictedDatesPending: mergedSectorPending,
         sectorStopReasons: mergedSectorReasons,
+        predictedDatesHistory: existing.predictedDatesHistory || newOrder.predictedDatesHistory,
         generalClassification: genClass,
         generalPredictedDate: genPredDate,
         generalObservation: genObs,
         originalRequestedDate: origReqDate,
         requestedDate: effectiveReqDate,
-        deliveryWeek: effectiveReqDate ? getISOWeek(effectiveReqDate) : newOrder.deliveryWeek,
+        deliveryWeek: effectiveReqDate ? getISOWeek(effectiveReqDate) : null,
         isArchived,
         archivedAt,
         archivedBy,
@@ -1230,6 +1298,14 @@ const App: React.FC = () => {
     }
     if (pendingArchiveDocs > 0) {
       archiveNotices.push(`${pendingArchiveDocs} ${pendingArchiveDocs === 1 ? 'pendente de arquivo' : 'pendentes de arquivo'}`);
+    }
+    if (updatedDatesLinesCount > 0) {
+      const preservedPart = preservedUserDatesLinesCount > 0
+        ? ` (${preservedUserDatesLinesCount} com datas manuais mantidas)`
+        : '';
+      archiveNotices.push(
+        `${updatedDatesLinesCount} ${updatedDatesLinesCount === 1 ? 'linha com datas atualizadas do ERP' : 'linhas com datas atualizadas do ERP'}${preservedPart}`
+      );
     }
     if (archiveNotices.length > 0) {
       message = `${message} • ${archiveNotices.join(' · ')}`;

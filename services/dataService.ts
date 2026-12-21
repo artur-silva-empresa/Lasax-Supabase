@@ -788,8 +788,31 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
                         confDate: o.confDate ? new Date(o.confDate) : null,
                         armExpDate: o.armExpDate ? new Date(o.armExpDate) : null,
                         dataEnt: o.dataEnt ? new Date(o.dataEnt) : null,
+                        dataEspecial: o.dataEspecial ? new Date(o.dataEspecial) : null,
+                        dataPrinter: o.dataPrinter ? new Date(o.dataPrinter) : null,
+                        dataDebuxo: o.dataDebuxo ? new Date(o.dataDebuxo) : null,
+                        dataAmostras: o.dataAmostras ? new Date(o.dataAmostras) : null,
+                        dataBordados: o.dataBordados ? new Date(o.dataBordados) : null,
                         archivedAt: o.archivedAt ? new Date(o.archivedAt) : null,
-                        generalPredictedDate: o.generalPredictedDate ? new Date(o.generalPredictedDate) : null,
+                        sectorPredictedDates: (() => {
+                            const raw = o.sectorPredictedDates || {};
+                            const result: Record<string, Date | null> = {};
+                            Object.entries(raw).forEach(([k, v]) => {
+                                result[k] = v ? new Date(v as string) : null;
+                            });
+                            return result;
+                        })(),
+                        predictedDatesHistory: Array.isArray(o.predictedDatesHistory)
+                            ? o.predictedDatesHistory.map((h: any) => ({
+                                ...h,
+                                oldDate: h.oldDate ? new Date(h.oldDate) : null,
+                                newDate: h.newDate ? new Date(h.newDate) : null,
+                                changedAt: h.changedAt ? new Date(h.changedAt) : new Date(),
+                            }))
+                            : undefined,
+                        generalPredictedDate: o.generalPredictedDate
+                            ? new Date(o.generalPredictedDate)
+                            : (o.sectorPredictedDates?.['planeamento'] ? new Date(o.sectorPredictedDates['planeamento']) : null),
                         originalRequestedDate: o.originalRequestedDate ? new Date(o.originalRequestedDate) : null,
                         awaitingArchiveFromErp: Boolean(o.awaitingArchiveFromErp),
                     }))
@@ -919,9 +942,16 @@ export const hydrateOrder = (o: any): Order => ({
     generalPredictedDate: o.general_predicted_date ? new Date(o.general_predicted_date) : (o.sector_predicted_dates?.['planeamento'] ? new Date(o.sector_predicted_dates['planeamento']) : null),
     generalObservation: o.general_observation || o.sector_observations?.['planeamento'] || undefined,
     originalRequestedDate: o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null),
-    // A nova data de previsão geral sobrepõe-se à data de entrega prevista
-    requestedDate: (o.general_predicted_date ? new Date(o.general_predicted_date) : (o.requested_date ? new Date(o.requested_date) : null)),
-    deliveryWeek: (o.general_predicted_date ? getISOWeek(new Date(o.general_predicted_date)) : (o.requested_date ? getISOWeek(new Date(o.requested_date)) : null)),
+    // A nova data de previsão geral (incluindo planeamento) sobrepõe-se à data de entrega prevista
+    requestedDate: (() => {
+        const genPred = o.general_predicted_date || o.sector_predicted_dates?.['planeamento'];
+        return genPred ? new Date(genPred) : (o.requested_date ? new Date(o.requested_date) : null);
+    })(),
+    deliveryWeek: (() => {
+        const genPred = o.general_predicted_date || o.sector_predicted_dates?.['planeamento'];
+        const effective = genPred ? new Date(genPred) : (o.requested_date ? new Date(o.requested_date) : null);
+        return effective ? getISOWeek(effective) : null;
+    })(),
 });
 
 export const clearOrdersFromDB = async () => {
