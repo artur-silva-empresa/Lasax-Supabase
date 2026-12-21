@@ -1846,9 +1846,9 @@ export const ALL_EXPORT_COLUMNS: ExportColumnDef[] = [
   { key: 'stockCxQty',    label: 'Qtd. Stock Caixa',     group: 'Quantidades' },
   // Datas
   { key: 'issueDate',     label: 'Data Emissão',         group: 'Datas' },
-  { key: 'requestedDate', label: 'Data Entrega Pedida',  group: 'Datas' },
+  { key: 'requestedDate', label: 'Data Entrega',         group: 'Datas' },
   { key: 'deliveryWeek',  label: 'Semana de Entrega',    group: 'Datas' },
-  { key: 'dataEnt',       label: 'Data Entrada',         group: 'Datas' },
+  { key: 'dataEnt',       label: 'Data Ent.',            group: 'Datas' },
   { key: 'dataTec',       label: 'Data Tecelagem',       group: 'Datas' },
   { key: 'felpoCruDate',  label: 'Data Felpo Cru',       group: 'Datas' },
   { key: 'tinturariaDate',label: 'Data Tinturaria',      group: 'Datas' },
@@ -1858,7 +1858,7 @@ export const ALL_EXPORT_COLUMNS: ExportColumnDef[] = [
   { key: 'generalClassification', label: 'Classificação Geral',  group: 'Classificação / Planeamento' },
   { key: 'generalPredictedDate',  label: 'Data Prevista Geral',  group: 'Classificação / Planeamento' },
   { key: 'generalObservation',    label: 'Observação Geral',     group: 'Classificação / Planeamento' },
-  { key: 'originalRequestedDate', label: 'Data Pedida Original', group: 'Classificação / Planeamento' },
+  { key: 'originalRequestedDate', label: 'Data Ent. Original', group: 'Classificação / Planeamento' },
   // Datas Especiais
   { key: 'dataEspecial',  label: 'Data Especial',        group: 'Datas Especiais' },
   { key: 'dataPrinter',   label: 'Data Printer',         group: 'Datas Especiais' },
