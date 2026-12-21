@@ -9,6 +9,7 @@ import { useArchivePendingTolerance } from '../hooks/useArchivePendingTolerance'
 import { SECTORS } from '../constants';
 import StopReasonSelector from './StopReasonSelector';
 import OrderChangeModal from './OrderChangeModal';
+import { collectOrderObservations } from './ObservationsModal';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 
 interface OrderDetailsProps {
@@ -326,6 +327,53 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
 
                 <div className="flex-1 lg:overflow-y-auto pr-0 lg:pr-4 custom-scrollbar">
                     <div className="space-y-6 pb-4">
+                        {/* Observações Gerais / Planeamento */}
+                        {(() => {
+                            const generalObs = order.generalObservation || order.sectorObservations?.['planeamento'] || '';
+                            const generalReason = order.generalClassification || order.sectorStopReasons?.['planeamento'] || '';
+                            const generalPredDate = order.generalPredictedDate || order.sectorPredictedDates?.['planeamento'] || null;
+                            if (!generalObs && !generalReason && !generalPredDate) return null;
+                            return (
+                                <div className="grid grid-cols-[96px_1fr] gap-6 items-start">
+                                    <div className="flex flex-col items-center gap-1 shrink-0">
+                                        <div className="w-9 h-9 rounded-lg flex items-center justify-center shadow-sm bg-indigo-600">
+                                            <MessageSquare size={16} className="text-white" />
+                                        </div>
+                                        <span className="text-[8.5px] font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-tighter text-center leading-none">
+                                            Geral / Plan.
+                                        </span>
+                                    </div>
+                                    <div className="bg-indigo-50/40 dark:bg-indigo-950/20 rounded-xl p-3 border border-indigo-200/80 dark:border-indigo-900/60 shadow-sm">
+                                        <div className="flex justify-between items-start mb-2">
+                                            <div className="flex items-center gap-2">
+                                                <div className="p-1.5 bg-indigo-100 dark:bg-indigo-900/40 rounded-lg text-indigo-600 dark:text-indigo-400">
+                                                    <MessageSquare size={14} />
+                                                </div>
+                                                <div>
+                                                    <h4 className="font-black text-indigo-700 dark:text-indigo-300 text-[10.5px] uppercase tracking-tight">Geral / Planeamento</h4>
+                                                    {generalReason && (
+                                                        <div className="flex items-center gap-1.5 mt-0.5 text-rose-500 font-bold text-[8.5px] uppercase">
+                                                            <AlertCircle size={10} /> {generalReason}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                            {generalPredDate && (
+                                                <span className="text-[8.5px] font-black text-indigo-600 dark:text-indigo-400 uppercase">
+                                                    Prev. Geral: {formatDate(generalPredDate)}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="text-sm py-1 px-1">
+                                            <p className={`whitespace-pre-wrap break-words leading-relaxed ${generalObs ? 'text-slate-700 dark:text-slate-200 font-medium' : 'text-slate-400 dark:text-slate-500 italic'}`}>
+                                                {generalObs || 'Sem observações'}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
                         {SECTORS.map((s) => {
                             const sectorState = getSectorState(order, s.id);
                             const producedQty = getSectorProducedQty(s.id);
@@ -524,6 +572,40 @@ const OrderDetails: React.FC<OrderDetailsProps> = ({
                     <InfoCard compact icon={<ShoppingBag size={16} />} label="Referência" value={order.reference} subValue={order.colorDesc} />
                     <InfoCard compact icon={<Ruler size={16} />} label="Medida / Tamanho" value={order.sizeDesc || order.size} />
                 </div>
+
+                {/* Resumo de Observações Inseridas no Cartão de Detalhes */}
+                {(() => {
+                    const insertedObs = collectOrderObservations([order]);
+                    if (insertedObs.length === 0) return null;
+                    return (
+                        <section className="bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900/50 rounded-2xl p-3.5 space-y-2.5">
+                            <div className="flex items-center gap-1.5 text-blue-700 dark:text-blue-300">
+                                <MessageSquare size={13} className="shrink-0" />
+                                <h4 className="text-[10px] font-black uppercase tracking-wider">Observações Inseridas</h4>
+                            </div>
+                            <div className="space-y-2">
+                                {insertedObs.map(entry => (
+                                    <div key={entry.key} className="bg-white dark:bg-slate-900 rounded-xl p-2.5 border border-slate-200/70 dark:border-slate-800">
+                                        <p className="text-[9.5px] font-black uppercase tracking-wide text-slate-600 dark:text-slate-300 mb-0.5">
+                                            {entry.sectionLabel}
+                                        </p>
+                                        {entry.reason && (
+                                            <p className="text-[9.5px] font-bold text-rose-600 dark:text-rose-400 mb-0.5 flex items-center gap-1">
+                                                <AlertCircle size={10} className="shrink-0" />
+                                                <span>{entry.reason}</span>
+                                            </p>
+                                        )}
+                                        {entry.text && (
+                                            <p className="text-[11px] text-slate-700 dark:text-slate-200 whitespace-pre-wrap break-words leading-snug">
+                                                {entry.text}
+                                            </p>
+                                        )}
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    );
+                })()}
 
                 {/* Additional Badges if needed */}
                 <div className="flex flex-wrap gap-2 mt-2">

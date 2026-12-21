@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTableFontScale } from '../hooks/useTableFontScale';
 import TableFontScaleSlider from './TableFontScaleSlider';
+import ObservationsModal from './ObservationsModal';
 import { 
   ListFilter, 
   Calendar,
@@ -128,6 +129,12 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
   onSelectedOrderIdsChange
 }) => {
   const { scalePct, setScalePct, resetScale } = useTableFontScale();
+  const [viewingObservations, setViewingObservations] = React.useState<{
+    docNr: string;
+    clientName?: string;
+    items: Order[];
+    subtitle?: string;
+  } | null>(null);
   const {
     filters,
     updateFilters,
@@ -2090,11 +2097,25 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                           )}
                         </span>
                       </td>
-                      <td className="px-1 py-1.5 align-middle text-center">
+                      <td className="px-1 py-1.5 align-middle text-center" onClick={(e) => e.stopPropagation()}>
                         {group.hasObservations && (
-                          <div title="Tem observações no documento">
-                            <Eye size={12} className="text-slate-400 dark:text-slate-500 mx-auto group-hover:text-blue-500 dark:group-hover:text-blue-400" />
-                          </div>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setViewingObservations({
+                                docNr: group.docNr,
+                                clientName: group.clientName,
+                                items: group.items,
+                                subtitle: group.items.length > 1 ? `${group.items.length} itens` : `Item #${group.mainOrder.itemNr}`,
+                              });
+                            }}
+                            className="p-1 rounded-md hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-500 hover:text-blue-600 dark:text-blue-400 transition-colors cursor-pointer mx-auto inline-flex items-center justify-center"
+                            title="Ver observações"
+                            aria-label={`Ver observações da encomenda ${group.docNr}`}
+                          >
+                            <Eye size={13} />
+                          </button>
                         )}
                       </td>
                       <td className="px-2 py-1.5 align-middle text-center" onClick={(e) => e.stopPropagation()}>
@@ -2261,9 +2282,25 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                     <td className="px-2 py-1 text-center font-mono tabular-nums text-slate-600 dark:text-slate-400 text-[9.5px]">
                                       {formatDate(item.requestedDate)}
                                     </td>
-                                    <td className="px-1 py-1 text-center">
+                                    <td className="px-1 py-1 text-center" onClick={(e) => e.stopPropagation()}>
                                       {hasObservations(item) && (
-                                        <Eye size={11} className="text-blue-500 mx-auto" title="Tem observações" />
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setViewingObservations({
+                                              docNr: item.docNr,
+                                              clientName: item.clientName,
+                                              items: [item],
+                                              subtitle: `Item #${item.itemNr || idx + 1}${item.reference ? ` · ${item.reference}` : ''}`,
+                                            });
+                                          }}
+                                          className="p-0.5 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-500 hover:text-blue-600 transition-colors cursor-pointer mx-auto inline-flex items-center justify-center"
+                                          title="Ver observações do item"
+                                          aria-label={`Ver observações do item ${item.itemNr || idx + 1}`}
+                                        >
+                                          <Eye size={12} />
+                                        </button>
                                       )}
                                     </td>
                                     <td className="px-2 py-1 text-center">
@@ -2432,7 +2469,24 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                     {renderDocArchiveQueueBadge(group.docNr, group.isArchived, group.mainOrder)}
 
                     {group.hasObservations && (
-                      <Eye size={12} className="text-blue-500 shrink-0" title="Tem observações" />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          setViewingObservations({
+                            docNr: group.docNr,
+                            clientName: group.clientName,
+                            items: group.items,
+                            subtitle: group.items.length > 1 ? `${group.items.length} itens` : `Item #${group.mainOrder.itemNr}`,
+                          });
+                        }}
+                        className="p-0.5 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-500 shrink-0 cursor-pointer"
+                        title="Ver observações"
+                        aria-label={`Ver observações da encomenda ${group.docNr}`}
+                      >
+                        <Eye size={13} />
+                      </button>
                     )}
                   </div>
 
@@ -2661,7 +2715,26 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
                                 onViewDetails(item);
                               }}
                             >
-                              {hasObservations(item) && <Eye size={12} className="text-blue-500" title="Tem observações" />}
+                              {hasObservations(item) && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    e.preventDefault();
+                                    setViewingObservations({
+                                      docNr: item.docNr,
+                                      clientName: item.clientName,
+                                      items: [item],
+                                      subtitle: `Item #${item.itemNr}${item.reference ? ` · ${item.reference}` : ''}`,
+                                    });
+                                  }}
+                                  className="p-0.5 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-500 cursor-pointer"
+                                  title="Ver observações do item"
+                                  aria-label={`Ver observações do item ${item.itemNr}`}
+                                >
+                                  <Eye size={13} />
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 className="text-[9px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
@@ -2909,6 +2982,16 @@ const OrderTable: React.FC<OrderTableProps> = React.memo(({
         pageKey="orders"
         pageLabel="Listagem de Encomendas"
         customExportFn={exportOrdersWithColumns}
+      />
+
+      {/* Modal de Leitura das Observações */}
+      <ObservationsModal
+        isOpen={Boolean(viewingObservations)}
+        onClose={() => setViewingObservations(null)}
+        docNr={viewingObservations?.docNr || ''}
+        clientName={viewingObservations?.clientName}
+        items={viewingObservations?.items || []}
+        subtitle={viewingObservations?.subtitle}
       />
 
       {/* Modal de Novos Documentos Adicionados na Última Importação */}

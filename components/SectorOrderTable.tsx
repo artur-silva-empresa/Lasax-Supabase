@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTableFontScale } from '../hooks/useTableFontScale';
 import TableFontScaleSlider from './TableFontScaleSlider';
+import ObservationsModal from './ObservationsModal';
 import { 
   ChevronLeft, 
   ChevronRight,
@@ -186,6 +187,12 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
   const [isExportingTable, setIsExportingTable] = React.useState(false);
   const [tableExportSuccess, setTableExportSuccess] = React.useState(false);
   const [showExportConfigModal, setShowExportConfigModal] = React.useState(false);
+  const [viewingObservations, setViewingObservations] = React.useState<{
+    docNr: string;
+    clientName?: string;
+    items: Order[];
+    subtitle?: string;
+  } | null>(null);
   const sectorPageKey = `sector-${sector.id}`;
   
   // State for column widths
@@ -1531,13 +1538,43 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                     {/* Observações */}
                     <td className="px-2 py-1.5 align-top text-center" onClick={e => e.stopPropagation()}>
                       {group.sectorObservation ? (
-                        <p className="text-[9.5px] text-slate-600 dark:text-slate-300 whitespace-pre-wrap line-clamp-2 text-left" title={group.sectorObservation}>
-                          {group.sectorObservation}
-                        </p>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewingObservations({
+                              docNr: group.docNr,
+                              clientName: group.clientName,
+                              items: group.items,
+                              subtitle: `Sector: ${sector.name}`,
+                            });
+                          }}
+                          className="w-full text-left flex items-start gap-1 group/obs hover:bg-blue-50/60 dark:hover:bg-blue-950/30 rounded p-0.5 transition-colors cursor-pointer"
+                          title="Clique para ler todas as observações"
+                        >
+                          <Eye size={11} className="text-blue-500 shrink-0 mt-0.5" />
+                          <p className="text-[9.5px] text-slate-600 dark:text-slate-300 whitespace-pre-wrap line-clamp-2">
+                            {group.sectorObservation}
+                          </p>
+                        </button>
                       ) : group.hasObservations ? (
-                        <div title="Tem observações no documento">
-                          <Eye size={12} className="text-blue-500 mx-auto" />
-                        </div>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setViewingObservations({
+                              docNr: group.docNr,
+                              clientName: group.clientName,
+                              items: group.items,
+                              subtitle: `Sector: ${sector.name}`,
+                            });
+                          }}
+                          className="p-1 rounded-md hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-500 hover:text-blue-600 transition-colors cursor-pointer mx-auto inline-flex items-center justify-center"
+                          title="Ver observações"
+                          aria-label={`Ver observações da encomenda ${group.docNr}`}
+                        >
+                          <Eye size={13} />
+                        </button>
                       ) : (
                         <span className="text-[9.5px] text-slate-300 dark:text-slate-600">—</span>
                       )}
@@ -1675,9 +1712,25 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                                         disabled={!canEdit}
                                       />
                                     </td>
-                                    <td className="px-1.5 py-1 text-center">
+                                    <td className="px-1.5 py-1 text-center" onClick={(e) => e.stopPropagation()}>
                                       {itemHasObs && (
-                                        <Eye size={11} className="text-blue-500 mx-auto" title={item.sectorObservations?.[sector.id] || "Tem observações"} />
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setViewingObservations({
+                                              docNr: item.docNr,
+                                              clientName: item.clientName,
+                                              items: [item],
+                                              subtitle: `Item #${item.itemNr || idx + 1}${item.reference ? ` · ${item.reference}` : ''}`,
+                                            });
+                                          }}
+                                          className="p-0.5 rounded hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-500 hover:text-blue-600 transition-colors cursor-pointer mx-auto inline-flex items-center justify-center"
+                                          title="Ver observações do item"
+                                          aria-label={`Ver observações do item ${item.itemNr || idx + 1}`}
+                                        >
+                                          <Eye size={12} />
+                                        </button>
                                       )}
                                     </td>
                                     <td className="px-2 py-1 text-center" onClick={(e) => e.stopPropagation()}>
@@ -1797,13 +1850,25 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
                       {renderDocArchiveQueueBadge(group.docNr, group.isArchived, group.mainOrder)}
 
                       {groupHasObs && (
-                        <span 
-                          className="text-[9px] font-bold px-1 py-0.2 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 flex items-center gap-0.5 shrink-0" 
-                          title="Contém observações"
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            e.preventDefault();
+                            setViewingObservations({
+                              docNr: group.docNr,
+                              clientName: group.clientName,
+                              items: group.items,
+                              subtitle: `Sector: ${sector.name}`,
+                            });
+                          }}
+                          className="text-[9px] font-bold px-1 py-0.2 rounded bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 flex items-center gap-0.5 shrink-0 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-900/50"
+                          title="Ver observações"
+                          aria-label={`Ver observações da encomenda ${group.docNr}`}
                         >
                           <Eye size={10} />
                           <span>Obs</span>
-                        </span>
+                        </button>
                       )}
                     </div>
                   </div>
@@ -2077,6 +2142,17 @@ const SectorOrderTable: React.FC<SectorOrderTableProps> = ({
         pageKey={sectorPageKey}
         pageLabel={`Sector: ${sector.name}`}
         customExportFn={exportSectorWithColumns}
+      />
+
+      {/* Modal de Leitura das Observações */}
+      <ObservationsModal
+        isOpen={Boolean(viewingObservations)}
+        onClose={() => setViewingObservations(null)}
+        docNr={viewingObservations?.docNr || ''}
+        clientName={viewingObservations?.clientName}
+        items={viewingObservations?.items || []}
+        subtitle={viewingObservations?.subtitle}
+        focusSectorId={sector.id}
       />
     </div>
   );
