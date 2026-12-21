@@ -778,44 +778,50 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
             ]);
             const hydrated = applyErpMissingArchiveRegistry(
                 normalizeDocumentArchiveConsistency(
-                    localOrders.map((o: any) => ({
-                        ...o,
-                        issueDate: o.issueDate ? new Date(o.issueDate) : null,
-                        requestedDate: o.requestedDate ? new Date(o.requestedDate) : null,
-                        dataTec: o.dataTec ? new Date(o.dataTec) : null,
-                        felpoCruDate: o.felpoCruDate ? new Date(o.felpoCruDate) : null,
-                        tinturariaDate: o.tinturariaDate ? new Date(o.tinturariaDate) : null,
-                        confDate: o.confDate ? new Date(o.confDate) : null,
-                        armExpDate: o.armExpDate ? new Date(o.armExpDate) : null,
-                        dataEnt: o.dataEnt ? new Date(o.dataEnt) : null,
-                        dataEspecial: o.dataEspecial ? new Date(o.dataEspecial) : null,
-                        dataPrinter: o.dataPrinter ? new Date(o.dataPrinter) : null,
-                        dataDebuxo: o.dataDebuxo ? new Date(o.dataDebuxo) : null,
-                        dataAmostras: o.dataAmostras ? new Date(o.dataAmostras) : null,
-                        dataBordados: o.dataBordados ? new Date(o.dataBordados) : null,
-                        archivedAt: o.archivedAt ? new Date(o.archivedAt) : null,
-                        sectorPredictedDates: (() => {
-                            const raw = o.sectorPredictedDates || {};
-                            const result: Record<string, Date | null> = {};
-                            Object.entries(raw).forEach(([k, v]) => {
-                                result[k] = v ? new Date(v as string) : null;
-                            });
-                            return result;
-                        })(),
-                        predictedDatesHistory: Array.isArray(o.predictedDatesHistory)
-                            ? o.predictedDatesHistory.map((h: any) => ({
-                                ...h,
-                                oldDate: h.oldDate ? new Date(h.oldDate) : null,
-                                newDate: h.newDate ? new Date(h.newDate) : null,
-                                changedAt: h.changedAt ? new Date(h.changedAt) : new Date(),
-                            }))
-                            : undefined,
-                        generalPredictedDate: o.generalPredictedDate
+                    localOrders.map((o: any) => {
+                        const dataEnt = o.dataEnt ? new Date(o.dataEnt) : null;
+                        const genPred = o.generalPredictedDate
                             ? new Date(o.generalPredictedDate)
-                            : (o.sectorPredictedDates?.['planeamento'] ? new Date(o.sectorPredictedDates['planeamento']) : null),
-                        originalRequestedDate: o.originalRequestedDate ? new Date(o.originalRequestedDate) : null,
-                        awaitingArchiveFromErp: Boolean(o.awaitingArchiveFromErp),
-                    }))
+                            : (o.sectorPredictedDates?.['planeamento'] ? new Date(o.sectorPredictedDates['planeamento']) : null);
+                        const effectiveDelivery = genPred || dataEnt || (o.requestedDate ? new Date(o.requestedDate) : null);
+                        return {
+                            ...o,
+                            issueDate: o.issueDate ? new Date(o.issueDate) : null,
+                            requestedDate: effectiveDelivery,
+                            deliveryWeek: effectiveDelivery ? getISOWeek(effectiveDelivery) : null,
+                            dataTec: o.dataTec ? new Date(o.dataTec) : null,
+                            felpoCruDate: o.felpoCruDate ? new Date(o.felpoCruDate) : null,
+                            tinturariaDate: o.tinturariaDate ? new Date(o.tinturariaDate) : null,
+                            confDate: o.confDate ? new Date(o.confDate) : null,
+                            armExpDate: o.armExpDate ? new Date(o.armExpDate) : null,
+                            dataEnt,
+                            dataEspecial: o.dataEspecial ? new Date(o.dataEspecial) : null,
+                            dataPrinter: o.dataPrinter ? new Date(o.dataPrinter) : null,
+                            dataDebuxo: o.dataDebuxo ? new Date(o.dataDebuxo) : null,
+                            dataAmostras: o.dataAmostras ? new Date(o.dataAmostras) : null,
+                            dataBordados: o.dataBordados ? new Date(o.dataBordados) : null,
+                            archivedAt: o.archivedAt ? new Date(o.archivedAt) : null,
+                            sectorPredictedDates: (() => {
+                                const raw = o.sectorPredictedDates || {};
+                                const result: Record<string, Date | null> = {};
+                                Object.entries(raw).forEach(([k, v]) => {
+                                    result[k] = v ? new Date(v as string) : null;
+                                });
+                                return result;
+                            })(),
+                            predictedDatesHistory: Array.isArray(o.predictedDatesHistory)
+                                ? o.predictedDatesHistory.map((h: any) => ({
+                                    ...h,
+                                    oldDate: h.oldDate ? new Date(h.oldDate) : null,
+                                    newDate: h.newDate ? new Date(h.newDate) : null,
+                                    changedAt: h.changedAt ? new Date(h.changedAt) : new Date(),
+                                }))
+                                : undefined,
+                            generalPredictedDate: genPred,
+                            originalRequestedDate: dataEnt || (o.originalRequestedDate ? new Date(o.originalRequestedDate) : (o.requestedDate ? new Date(o.requestedDate) : null)),
+                            awaitingArchiveFromErp: Boolean(o.awaitingArchiveFromErp),
+                        };
+                    })
                 )
             );
             return { orders: hydrated, headers: localHeaders };
@@ -941,15 +947,19 @@ export const hydrateOrder = (o: any): Order => ({
     generalClassification: o.general_classification || o.sector_stop_reasons?.['planeamento'] || undefined,
     generalPredictedDate: o.general_predicted_date ? new Date(o.general_predicted_date) : (o.sector_predicted_dates?.['planeamento'] ? new Date(o.sector_predicted_dates['planeamento']) : null),
     generalObservation: o.general_observation || o.sector_observations?.['planeamento'] || undefined,
-    originalRequestedDate: o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null),
-    // A nova data de previsão geral (incluindo planeamento) sobrepõe-se à data de entrega prevista
+    originalRequestedDate: o.data_ent ? new Date(o.data_ent) : (o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null)),
+    // A data de previsão geral alterada pelo utilizador sobrepõe-se; caso contrário usa-se "Data Ent." do ERP
     requestedDate: (() => {
         const genPred = o.general_predicted_date || o.sector_predicted_dates?.['planeamento'];
-        return genPred ? new Date(genPred) : (o.requested_date ? new Date(o.requested_date) : null);
+        if (genPred) return new Date(genPred);
+        if (o.data_ent) return new Date(o.data_ent);
+        return o.requested_date ? new Date(o.requested_date) : null;
     })(),
     deliveryWeek: (() => {
         const genPred = o.general_predicted_date || o.sector_predicted_dates?.['planeamento'];
-        const effective = genPred ? new Date(genPred) : (o.requested_date ? new Date(o.requested_date) : null);
+        const effective = genPred
+            ? new Date(genPred)
+            : (o.data_ent ? new Date(o.data_ent) : (o.requested_date ? new Date(o.requested_date) : null));
         return effective ? getISOWeek(effective) : null;
     })(),
 });
@@ -1255,16 +1265,18 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
             });
         }
 
-        // Deteção de colunas de arquivo opcionais em formatos ERP ou customizados
+        // Deteção de colunas de arquivo opcionais e coluna "Data Ent." em formatos ERP
         let erpArchivedCol: string | undefined;
         let erpArchivedAtCol: string | undefined;
         let erpArchivedByCol: string | undefined;
+        let erpDataEntCol = 'AB';
 
         Object.entries(extractedHeaders).forEach(([letter, name]) => {
             const n = name.trim().toLowerCase();
             if (n === 'arquivado' || n === 'isarchived' || n === 'is_archived' || n === 'estado arquivado') erpArchivedCol = letter;
             if (n === 'data arquivo' || n === 'archivedat' || n === 'archived_at' || n === 'data_arquivo') erpArchivedAtCol = letter;
             if (n === 'arquivado por' || n === 'archivedby' || n === 'archived_by' || n === 'arquivado_por') erpArchivedByCol = letter;
+            if (!isAppExport && (n === 'data ent.' || n === 'data ent')) erpDataEntCol = letter;
         });
 
         // get() para formato app: lookup por nome
@@ -1385,6 +1397,8 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                 const archivedAt = erpArchivedAtCol ? parseExcelDate(row[erpArchivedAtCol]) : (isArchived ? new Date() : null);
                 const archivedBy = erpArchivedByCol ? String(row[erpArchivedByCol] ?? '').trim() || undefined : undefined;
 
+                const erpDataEnt = parseExcelDate(row[erpDataEntCol]);
+
                 order = {
                     _raw: row,
                     id:            `${docNr}-${itemNr}`,
@@ -1394,8 +1408,8 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     clientName:    String(row['C']  ?? '').trim(),  // C  Cliente
                     comercial:     String(row['L']  ?? '').trim(),  // Comercial
                     issueDate:     parseExcelDate(row['D']),         // Data Emissão
-                    requestedDate: parseExcelDate(row['E']),         // Data Pedida
-                    deliveryWeek:  parseExcelDate(row['E']) ? getISOWeek(parseExcelDate(row['E'])) : null,
+                    requestedDate: erpDataEnt,                       // Data Entrega = coluna "Data Ent."
+                    deliveryWeek:  erpDataEnt ? getISOWeek(erpDataEnt) : null, // Semana de entrega calculada por "Data Ent."
                     itemNr,                                           // F  Item
                     po:            String(row['G']  ?? '').trim(),  // PO
                     articleCode:   String(row['H']  ?? '').trim(),  // Cod.Artigo
@@ -1418,7 +1432,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     embAcabQty:    parseNumber(row['Y']),            // Emb./Acab.
                     armExpDate:    parseExcelDate(row['Z']),         // Data Arm. Exp.
                     stockCxQty:    parseNumber(row['AA']),           // Stock Cx.
-                    dataEnt:       parseExcelDate(row['AB']),        // Data Ent.
+                    dataEnt:       erpDataEnt,                       // Data Ent.
                     dataEspecial:  parseExcelDate(row['AC']),        // Data Especial.
                     dataPrinter:   parseExcelDate(row['AD']),        // Data Printer.
                     dataDebuxo:    parseExcelDate(row['AE']),        // Data Debuxo.
@@ -1439,7 +1453,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     generalClassification:  undefined,
                     generalPredictedDate:   null,
                     generalObservation:     undefined,
-                    originalRequestedDate:  parseExcelDate(row['E']),
+                    originalRequestedDate:  erpDataEnt,
                 };
             }
 
@@ -1550,13 +1564,18 @@ export const parseSQLiteFile = async (file: File): Promise<{ orders: Order[], he
             if (!obj.generalObservation && obj.sectorObservations?.['planeamento']) {
                 obj.generalObservation = obj.sectorObservations['planeamento'];
             }
-            if (obj.generalPredictedDate) {
-                obj.originalRequestedDate = obj.originalRequestedDate || obj.requestedDate;
-                // A nova data sobrepõe-se à data de entrega prevista
-                obj.requestedDate = obj.generalPredictedDate;
-                obj.deliveryWeek = getISOWeek(obj.requestedDate);
-            } else if (obj.deliveryWeek === undefined || obj.deliveryWeek === null) {
-                obj.deliveryWeek = obj.requestedDate ? getISOWeek(obj.requestedDate) : null;
+            const baseDeliveryDate = obj.dataEnt || obj.requestedDate || null;
+            if (obj.generalPredictedDate || obj.sectorPredictedDates?.['planeamento']) {
+                const genPred = obj.generalPredictedDate || obj.sectorPredictedDates['planeamento'];
+                obj.generalPredictedDate = genPred;
+                obj.originalRequestedDate = obj.dataEnt || obj.originalRequestedDate || baseDeliveryDate;
+                // A data alterada pelo utilizador sobrepõe-se à data de entrega prevista
+                obj.requestedDate = genPred;
+                obj.deliveryWeek = getISOWeek(genPred);
+            } else {
+                obj.requestedDate = baseDeliveryDate;
+                obj.originalRequestedDate = obj.dataEnt || obj.originalRequestedDate || baseDeliveryDate;
+                obj.deliveryWeek = baseDeliveryDate ? getISOWeek(baseDeliveryDate) : null;
             }
 
             return obj as Order;

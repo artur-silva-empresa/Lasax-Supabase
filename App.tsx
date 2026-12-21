@@ -780,7 +780,7 @@ const App: React.FC = () => {
         let nextGeneralClassification = o.generalClassification;
         let nextGeneralPredictedDate = o.generalPredictedDate;
         let nextGeneralObservation = o.generalObservation;
-        const nextOriginalRequestedDate = o.originalRequestedDate || o._raw?.['Data Pedida'] || o._raw?.['requestedDate'] || o.requestedDate;
+        const nextOriginalRequestedDate = o.originalRequestedDate || o.dataEnt || o._raw?.['Data Ent.'] || o.requestedDate;
 
         if (sectorId === 'planeamento') {
           // Classificação Geral
@@ -1042,15 +1042,17 @@ const App: React.FC = () => {
       const newGenPredDate = toValidDate(newOrder.generalPredictedDate) || toValidDate(newOrder.sectorPredictedDates?.['planeamento']);
       const genPredDate = existingUserGenPredDate || newGenPredDate || null;
 
-      // Data pedida original do ERP: em uploads externos do ERP atualiza sempre para a data do Excel
-      const newErpReqDate = toValidDate(newOrder.originalRequestedDate) || toValidDate(newOrder.requestedDate);
-      const existingErpReqDate = toValidDate(existing.originalRequestedDate) || toValidDate(existing.requestedDate);
+      // Data de entrega base do ERP ("Data Ent."): em uploads externos do ERP atualiza sempre para a data da coluna "Data Ent."
+      const newErpReqDate = fromExternalErpFile
+        ? toValidDate(newOrder.dataEnt)
+        : (toValidDate(newOrder.dataEnt) || toValidDate(newOrder.originalRequestedDate) || toValidDate(newOrder.requestedDate));
+      const existingErpReqDate = toValidDate(existing.originalRequestedDate) || toValidDate(existing.dataEnt) || toValidDate(existing.requestedDate);
       const origReqDate = fromExternalErpFile
         ? (newErpReqDate ?? null)
         : (existingErpReqDate || newErpReqDate || null);
 
-      // Se o utilizador alterou a data geral na aplicação, mantém essa data; caso contrário usa a do Excel
-      const effectiveReqDate = genPredDate || toValidDate(newOrder.requestedDate);
+      // Se o utilizador alterou a data geral na aplicação, mantém essa data; caso contrário usa "Data Ent." do Excel
+      const effectiveReqDate = genPredDate || newErpReqDate;
 
       // Contabilizar alterações de datas vindas do ficheiro Excel do ERP
       if (fromExternalErpFile) {
