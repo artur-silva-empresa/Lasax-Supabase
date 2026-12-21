@@ -13,6 +13,7 @@ import { ActiveFilterType } from './OrderTable';
 import { AlertCenter } from './AlertCenter';
 import { SectorKPIs } from './SectorKPIs';
 import { SectorDelaysHighlight } from './SectorDelaysHighlight';
+import { WeeklyDeliveriesDelaysChart } from './WeeklyDeliveriesDelaysChart';
 import { filterOutArchivedOrders } from '../utils/orderArchiveUtils';
 import { useMobileHeader } from '../hooks/useMobileHeader';
 
@@ -465,6 +466,12 @@ const Dashboard: React.FC<DashboardProps> = ({ orders, users = [], onNavigateToO
         <SectorKPIs 
           orders={activeOrders} 
           onNavigateToOrders={onNavigateToOrders} 
+        />
+
+        {/* Distribuição Semanal de Entregas e Atrasos */}
+        <WeeklyDeliveriesDelaysChart
+          orders={activeOrders}
+          onNavigateToOrders={onNavigateToOrders}
         />
 
         {/* Charts Grid Row 1 */}
