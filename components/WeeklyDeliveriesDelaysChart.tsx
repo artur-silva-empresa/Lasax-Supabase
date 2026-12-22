@@ -260,7 +260,7 @@ export const WeeklyDeliveriesDelaysChart: React.FC<WeeklyDeliveriesDelaysChartPr
             </h3>
           </div>
           <p className="text-[10.5px] text-slate-500 dark:text-slate-400 mt-0.5">
-            Entregas previstas, em atraso e concluídas por semana com base na data de entrega efetiva (Data Ent. ou previsão manual).
+            Entregas previstas, em atraso e concluídas por semana com base na data de entrega efetiva (Data Pedida ou previsão manual).
           </p>
         </div>
 

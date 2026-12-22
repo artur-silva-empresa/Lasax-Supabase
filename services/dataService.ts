@@ -825,7 +825,10 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
                         const genPred = o.generalPredictedDate
                             ? new Date(o.generalPredictedDate)
                             : (o.sectorPredictedDates?.['planeamento'] ? new Date(o.sectorPredictedDates['planeamento']) : null);
-                        const effectiveDelivery = genPred || dataEnt || (o.requestedDate ? new Date(o.requestedDate) : null);
+                        const origReq = o.originalRequestedDate
+                            ? new Date(o.originalRequestedDate)
+                            : (o.requestedDate ? new Date(o.requestedDate) : null);
+                        const effectiveDelivery = genPred || origReq;
                         return {
                             ...o,
                             issueDate: o.issueDate ? new Date(o.issueDate) : null,
@@ -860,7 +863,7 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
                                 }))
                                 : undefined,
                             generalPredictedDate: genPred,
-                            originalRequestedDate: dataEnt || (o.originalRequestedDate ? new Date(o.originalRequestedDate) : (o.requestedDate ? new Date(o.requestedDate) : null)),
+                            originalRequestedDate: origReq,
                             awaitingArchiveFromErp: Boolean(o.awaitingArchiveFromErp),
                         };
                     })
@@ -989,19 +992,19 @@ export const hydrateOrder = (o: any): Order => ({
     generalClassification: o.general_classification || o.sector_stop_reasons?.['planeamento'] || undefined,
     generalPredictedDate: o.general_predicted_date ? new Date(o.general_predicted_date) : (o.sector_predicted_dates?.['planeamento'] ? new Date(o.sector_predicted_dates['planeamento']) : null),
     generalObservation: o.general_observation || o.sector_observations?.['planeamento'] || undefined,
-    originalRequestedDate: o.data_ent ? new Date(o.data_ent) : (o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null)),
-    // A data de previsão geral alterada pelo utilizador sobrepõe-se; caso contrário usa-se "Data Ent." do ERP
+    originalRequestedDate: o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null),
+    // A data de previsão geral alterada pelo utilizador sobrepõe-se; caso contrário usa-se "Data Pedida " do ERP
     requestedDate: (() => {
         const genPred = o.general_predicted_date || o.sector_predicted_dates?.['planeamento'];
         if (genPred) return new Date(genPred);
-        if (o.data_ent) return new Date(o.data_ent);
+        if (o.original_requested_date) return new Date(o.original_requested_date);
         return o.requested_date ? new Date(o.requested_date) : null;
     })(),
     deliveryWeek: (() => {
         const genPred = o.general_predicted_date || o.sector_predicted_dates?.['planeamento'];
         const effective = genPred
             ? new Date(genPred)
-            : (o.data_ent ? new Date(o.data_ent) : (o.requested_date ? new Date(o.requested_date) : null));
+            : (o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null));
         return effective ? getISOWeek(effective) : null;
     })(),
 });
@@ -1167,13 +1170,15 @@ export const getSectorState = (order: Order, sectorId: string): SectorState => {
 };
 
 // Helper para número da semana ISO (1-53)
-export const getISOWeek = (d: Date | null | undefined): number | null => {
-  if (!d || isNaN(d.getTime())) return null;
-  const date = new Date(d.getTime());
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
-  const week1 = new Date(date.getFullYear(), 0, 4);
-  return 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+export const getISOWeek = (d: Date | string | null | undefined): number | null => {
+  if (!d) return null;
+  const parsed = d instanceof Date ? d : new Date(d);
+  if (isNaN(parsed.getTime())) return null;
+  const utc = new Date(Date.UTC(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  return Math.ceil((((utc.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
 };
 
 // Helper para obter o início e fim da semana
@@ -1307,17 +1312,19 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
             });
         }
 
-        // Deteção de colunas de arquivo opcionais e coluna "Data Ent." em formatos ERP
+        // Deteção de colunas de arquivo opcionais e colunas "Data Pedida " / "Data Ent." em formatos ERP
         let erpArchivedCol: string | undefined;
         let erpArchivedAtCol: string | undefined;
         let erpArchivedByCol: string | undefined;
+        let erpDataPedidaCol = 'E';
         let erpDataEntCol = 'AB';
 
         Object.entries(extractedHeaders).forEach(([letter, name]) => {
-            const n = name.trim().toLowerCase();
+            const n = name.replace(/\s+/g, ' ').trim().toLowerCase();
             if (n === 'arquivado' || n === 'isarchived' || n === 'is_archived' || n === 'estado arquivado') erpArchivedCol = letter;
             if (n === 'data arquivo' || n === 'archivedat' || n === 'archived_at' || n === 'data_arquivo') erpArchivedAtCol = letter;
             if (n === 'arquivado por' || n === 'archivedby' || n === 'archived_by' || n === 'arquivado_por') erpArchivedByCol = letter;
+            if (!isAppExport && (n === 'data pedida' || n === 'data pedida.')) erpDataPedidaCol = letter;
             if (!isAppExport && (n === 'data ent.' || n === 'data ent')) erpDataEntCol = letter;
         });
 
@@ -1370,7 +1377,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     comercial:     String(getApp(row, 'comercial')     ?? '').trim(),
                     issueDate:     parseExcelDate(getApp(row, 'issueDate')),
                     requestedDate: effectiveReqDate,
-                    deliveryWeek:  parseNumber(getApp(row, 'deliveryWeek')) || (effectiveReqDate ? getISOWeek(effectiveReqDate) : null),
+                    deliveryWeek:  effectiveReqDate ? getISOWeek(effectiveReqDate) : (parseNumber(getApp(row, 'deliveryWeek')) || null),
                     itemNr,
                     po:            String(getApp(row, 'po')            ?? '').trim(),
                     articleCode:   String(getApp(row, 'articleCode')   ?? '').trim(),
@@ -1439,6 +1446,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                 const archivedAt = erpArchivedAtCol ? parseExcelDate(row[erpArchivedAtCol]) : (isArchived ? new Date() : null);
                 const archivedBy = erpArchivedByCol ? String(row[erpArchivedByCol] ?? '').trim() || undefined : undefined;
 
+                const erpDataPedida = parseExcelDate(row[erpDataPedidaCol]);
                 const erpDataEnt = parseExcelDate(row[erpDataEntCol]);
 
                 order = {
@@ -1450,8 +1458,8 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     clientName:    String(row['C']  ?? '').trim(),  // C  Cliente
                     comercial:     String(row['L']  ?? '').trim(),  // Comercial
                     issueDate:     parseExcelDate(row['D']),         // Data Emissão
-                    requestedDate: erpDataEnt,                       // Data Entrega = coluna "Data Ent."
-                    deliveryWeek:  erpDataEnt ? getISOWeek(erpDataEnt) : null, // Semana de entrega calculada por "Data Ent."
+                    requestedDate: erpDataPedida,                    // Data Entrega = coluna "Data Pedida "
+                    deliveryWeek:  erpDataPedida ? getISOWeek(erpDataPedida) : null, // Semana de entrega calculada por "Data Pedida "
                     itemNr,                                           // F  Item
                     po:            String(row['G']  ?? '').trim(),  // PO
                     articleCode:   String(row['H']  ?? '').trim(),  // Cod.Artigo
@@ -1495,7 +1503,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     generalClassification:  undefined,
                     generalPredictedDate:   null,
                     generalObservation:     undefined,
-                    originalRequestedDate:  erpDataEnt,
+                    originalRequestedDate:  erpDataPedida,
                 };
             }
 
@@ -1606,17 +1614,17 @@ export const parseSQLiteFile = async (file: File): Promise<{ orders: Order[], he
             if (!obj.generalObservation && obj.sectorObservations?.['planeamento']) {
                 obj.generalObservation = obj.sectorObservations['planeamento'];
             }
-            const baseDeliveryDate = obj.dataEnt || obj.requestedDate || null;
+            const baseDeliveryDate = obj.originalRequestedDate || obj.requestedDate || null;
             if (obj.generalPredictedDate || obj.sectorPredictedDates?.['planeamento']) {
                 const genPred = obj.generalPredictedDate || obj.sectorPredictedDates['planeamento'];
                 obj.generalPredictedDate = genPred;
-                obj.originalRequestedDate = obj.dataEnt || obj.originalRequestedDate || baseDeliveryDate;
+                obj.originalRequestedDate = obj.originalRequestedDate || baseDeliveryDate;
                 // A data alterada pelo utilizador sobrepõe-se à data de entrega prevista
                 obj.requestedDate = genPred;
                 obj.deliveryWeek = getISOWeek(genPred);
             } else {
                 obj.requestedDate = baseDeliveryDate;
-                obj.originalRequestedDate = obj.dataEnt || obj.originalRequestedDate || baseDeliveryDate;
+                obj.originalRequestedDate = obj.originalRequestedDate || baseDeliveryDate;
                 obj.deliveryWeek = baseDeliveryDate ? getISOWeek(baseDeliveryDate) : null;
             }
 
@@ -1900,7 +1908,7 @@ export const ALL_EXPORT_COLUMNS: ExportColumnDef[] = [
   { key: 'generalClassification', label: 'Classificação Geral',  group: 'Classificação / Planeamento' },
   { key: 'generalPredictedDate',  label: 'Data Prevista Geral',  group: 'Classificação / Planeamento' },
   { key: 'generalObservation',    label: 'Observação Geral',     group: 'Classificação / Planeamento' },
-  { key: 'originalRequestedDate', label: 'Data Ent. Original', group: 'Classificação / Planeamento' },
+  { key: 'originalRequestedDate', label: 'Data Pedida Original', group: 'Classificação / Planeamento' },
   // Datas Especiais
   { key: 'dataEspecial',  label: 'Data Especial',        group: 'Datas Especiais' },
   { key: 'dataPrinter',   label: 'Data Printer',         group: 'Datas Especiais' },
