@@ -1002,7 +1002,7 @@ export const OrderPosition: React.FC<OrderPositionProps> = ({
         'Stock/Expedição - Data Ent': ts(o.dataEnt),
         'Data Entrega Pedida': ts(o.originalRequestedDate || o.requestedDate),
         'Data Prevista Geral': ts(o.generalPredictedDate),
-        'Semana Entrega': getISOWeek(o.generalPredictedDate || o.requestedDate) ?? o.deliveryWeek ?? '',
+        'Semana Entrega': getISOWeek(o.dataEnt) ?? '',
         'Classificação Geral': o.generalClassification || o.sectorStopReasons?.['planeamento'] || '',
         'Observação Geral': o.generalObservation || o.sectorObservations?.['planeamento'] || '',
         'Estado': getOrderState(o),

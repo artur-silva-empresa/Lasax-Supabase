@@ -776,11 +776,12 @@ const App: React.FC = () => {
         }
 
         let nextRequestedDate = o.requestedDate;
-        let nextDeliveryWeek = o.deliveryWeek;
+        const dataEntForWeek = o.dataEnt ? (o.dataEnt instanceof Date ? o.dataEnt : new Date(o.dataEnt)) : null;
+        const nextDeliveryWeek = dataEntForWeek && !isNaN(dataEntForWeek.getTime()) ? getISOWeek(dataEntForWeek) : null;
         let nextGeneralClassification = o.generalClassification;
         let nextGeneralPredictedDate = o.generalPredictedDate;
         let nextGeneralObservation = o.generalObservation;
-        const nextOriginalRequestedDate = o.originalRequestedDate || o.requestedDate || o._raw?.['Data Pedida '] || o._raw?.['Data Pedida'] || null;
+        const nextOriginalRequestedDate = o.originalRequestedDate || o.dataEnt || o._raw?.['Data Ent.'] || o.requestedDate;
 
         if (sectorId === 'planeamento') {
           // Classificação Geral
@@ -797,12 +798,10 @@ const App: React.FC = () => {
               nextGeneralPredictedDate = null;
               // Repor data original de entrega pedida
               nextRequestedDate = nextOriginalRequestedDate;
-              nextDeliveryWeek = nextRequestedDate ? getISOWeek(nextRequestedDate) : null;
             } else {
               nextGeneralPredictedDate = predictedDate;
               // A nova data sobrepõe-se à data de entrega prevista
               nextRequestedDate = predictedDate;
-              nextDeliveryWeek = getISOWeek(predictedDate);
             }
           }
         }
@@ -1047,14 +1046,16 @@ const App: React.FC = () => {
       const newGenPredDate = toValidDate(newOrder.generalPredictedDate) || toValidDate(newOrder.sectorPredictedDates?.['planeamento']);
       const genPredDate = existingUserGenPredDate || newGenPredDate || null;
 
-      // Data de entrega base do ERP ("Data Pedida "): em uploads externos do ERP atualiza sempre para a data da coluna "Data Pedida "
-      const newErpReqDate = toValidDate(newOrder.originalRequestedDate) || toValidDate(newOrder.requestedDate);
-      const existingErpReqDate = toValidDate(existing.originalRequestedDate) || toValidDate(existing.requestedDate);
+      // Data de entrega base do ERP ("Data Ent."): em uploads externos do ERP atualiza sempre para a data da coluna "Data Ent."
+      const newErpReqDate = fromExternalErpFile
+        ? toValidDate(newOrder.dataEnt)
+        : (toValidDate(newOrder.dataEnt) || toValidDate(newOrder.originalRequestedDate) || toValidDate(newOrder.requestedDate));
+      const existingErpReqDate = toValidDate(existing.originalRequestedDate) || toValidDate(existing.dataEnt) || toValidDate(existing.requestedDate);
       const origReqDate = fromExternalErpFile
         ? (newErpReqDate ?? null)
         : (existingErpReqDate || newErpReqDate || null);
 
-      // Se o utilizador alterou a data geral na aplicação, mantém essa data; caso contrário usa "Data Pedida " do Excel
+      // Se o utilizador alterou a data geral na aplicação, mantém essa data; caso contrário usa "Data Ent." do Excel
       const effectiveReqDate = genPredDate || newErpReqDate;
 
       // Contabilizar alterações de datas vindas do ficheiro Excel do ERP
@@ -1087,7 +1088,12 @@ const App: React.FC = () => {
         generalObservation: genObs,
         originalRequestedDate: origReqDate,
         requestedDate: effectiveReqDate,
-        deliveryWeek: effectiveReqDate ? getISOWeek(effectiveReqDate) : null,
+        deliveryWeek: (() => {
+          const dataEntVal = fromExternalErpFile
+            ? toValidDate(newOrder.dataEnt)
+            : (toValidDate(newOrder.dataEnt) || toValidDate(existing.dataEnt));
+          return dataEntVal ? getISOWeek(dataEntVal) : null;
+        })(),
         isArchived,
         archivedAt,
         archivedBy,

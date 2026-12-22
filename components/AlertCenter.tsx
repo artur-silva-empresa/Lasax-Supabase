@@ -231,7 +231,7 @@ export const AlertCenter: React.FC<AlertCenterProps> = ({
 
     const items: AlertItem[] = Array.from(docMap.values()).map(({ primaryOrder, lines, types, maxDaysLate, affectedSectors, latestChangeDate }) => {
       const totalQtyOpen = lines.reduce((acc, l) => acc + (l.qtyOpen || 0), 0);
-      const deliveryWeek = getISOWeek(primaryOrder.requestedDate) ?? primaryOrder.deliveryWeek ?? null;
+      const deliveryWeek = getISOWeek(primaryOrder.dataEnt) ?? null;
       const docKey = primaryOrder.docNr || primaryOrder.id;
       const signature = buildOrderAlertSignature(lines, null, activeTolerances);
 

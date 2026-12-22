@@ -825,15 +825,12 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
                         const genPred = o.generalPredictedDate
                             ? new Date(o.generalPredictedDate)
                             : (o.sectorPredictedDates?.['planeamento'] ? new Date(o.sectorPredictedDates['planeamento']) : null);
-                        const origReq = o.originalRequestedDate
-                            ? new Date(o.originalRequestedDate)
-                            : (o.requestedDate ? new Date(o.requestedDate) : null);
-                        const effectiveDelivery = genPred || origReq;
+                        const effectiveDelivery = genPred || dataEnt || (o.requestedDate ? new Date(o.requestedDate) : null);
                         return {
                             ...o,
                             issueDate: o.issueDate ? new Date(o.issueDate) : null,
                             requestedDate: effectiveDelivery,
-                            deliveryWeek: effectiveDelivery ? getISOWeek(effectiveDelivery) : null,
+                            deliveryWeek: dataEnt ? getISOWeek(dataEnt) : null,
                             dataTec: o.dataTec ? new Date(o.dataTec) : null,
                             felpoCruDate: o.felpoCruDate ? new Date(o.felpoCruDate) : null,
                             tinturariaDate: o.tinturariaDate ? new Date(o.tinturariaDate) : null,
@@ -863,7 +860,7 @@ export const loadOrdersFromDB = async (): Promise<{orders: Order[], headers: Rec
                                 }))
                                 : undefined,
                             generalPredictedDate: genPred,
-                            originalRequestedDate: origReq,
+                            originalRequestedDate: dataEnt || (o.originalRequestedDate ? new Date(o.originalRequestedDate) : (o.requestedDate ? new Date(o.requestedDate) : null)),
                             awaitingArchiveFromErp: Boolean(o.awaitingArchiveFromErp),
                         };
                     })
@@ -992,21 +989,15 @@ export const hydrateOrder = (o: any): Order => ({
     generalClassification: o.general_classification || o.sector_stop_reasons?.['planeamento'] || undefined,
     generalPredictedDate: o.general_predicted_date ? new Date(o.general_predicted_date) : (o.sector_predicted_dates?.['planeamento'] ? new Date(o.sector_predicted_dates['planeamento']) : null),
     generalObservation: o.general_observation || o.sector_observations?.['planeamento'] || undefined,
-    originalRequestedDate: o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null),
-    // A data de previsão geral alterada pelo utilizador sobrepõe-se; caso contrário usa-se "Data Pedida " do ERP
+    originalRequestedDate: o.data_ent ? new Date(o.data_ent) : (o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null)),
+    // A data de previsão geral alterada pelo utilizador sobrepõe-se; caso contrário usa-se "Data Ent." do ERP
     requestedDate: (() => {
         const genPred = o.general_predicted_date || o.sector_predicted_dates?.['planeamento'];
         if (genPred) return new Date(genPred);
-        if (o.original_requested_date) return new Date(o.original_requested_date);
+        if (o.data_ent) return new Date(o.data_ent);
         return o.requested_date ? new Date(o.requested_date) : null;
     })(),
-    deliveryWeek: (() => {
-        const genPred = o.general_predicted_date || o.sector_predicted_dates?.['planeamento'];
-        const effective = genPred
-            ? new Date(genPred)
-            : (o.original_requested_date ? new Date(o.original_requested_date) : (o.requested_date ? new Date(o.requested_date) : null));
-        return effective ? getISOWeek(effective) : null;
-    })(),
+    deliveryWeek: o.data_ent ? getISOWeek(new Date(o.data_ent)) : null,
 });
 
 export const clearOrdersFromDB = async () => {
@@ -1312,19 +1303,17 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
             });
         }
 
-        // Deteção de colunas de arquivo opcionais e colunas "Data Pedida " / "Data Ent." em formatos ERP
+        // Deteção de colunas de arquivo opcionais e coluna "Data Ent." em formatos ERP
         let erpArchivedCol: string | undefined;
         let erpArchivedAtCol: string | undefined;
         let erpArchivedByCol: string | undefined;
-        let erpDataPedidaCol = 'E';
         let erpDataEntCol = 'AB';
 
         Object.entries(extractedHeaders).forEach(([letter, name]) => {
-            const n = name.replace(/\s+/g, ' ').trim().toLowerCase();
+            const n = name.trim().toLowerCase();
             if (n === 'arquivado' || n === 'isarchived' || n === 'is_archived' || n === 'estado arquivado') erpArchivedCol = letter;
             if (n === 'data arquivo' || n === 'archivedat' || n === 'archived_at' || n === 'data_arquivo') erpArchivedAtCol = letter;
             if (n === 'arquivado por' || n === 'archivedby' || n === 'archived_by' || n === 'arquivado_por') erpArchivedByCol = letter;
-            if (!isAppExport && (n === 'data pedida' || n === 'data pedida.')) erpDataPedidaCol = letter;
             if (!isAppExport && (n === 'data ent.' || n === 'data ent')) erpDataEntCol = letter;
         });
 
@@ -1360,10 +1349,11 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
             if (isAppExport) {
                 // --- FORMATO APP: leitura por nome de campo ---
                 const itemNr = parseNumber(getApp(row, 'itemNr'));
+                const appDataEnt = parseExcelDate(getApp(row, 'dataEnt'));
                 const rawReqDate = parseExcelDate(getApp(row, 'requestedDate'));
-                const origReqDate = parseExcelDate(getApp(row, 'originalRequestedDate')) || rawReqDate;
+                const origReqDate = parseExcelDate(getApp(row, 'originalRequestedDate')) || appDataEnt || rawReqDate;
                 const genPredDate = parseExcelDate(getApp(row, 'generalPredictedDate')) || (parseJsonField(getApp(row, 'sectorPredictedDates'), {})?.['planeamento'] ? parseExcelDate(parseJsonField(getApp(row, 'sectorPredictedDates'), {})['planeamento']) : null);
-                const effectiveReqDate = genPredDate || rawReqDate;
+                const effectiveReqDate = genPredDate || appDataEnt || rawReqDate;
                 const genClass = String(getApp(row, 'generalClassification') ?? '').trim() || (parseJsonField(getApp(row, 'sectorStopReasons'), {})?.['planeamento'] || undefined);
                 const genObs = String(getApp(row, 'generalObservation') ?? '').trim() || (parseJsonField(getApp(row, 'sectorObservations'), {})?.['planeamento'] || undefined);
 
@@ -1377,7 +1367,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     comercial:     String(getApp(row, 'comercial')     ?? '').trim(),
                     issueDate:     parseExcelDate(getApp(row, 'issueDate')),
                     requestedDate: effectiveReqDate,
-                    deliveryWeek:  effectiveReqDate ? getISOWeek(effectiveReqDate) : (parseNumber(getApp(row, 'deliveryWeek')) || null),
+                    deliveryWeek:  appDataEnt ? getISOWeek(appDataEnt) : null,
                     itemNr,
                     po:            String(getApp(row, 'po')            ?? '').trim(),
                     articleCode:   String(getApp(row, 'articleCode')   ?? '').trim(),
@@ -1400,7 +1390,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     embAcabQty:    parseNumber(getApp(row, 'embAcabQty')),
                     armExpDate:    parseExcelDate(getApp(row, 'armExpDate')),
                     stockCxQty:    parseNumber(getApp(row, 'stockCxQty')),
-                    dataEnt:       parseExcelDate(getApp(row, 'dataEnt')),
+                    dataEnt:       appDataEnt,
                     qtyBilled:     parseNumber(getApp(row, 'qtyBilled')),
                     qtyOpen:       parseNumber(getApp(row, 'qtyOpen')),
                     dataEspecial:  parseExcelDate(getApp(row, 'dataEspecial')),
@@ -1446,7 +1436,6 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                 const archivedAt = erpArchivedAtCol ? parseExcelDate(row[erpArchivedAtCol]) : (isArchived ? new Date() : null);
                 const archivedBy = erpArchivedByCol ? String(row[erpArchivedByCol] ?? '').trim() || undefined : undefined;
 
-                const erpDataPedida = parseExcelDate(row[erpDataPedidaCol]);
                 const erpDataEnt = parseExcelDate(row[erpDataEntCol]);
 
                 order = {
@@ -1458,8 +1447,8 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     clientName:    String(row['C']  ?? '').trim(),  // C  Cliente
                     comercial:     String(row['L']  ?? '').trim(),  // Comercial
                     issueDate:     parseExcelDate(row['D']),         // Data Emissão
-                    requestedDate: erpDataPedida,                    // Data Entrega = coluna "Data Pedida "
-                    deliveryWeek:  erpDataPedida ? getISOWeek(erpDataPedida) : null, // Semana de entrega calculada por "Data Pedida "
+                    requestedDate: erpDataEnt,                       // Data Entrega = coluna "Data Ent."
+                    deliveryWeek:  erpDataEnt ? getISOWeek(erpDataEnt) : null, // Semana de entrega calculada por "Data Ent."
                     itemNr,                                           // F  Item
                     po:            String(row['G']  ?? '').trim(),  // PO
                     articleCode:   String(row['H']  ?? '').trim(),  // Cod.Artigo
@@ -1503,7 +1492,7 @@ export const parseExcelFile = async (file: File): Promise<{ orders: Order[], hea
                     generalClassification:  undefined,
                     generalPredictedDate:   null,
                     generalObservation:     undefined,
-                    originalRequestedDate:  erpDataPedida,
+                    originalRequestedDate:  erpDataEnt,
                 };
             }
 
@@ -1614,19 +1603,19 @@ export const parseSQLiteFile = async (file: File): Promise<{ orders: Order[], he
             if (!obj.generalObservation && obj.sectorObservations?.['planeamento']) {
                 obj.generalObservation = obj.sectorObservations['planeamento'];
             }
-            const baseDeliveryDate = obj.originalRequestedDate || obj.requestedDate || null;
+            const baseDeliveryDate = obj.dataEnt || obj.requestedDate || null;
             if (obj.generalPredictedDate || obj.sectorPredictedDates?.['planeamento']) {
                 const genPred = obj.generalPredictedDate || obj.sectorPredictedDates['planeamento'];
                 obj.generalPredictedDate = genPred;
-                obj.originalRequestedDate = obj.originalRequestedDate || baseDeliveryDate;
+                obj.originalRequestedDate = obj.dataEnt || obj.originalRequestedDate || baseDeliveryDate;
                 // A data alterada pelo utilizador sobrepõe-se à data de entrega prevista
                 obj.requestedDate = genPred;
-                obj.deliveryWeek = getISOWeek(genPred);
             } else {
                 obj.requestedDate = baseDeliveryDate;
-                obj.originalRequestedDate = obj.originalRequestedDate || baseDeliveryDate;
-                obj.deliveryWeek = baseDeliveryDate ? getISOWeek(baseDeliveryDate) : null;
+                obj.originalRequestedDate = obj.dataEnt || obj.originalRequestedDate || baseDeliveryDate;
             }
+            // Semana de entrega calculada sempre a partir da coluna "Data Ent."
+            obj.deliveryWeek = obj.dataEnt ? getISOWeek(obj.dataEnt) : null;
 
             return obj as Order;
         });
@@ -1687,7 +1676,7 @@ export const exportOrdersToSQLite = async (orders: Order[], headers: Record<stri
         o.docSeries || '',
         o.clientCode, o.docNr, o.clientName,
         ts(o.issueDate), ts(o.requestedDate),
-        getISOWeek(o.requestedDate) ?? o.deliveryWeek ?? null,
+        getISOWeek(o.dataEnt) ?? null,
         o.itemNr, o.po,
         o.articleCode, o.reference, o.colorCode, o.colorDesc,
         o.comercial, o.family, o.sizeDesc, o.ean,
@@ -1794,7 +1783,7 @@ export const exportOrdersToExcel = async (
         'clientName':                   o.clientName,           // C  Cliente
         'issueDate':                    ts(o.issueDate),        // D  Data Emissão
         'requestedDate':                ts(o.requestedDate),    // E  Data Pedida
-        'deliveryWeek':                 getISOWeek(o.requestedDate) ?? o.deliveryWeek ?? '',
+        'deliveryWeek':                 getISOWeek(o.dataEnt) ?? '',
         'itemNr':                       o.itemNr,               // F  Item
         'po':                           o.po,                   // G  PO
         'articleCode':                  o.articleCode,          // H  Cod.Artigo
@@ -1908,7 +1897,7 @@ export const ALL_EXPORT_COLUMNS: ExportColumnDef[] = [
   { key: 'generalClassification', label: 'Classificação Geral',  group: 'Classificação / Planeamento' },
   { key: 'generalPredictedDate',  label: 'Data Prevista Geral',  group: 'Classificação / Planeamento' },
   { key: 'generalObservation',    label: 'Observação Geral',     group: 'Classificação / Planeamento' },
-  { key: 'originalRequestedDate', label: 'Data Pedida Original', group: 'Classificação / Planeamento' },
+  { key: 'originalRequestedDate', label: 'Data Ent. Original', group: 'Classificação / Planeamento' },
   // Datas Especiais
   { key: 'dataEspecial',  label: 'Data Especial',        group: 'Datas Especiais' },
   { key: 'dataPrinter',   label: 'Data Printer',         group: 'Datas Especiais' },
@@ -2049,7 +2038,7 @@ const getColumnValue = (order: Order, key: string): any => {
     'dataDebuxo','dataAmostras','dataBordados','archivedAt','generalPredictedDate','originalRequestedDate'];
 
   if (key === 'estado') return getOrderState(order);
-  if (key === 'deliveryWeek') return getISOWeek(order.requestedDate) ?? (order.deliveryWeek ?? '');
+  if (key === 'deliveryWeek') return getISOWeek(order.dataEnt) ?? '';
   if (key === 'priority') return order.priority === 1 ? 'Alta' : order.priority === 2 ? 'Média' : order.priority === 3 ? 'Baixa' : '';
   if (key === 'isManual') return order.isManual ? 'Sim' : 'Não';
   if (key === 'isArchived') return order.isArchived ? 'Sim' : 'Não';
