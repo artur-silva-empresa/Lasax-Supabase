@@ -243,7 +243,7 @@ const ImportModal: React.FC<ImportModalProps> = ({ onClose, onImport }) => {
              <div>
                 <h4 className="text-amber-800 text-[10.5px] font-bold uppercase tracking-wider mb-1">Nota de Fusão & Preservação</h4>
                 <p className="text-[11px] text-amber-700 leading-relaxed">
-                  O sistema cruza os dados usando o <strong>Nr. Documento e Item</strong>. As datas provenientes do Excel do ERP são atualizadas automaticamente, mantendo apenas as <strong>datas alteradas pelos utilizadores na aplicação</strong>. As observações, prioridades, planeamento e o <strong>estado de encomendas arquivadas são rigorosamente preservados</strong>.
+                  O sistema cruza os dados usando o <strong>Nr. Documento e Item</strong>. As datas provenientes do Excel do ERP são atualizadas automaticamente, mantendo apenas as <strong>datas alteradas pelos utilizadores na aplicação</strong>. Os itens removidos de uma encomenda no Excel do ERP são também eliminados da listagem. As observações, prioridades, planeamento e o <strong>estado de encomendas arquivadas são rigorosamente preservados</strong>.
                 </p>
              </div>
           </div>

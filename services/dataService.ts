@@ -456,6 +456,48 @@ export const saveOrdersToDB = async (orders: Order[], headers: Record<string, st
     }
 };
 
+export const deleteOrdersFromDB = async (orderIds: string[]) => {
+    const uniqueIds = Array.from(new Set((orderIds || []).map(id => String(id || '').trim()).filter(Boolean)));
+    if (uniqueIds.length === 0) return;
+
+    // IndexedDB is already kept in sync by saveOrdersToDB, but prune defensively in case caller invokes directly
+    try {
+        const db = await initDB();
+        const idSet = new Set(uniqueIds);
+        await new Promise<void>((resolve) => {
+            const tx = db.transaction(STORE_ORDERS, 'readwrite');
+            const store = tx.objectStore(STORE_ORDERS);
+            const req = store.get('all');
+            req.onsuccess = () => {
+                if (Array.isArray(req.result)) {
+                    const filtered = req.result.filter((item: Order) => !idSet.has(String(item?.id || '').trim()));
+                    if (filtered.length !== req.result.length) {
+                        store.put(filtered, 'all');
+                    }
+                }
+                resolve();
+            };
+            req.onerror = () => resolve();
+        });
+    } catch (e) {
+        console.warn("Error pruning deleted orders locally:", e);
+    }
+
+    if (!isSupabaseConfigured) return;
+
+    for (let i = 0; i < uniqueIds.length; i += 100) {
+        const chunk = uniqueIds.slice(i, i + 100);
+        const { error } = await supabase.from('orders').delete().in('id', chunk);
+        if (error) {
+            console.error("Error deleting removed orders from Supabase:", error);
+            if (!navigator.onLine || error.message?.includes('fetch') || error.message?.includes('Failed to fetch') || error.message?.includes('NetworkError')) {
+                await enqueueSyncOperation('orders_delete', uniqueIds.slice(i));
+                break;
+            }
+        }
+    }
+};
+
 export const saveOrderToDB = async (order: Order) => {
     try {
         const db = await initDB();
@@ -2292,7 +2334,7 @@ export const parseDataFile = async (file: File): Promise<{ orders: Order[], head
 
 export interface SyncOperation {
   id?: number;
-  type: 'order' | 'capacities' | 'orders_bulk' | 'stop_reasons' | 'last_erp_upload';
+  type: 'order' | 'capacities' | 'orders_bulk' | 'orders_delete' | 'stop_reasons' | 'last_erp_upload';
   payload: any;
   timestamp: number;
 }
@@ -2338,6 +2380,13 @@ export const processSyncQueue = async () => {
         for (let i = 0; i < op.payload.length; i += 250) {
             const batch = op.payload.slice(i, i + 250);
             const { error } = await supabase.from('orders').upsert(batch);
+            if (error) throw error;
+        }
+      } else if (op.type === 'orders_delete') {
+        const idsToDelete: string[] = Array.isArray(op.payload) ? op.payload.map((id: any) => String(id || '').trim()).filter(Boolean) : [];
+        for (let i = 0; i < idsToDelete.length; i += 100) {
+            const chunk = idsToDelete.slice(i, i + 100);
+            const { error } = await supabase.from('orders').delete().in('id', chunk);
             if (error) throw error;
         }
       } else if (op.type === 'capacities') {

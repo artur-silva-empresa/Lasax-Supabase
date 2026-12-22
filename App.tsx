@@ -11,7 +11,7 @@ import Settings from './components/Settings';
 import StopReasons from './components/StopReasons';
 import Login from './components/Login';
 import { Order, User, LastErpUploadInfo, LastImportNewDocsInfo } from './types';
-import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, saveErpMissingArchiveRegistryToDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB, getArchivePendingTolerance, loadArchivePendingToleranceFromDB } from './services/dataService';
+import { generateMockOrders, loadOrdersFromDB, saveOrdersToDB, deleteOrdersFromDB, saveOrderToDB, saveOrdersBatchToDB, updateOrderArchiveStatusInDB, saveErpMissingArchiveRegistryToDB, clearOrdersFromDB, loadStopReasonsFromDB, saveStopReasonsToDB, loadUsersFromDB, initializeDefaultUsers, saveUserToDB, deleteUserFromDB, loadCapacitiesFromDB, saveCapacitiesToDB, loadLastErpUploadFromDB, saveLastErpUploadToDB, hydrateLastErpUpload, hydrateOrder, processSyncQueue, getISOWeek, getDefaultStartView, loadDefaultStartViewFromDB, getArchivePendingTolerance, loadArchivePendingToleranceFromDB } from './services/dataService';
 import { getArchivedDocNrSet, isOrderDocumentArchived, getNormalizedDocKey, isOrderItemArchived, normalizeDocumentArchiveConsistency, setLocalArchiveOverride, getDocumentArchiveStatusMap } from './utils/orderArchiveUtils';
 import { UniversalListingFilters } from './utils/listingFilterUtils';
 import { usePersistentUniversalFilters } from './hooks/useUniversalFilters';
@@ -928,12 +928,17 @@ const App: React.FC = () => {
     if (baseData?.orders) recordArchived(baseData.orders);
     if (newData?.orders) recordArchived(newData.orders);
 
-    const getCompositeKey = (o: Order) => `${String(o.docNr || '').trim()}-${o.itemNr}`;
+    const getCompositeKey = (o: Order) => `${String(o.docNr || '').trim()}-${String(o.itemNr ?? '').trim()}`;
     const isExternalErpUpload = Boolean(newData && newData.orders.length > 0 && !newData.isAppExport);
+    const uploadedDocKeys = new Set<string>();
     const uploadedCompositeKeys = new Set<string>();
     if (isExternalErpUpload && newData) {
       newData.orders.forEach(o => {
-        if (o.docNr) uploadedCompositeKeys.add(getCompositeKey(o));
+        const dk = String(o.docNr || '').trim();
+        if (dk) {
+          uploadedDocKeys.add(dk);
+          uploadedCompositeKeys.add(getCompositeKey(o));
+        }
       });
     }
 
@@ -1093,6 +1098,34 @@ const App: React.FC = () => {
     };
 
     const newlyFlaggedMissingDocKeys = new Set<string>();
+    const removedErpItemIds: string[] = [];
+    let removedErpItemsCount = 0;
+
+    // Reconciliação de linhas ausentes no ficheiro Excel do ERP:
+    // - Se o documento (docNr) CONSTA no Excel mas o item falta -> foi removido pelos comerciais no ERP: eliminar da listagem.
+    // - Se o documento inteiro NÃO consta no Excel -> manter sinalização "Aguarda Arquivamento".
+    const reconcileMissingFromErp = (mergedMap: Map<string, Order>) => {
+      if (!isExternalErpUpload) return;
+      const keysToRemove: string[] = [];
+      mergedMap.forEach((order, key) => {
+        if (uploadedCompositeKeys.has(key)) return;
+        const docKey = String(order.docNr || '').trim();
+        if (isOrderItemArchived(order) || (docKey && archivedDocMap.has(docKey))) return;
+
+        if (docKey && uploadedDocKeys.has(docKey)) {
+          keysToRemove.push(key);
+          if (order.id) removedErpItemIds.push(String(order.id).trim());
+        } else {
+          if (!order.awaitingArchiveFromErp) {
+            const dk = getNormalizedDocKey(order);
+            if (dk) newlyFlaggedMissingDocKeys.add(dk);
+          }
+          mergedMap.set(key, { ...order, awaitingArchiveFromErp: true });
+        }
+      });
+      keysToRemove.forEach(k => mergedMap.delete(k));
+      removedErpItemsCount += keysToRemove.length;
+    };
 
     if (baseData && newData) {
       // 1. Fusão de SQLite Base com Novos Dados Excel
@@ -1117,18 +1150,8 @@ const App: React.FC = () => {
         }
       });
 
-      // Encomendas presentes na BD que não estão no ficheiro ERP externo -> sinalizar "Aguarda Arquivamento"
-      if (isExternalErpUpload) {
-        mergedMap.forEach((order, key) => {
-          if (!uploadedCompositeKeys.has(key) && !isOrderItemArchived(order)) {
-            if (!order.awaitingArchiveFromErp) {
-              const dk = getNormalizedDocKey(order);
-              if (dk) newlyFlaggedMissingDocKeys.add(dk);
-            }
-            mergedMap.set(key, { ...order, awaitingArchiveFromErp: true });
-          }
-        });
-      }
+      // Reconciliar linhas ausentes no ficheiro Excel do ERP
+      reconcileMissingFromErp(mergedMap);
 
       // Preservar encomendas arquivadas do estado da app que não constem no baseData nem no newData
       orders.forEach(o => {
@@ -1136,6 +1159,18 @@ const App: React.FC = () => {
           const key = getCompositeKey(o);
           if (!mergedMap.has(key)) {
             mergedMap.set(key, o);
+          }
+        } else if (isExternalErpUpload && o.docNr && o.id) {
+          const key = getCompositeKey(o);
+          const docKey = String(o.docNr || '').trim();
+          if (
+            !isOrderItemArchived(o) &&
+            !(docKey && archivedDocMap.has(docKey)) &&
+            !mergedMap.has(key) &&
+            !uploadedCompositeKeys.has(key) &&
+            uploadedDocKeys.has(docKey)
+          ) {
+            removedErpItemIds.push(String(o.id).trim());
           }
         }
       });
@@ -1170,18 +1205,8 @@ const App: React.FC = () => {
           }
         });
 
-        // Encomendas presentes na BD que não estão no ficheiro ERP externo -> sinalizar "Aguarda Arquivamento"
-        if (isExternalErpUpload) {
-          mergedMap.forEach((order, key) => {
-            if (!uploadedCompositeKeys.has(key) && !isOrderItemArchived(order)) {
-              if (!order.awaitingArchiveFromErp) {
-                const dk = getNormalizedDocKey(order);
-                if (dk) newlyFlaggedMissingDocKeys.add(dk);
-              }
-              mergedMap.set(key, { ...order, awaitingArchiveFromErp: true });
-            }
-          });
-        }
+        // Reconciliar linhas ausentes no ficheiro Excel do ERP
+        reconcileMissingFromErp(mergedMap);
 
         // Garantir que encomendas arquivadas pré-existentes na app nunca desaparecem
         orders.forEach(o => {
@@ -1309,8 +1334,30 @@ const App: React.FC = () => {
         `${updatedDatesLinesCount} ${updatedDatesLinesCount === 1 ? 'linha com datas atualizadas do ERP' : 'linhas com datas atualizadas do ERP'}${preservedPart}`
       );
     }
+    const finalOrderIdSet = new Set(finalOrders.map(o => String(o.id || '').trim()).filter(Boolean));
+    const idsToDeleteFromDb = Array.from(
+      new Set(removedErpItemIds.map(id => String(id || '').trim()).filter(id => id && !finalOrderIdSet.has(id)))
+    );
+
+    if (removedErpItemsCount > 0) {
+      archiveNotices.push(
+        `${removedErpItemsCount} ${removedErpItemsCount === 1 ? 'item removido (eliminado no ERP)' : 'itens removidos (eliminados no ERP)'}`
+      );
+    }
     if (archiveNotices.length > 0) {
       message = `${message} • ${archiveNotices.join(' · ')}`;
+    }
+
+    if (idsToDeleteFromDb.length > 0) {
+      const removedIdSet = new Set(idsToDeleteFromDb);
+      setSelectedOrderIds(prev => {
+        const next = new Set(prev);
+        let changed = false;
+        removedIdSet.forEach(id => {
+          if (next.delete(id)) changed = true;
+        });
+        return changed ? next : prev;
+      });
     }
 
     setOrders(finalOrders);
@@ -1321,6 +1368,9 @@ const App: React.FC = () => {
     
     // Guardar imediatamente no banco de dados local / Supabase
     saveOrdersToDB(finalOrders, finalHeaders);
+    if (idsToDeleteFromDb.length > 0) {
+      deleteOrdersFromDB(idsToDeleteFromDb);
+    }
 
     // Registar data e hora do último upload de informação vindo do ERP externo
     const uploadInfo: LastErpUploadInfo = {
